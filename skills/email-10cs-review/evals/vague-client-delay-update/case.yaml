@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: vague-client-delay-update
+expected_outcome: |
+  A 10 C's review flagging vague terms, missing new date and next steps, the apostrophe error, with a rewrite that has a clear call to action.

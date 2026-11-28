@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: rambling-leave-request-to-manager
+expected_outcome: |
+  A 10 C's review with all ten scored, flags missing dates and hedging, and a rewritten email with placeholders for unknown dates.
