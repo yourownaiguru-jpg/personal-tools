@@ -1,0 +1,45 @@
+# Skills
+
+Ready-made **AI skills** you can download and use with Claude (and other AI assistants).
+
+A skill is a folder with one main file, `SKILL.md`. The top of the file has a name and a description;
+the assistant reads the description to decide when the skill fits your request, then follows the steps
+written below it. Instead of building a separate AI agent for every job, you teach one assistant a new
+skill — the idea behind Anthropic's push to "build skills, not agents".
+
+| Skill | What it does | Download |
+|---|---|---|
+| [`email-10cs-review/`](./email-10cs-review) | Reviews any draft email against the 10 C's of communication (Clear, Concise, Concrete, Correct, Coherent, Complete, Courteous, Considerate, Credible, Compelling), scores each out of 5, lists the top 3 fixes and returns a rewritten draft. Never invents facts: missing details become placeholders like `[date]`. | [ZIP](./email-10cs-review.zip) |
+
+## How to install a skill
+
+### Claude Code (terminal)
+Copy the skill folder into your personal skills folder, then start Claude Code:
+
+```sh
+git clone --depth 1 https://github.com/yourownaiguru-jpg/personal-tools.git
+mkdir -p ~/.claude/skills
+cp -R personal-tools/skills/email-10cs-review ~/.claude/skills/
+```
+
+Then just ask, for example *"Can you check this email before I send it?"*, or type `/email-10cs-review`.
+If it doesn't show up, run `/reload-skills`. To share it with a team instead, put the folder in your
+project's `.claude/skills/` and commit it.
+
+### Claude app (claude.ai, desktop, mobile)
+Download the skill's ZIP above, then add it as a custom skill where the app lists your Skills
+(in Settings). Skills may need to be switched on for your plan or organisation.
+
+### ChatGPT and other assistants
+Skills started at Anthropic and are now an open format that other AI tools are adopting, but support
+differs from tool to tool. If your assistant has no Skills feature, open `SKILL.md`, copy everything
+below the second `---` line, and paste it into the assistant's custom instructions, a project's
+instructions, or a custom GPT's instructions.
+
+## Safety
+Only install skills from sources you trust, and read `SKILL.md` before you install it — a skill tells
+your assistant what to do. These skills contain plain instructions only, no scripts.
+
+## Tests
+Each skill has an `evals/` folder with the example prompts and grading checks used while building it
+with Claude's skill-creator. The example emails are fictional.

@@ -1,6 +1,6 @@
 # Personal Tools
 
-**[All tools (home page)](https://yourownaiguru-jpg.github.io/personal-tools/tools/)** · **[Work with me](https://yourownaiguru-jpg.github.io/personal-tools/work-with-me/)**
+**[All tools (home page)](https://yourownaiguru-jpg.github.io/personal-tools/tools/)** · **[AI skills](./skills)** · **[Work with me](https://yourownaiguru-jpg.github.io/personal-tools/work-with-me/)**
 
 A collection of small, self-contained tools. Each one lives in its own
 subfolder with its own README, dependencies, and (where it has one) CI.
@@ -12,6 +12,16 @@ subfolder with its own README, dependencies, and (where it has one) CI.
 | [`growing-citizens/`](./growing-citizens) | A research-informed, no-login home-learning companion for parents of children in Grades 1–8. Includes 40-week curricula per grade with hands-on challenges, parent prompts, subject filters, and on-device progress tracking. **[Open site](https://yourownaiguru-jpg.github.io/personal-tools/growing-citizens/)** |
 | [`vidya-shakti/`](./vidya-shakti) | A no-login, no-tracking guide to 46 central and state government programmes (courses, training, fellowships) that help women at home learn, earn and become financially independent — filter by qualification, state and goal. Entirely client-side. **[Guide](./vidya-shakti/GUIDE.md)** · **[Privacy](./vidya-shakti/PRIVACY.md)** · **[Open site](https://yourownaiguru-jpg.github.io/personal-tools/vidya-shakti/)** |
 | [`colour-studio/`](./colour-studio) | A free, no-login colour-combination finder for painting, interiors and fashion, inspired by Sanzo Wada's Japanese colour book series *A Dictionary of Color Combinations*. Browse all 348 combinations or start from one of 159 colours, preview each palette on a canvas, room or outfit, and copy HEX, RGB and CMYK codes with acrylic mixing hints. Also includes harmonies, Japanese dye colours, Heian layered palettes and limited palettes. **[Open site](https://yourownaiguru-jpg.github.io/personal-tools/colour-studio/)** |
+
+## AI skills
+
+The [`skills/`](./skills) folder holds ready-made skills you can download into Claude (or paste into
+ChatGPT and other assistants). A skill is one folder with a `SKILL.md` file that teaches the assistant a
+repeatable task. See [`skills/README.md`](./skills/README.md) for the list and install steps.
+
+| Skill | What it does |
+|---|---|
+| [`email-10cs-review/`](./skills/email-10cs-review) | Reviews a draft email against the 10 C's of communication, scores it and returns an improved draft. **[Download ZIP](./skills/email-10cs-review.zip)** |
 
 ## Site pages
 

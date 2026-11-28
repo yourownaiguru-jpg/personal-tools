@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: quick-check-strong-email
+expected_outcome: |
+  A short review: score line, table and top priorities, high score (40+/50), and no full rewrite.
