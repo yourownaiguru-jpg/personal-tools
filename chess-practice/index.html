@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chess Practice</title>
+<meta name="description" content="Free 3D chess puzzles for kids: six themed days, two levels, every answer checked by a chess engine. No login, no tracking.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%E2%99%9E%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700;800&display=swap">
+<style>
+/* Layout: one column, phone-first: player tabs, puzzle strip, prompt, square 3D board, feedback, controls */
+:root {
+  /* Colour Studio combination No. 268: Nile Blue, Light Brown Drab, Raw Sienna, Deep Slate Olive */
+  --nile: #bce4e5;        /* Nile Blue */
+  --drab: #b59392;        /* Light Brown Drab */
+  --sienna: #bb7125;      /* Raw Sienna */
+  --olive: #253122;       /* Deep Slate Olive */
+  --felt: #d6efef;        /* page: Nile Blue, lightened */
+  --felt-2: #f4fbfa;      /* cards: near-white tinted with Nile Blue */
+  --ink: var(--olive);
+  --muted: #5d6a5b;
+  --brass: #a65d19;       /* Raw Sienna, deepened so white text and small labels stay readable */
+  --good: #2c7a4b;
+  --bad: #ad4417;
+  --line: rgba(37, 49, 34, .16);
+  --on-accent: #fffaf3;
+  --display: "Baloo 2", "Trebuchet MS", system-ui, sans-serif;
+  --body: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+html, body { background-color: var(--felt); color: var(--ink); margin: 0; }
+/* background built from the combination: Nile Blue sky, Light Brown Drab and Raw Sienna glows, faint olive chessboard weave */
+body { min-height: 100%;
+  background:
+    repeating-conic-gradient(rgba(37, 49, 34, .03) 0 25%, transparent 0 50%) 0 0 / 64px 64px,
+    radial-gradient(800px 560px at 105% -5%, rgba(181, 147, 146, .38), transparent 65%),
+    radial-gradient(760px 520px at -10% 85%, rgba(187, 113, 37, .16), transparent 65%),
+    linear-gradient(180deg, #eaf7f7 0%, var(--felt) 45%, var(--nile) 100%);
+  background-attachment: fixed; }
+body { font-family: var(--body); font-size: 16px; line-height: 1.45; }
+.wrap { max-width: 560px; margin: 0 auto; padding-block: 14px 28px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 12px; }
+header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+h1 { font-family: var(--display); font-weight: 800; font-size: 1.7rem; margin: 0; line-height: 1.1; }
+.day { font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--brass); font-weight: 800; }
+.days { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.daybtn { font: 800 .9rem var(--body); padding: 8px 0 6px; border-radius: 12px; border: 2px solid var(--line); background: rgba(255, 255, 255, .45); color: var(--ink); cursor: pointer; line-height: 1.1; }
+.daybtn small { display: block; font-weight: 600; font-size: .68rem; color: var(--muted); }
+.daybtn[aria-pressed="true"] { background: var(--brass); border-color: var(--brass); color: var(--on-accent); }
+.daybtn[aria-pressed="true"] small { color: #fde6cf; }
+.daybtn:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tab { font: 800 1rem var(--body); padding: 10px 8px; border-radius: 14px; border: 2px solid var(--line); background: var(--felt-2); color: var(--ink); cursor: pointer; }
+.tab small { display: block; font-weight: 600; color: var(--muted); font-size: .78rem; }
+.tab[aria-selected="true"] { border-color: var(--brass); background: color-mix(in srgb, var(--sienna) 16%, var(--felt-2)); }
+.strip { display: flex; gap: 6px; flex-wrap: wrap; }
+.dot { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--line); background: rgba(255, 255, 255, .5); color: var(--ink); font: 800 .9rem var(--body); cursor: pointer; font-variant-numeric: tabular-nums; }
+.dot.done { background: var(--good); color: #fff; border-color: var(--good); }
+.dot.cur { border-color: var(--brass); box-shadow: 0 0 0 2px var(--brass) inset; }
+.prompt { font-size: 1.08rem; font-weight: 700; min-height: 2.9em; }
+.prompt .side { display: inline-block; font-size: .72rem; padding: 2px 8px; border-radius: 99px; margin-right: 6px; vertical-align: 2px; letter-spacing: .05em; text-transform: uppercase; }
+.side.w { background: #fffaf0; color: #2a2420; border: 1px solid var(--line); } .side.b { background: #2b2522; color: #f3ead8; border: 1px solid var(--line); }
+#stage { position: relative; width: 100%; max-width: 100%; aspect-ratio: 1 / 1; border-radius: 18px; overflow: hidden; background: radial-gradient(circle at 50% 30%, #fbfefe, #d3ecec 55%, #a9d6d7 92%); box-shadow: 0 10px 28px rgba(37, 49, 34, .18), inset 0 0 0 1px var(--line); touch-action: manipulation; }
+#stage canvas { display: block; width: 100%; height: 100%; }
+#loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-weight: 700; }
+.feedback { min-height: 3.2em; padding: 10px 12px; border-radius: 12px; background: var(--felt-2); border: 2px solid transparent; font-weight: 700; }
+.feedback.good { border-color: var(--good); color: var(--good); }
+.feedback.bad { border-color: var(--bad); color: var(--bad); }
+.feedback.info { color: var(--ink); }
+.answer { background: color-mix(in srgb, var(--drab) 22%, var(--felt-2)); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; color: var(--ink); }
+.answer b { color: var(--brass); }
+.controls { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.btn[aria-pressed="true"] { border-color: var(--brass); color: var(--brass); }
+.btn { font: 800 .95rem var(--body); padding: 11px 6px; border-radius: 12px; border: 2px solid var(--line); background: var(--felt-2); color: var(--ink); cursor: pointer; }
+.btn.primary { background: var(--brass); border-color: var(--brass); color: var(--on-accent); }
+.btn:focus-visible, .tab:focus-visible, .dot:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
+.btn[disabled] { opacity: .45; cursor: default; }
+.foot { color: var(--muted); font-size: .8rem; }
+.foot a { color: var(--brass); font-weight: 700; }
+@media (max-width: 460px) { .controls { grid-template-columns: repeat(3, 1fr); } .btn.primary { grid-column: span 3; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="day" id="day-label">Chess practice · Day 1</div>
+      <h1 id="day-title">Keep your pieces safe, grab free ones</h1>
+    </div>
+  </header>
+
+  <div class="days" id="days" aria-label="Day"></div>
+
+  <div class="tabs" role="tablist" aria-label="Player">
+    <button class="tab" id="tab-star" role="tab" aria-selected="true">Little Star<small>ages 5–7 · 10 puzzles</small></button>
+    <button class="tab" id="tab-challenge" role="tab" aria-selected="false">Challenger<small>ages 8–12 · 10 puzzles</small></button>
+  </div>
+
+  <div class="strip" id="strip" aria-label="Puzzles"></div>
+  <div class="prompt" id="prompt">Loading puzzles…</div>
+
+  <div id="stage"><div id="loading">Setting up the board…</div></div>
+
+  <div class="feedback info" id="feedback" aria-live="polite">Tap one of your pieces, then tap where it should go.</div>
+  <div class="answer" id="answer" hidden></div>
+
+  <div class="controls">
+    <button class="btn" id="btn-hint">Hint</button>
+    <button class="btn" id="btn-reset">Start again</button>
+    <button class="btn" id="btn-view">Top view</button>
+    <button class="btn" id="btn-names" aria-pressed="false">Names</button>
+    <button class="btn primary" id="btn-next">Next ›</button>
+  </div>
+  <button class="btn" id="btn-show" hidden>Show me the answer</button>
+  <p class="foot">Before every move ask: Checks? Captures? Threats? Every answer here was checked with the Stockfish chess engine.<br>Colours: <a href="../colour-studio/">Colour Studio</a> combination No. 268 (Nile Blue, Light Brown Drab, Raw Sienna, Deep Slate Olive).<br>
+  Chess Practice · no login, no tracking<br>Made by YourAI Guru · <a href="../tools/">More free tools</a> · <a href="../work-with-me/">Want a tool like this? Work with me</a></p>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+"use strict";
+// ---------------------------------------------------------------- state
+let DATA = [], level = "star", idx = 0, step = 0, busy = false, selected = null, wrongs = 0, hintLevel = 0, topView = false;
+const KEY = "chess-day1-solved";   // one store for all days (puzzle ids are unique)
+const solved = (() => { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { return {}; } })();
+const saveSolved = () => { try { localStorage.setItem(KEY, JSON.stringify(solved)); } catch (e) {} };
+const $ = id => document.getElementById(id);
+const list = () => DATA.filter(p => p.level === level);
+const cur = () => list()[idx];
+
+// ---------------------------------------------------------------- 3D scene
+const stage = $("stage");
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setClearColor(0x000000, 0);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+scene.add(new THREE.HemisphereLight(0xfff1dc, 0x1c302b, 0.42));
+const sun = new THREE.DirectionalLight(0xfff6ea, 0.62);
+sun.position.set(-4, 10, 6); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 30 });
+scene.add(sun);
+const rim = new THREE.DirectionalLight(0xfff0d0, 0.45); rim.position.set(2, 6, -9); scene.add(rim);
+
+// Board: a1 is a dark square at White's bottom-left. World: x = file - 3.5, z = 3.5 - rank (rank 1 nearest White).
+const sqX = f => f - 3.5, sqZ = r => 3.5 - r;
+const LIGHT = 0xc9ab7c, DARK = 0x76492a;   // muted maple and walnut, easy on the eyes
+const board = new THREE.Group(); scene.add(board);
+const frame = new THREE.Mesh(new THREE.BoxGeometry(9.1, 0.32, 9.1), new THREE.MeshStandardMaterial({ color: 0x3a2314, roughness: .75 }));
+frame.position.y = -0.2; frame.receiveShadow = true; board.add(frame);
+const tiles = [];
+for (let f = 0; f < 8; f++) for (let r = 0; r < 8; r++) {
+  const dark = (f + r) % 2 === 0;                 // a1 (0,0) dark, h1 (7,0) light
+  const t = new THREE.Mesh(new THREE.BoxGeometry(1, 0.08, 1), new THREE.MeshStandardMaterial({ color: dark ? DARK : LIGHT, roughness: .7 }));
+  t.position.set(sqX(f), 0, sqZ(r)); t.receiveShadow = true; t.userData.sq = [f, r]; board.add(t); tiles.push(t);
+}
+// coordinate labels as camera-facing sprites (rebuilt when the board flips)
+let labels = [];
+function makeLabel(text) {
+  const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d");
+  g.fillStyle = "#f3e2c0"; g.font = "bold 44px Nunito, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, 32, 34);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false }));
+  s.scale.set(0.34, 0.34, 1); return s;
+}
+function buildLabels(flip) {
+  labels.forEach(l => board.remove(l)); labels = [];
+  const near = flip ? -4.28 : 4.28, left = flip ? 4.28 : -4.28;
+  for (let f = 0; f < 8; f++) { const s = makeLabel("abcdefgh"[f]); s.position.set(sqX(f), 0.02, near); board.add(s); labels.push(s); }
+  for (let r = 0; r < 8; r++) { const s = makeLabel(String(r + 1)); s.position.set(left, 0.02, sqZ(r)); board.add(s); labels.push(s); }
+}
+// highlights
+const hlMat = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false });
+function squareFrame(color) { const m = new THREE.Mesh(new THREE.RingGeometry(0.46, 0.66, 4, 1, Math.PI / 4), hlMat(color, .9)); m.rotation.x = -Math.PI / 2; return m; }   // square outline
+function squareFill(color) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 0.96), hlMat(color, .55)); m.rotation.x = -Math.PI / 2; return m; }
+function dot(color) { const m = new THREE.Mesh(new THREE.CircleGeometry(0.17, 28), hlMat(color, .85)); m.rotation.x = -Math.PI / 2; return m; }
+let marks = [];
+function clearMarks() { marks.forEach(m => board.remove(m)); marks = []; }
+// kind: "sel" filled square, "move" dot on an empty square, "cap" square outline around a piece you can take, "hint" green outline
+function mark(sq, kind, color) {
+  const m = kind === "sel" ? squareFill(color) : kind === "move" ? dot(color) : squareFrame(color);
+  m.position.set(sqX(sq[0]), 0.05, sqZ(sq[1])); m.renderOrder = 2; board.add(m); marks.push(m);
+}
+
+// ---------------------------------------------------------------- Staunton-style pieces
+// Each type has its own silhouette and height: pawn (short, ball head) < rook < knight < bishop (tall mitre) < queen < king (cross).
+const WHITE_MAT = new THREE.MeshStandardMaterial({ color: 0xf4ecda, roughness: .4, metalness: .02 });
+const BLACK_MAT = new THREE.MeshStandardMaterial({ color: 0x3b302a, roughness: .26, metalness: .08 });
+const v = (x, y) => new THREE.Vector2(x, y);
+const BASE = [v(0, 0), v(.36, 0), v(.37, .03), v(.36, .07), v(.31, .09), v(.3, .12)];
+const PROFILES = {
+  p: [...BASE, v(.24, .14), v(.15, .2), v(.12, .28), v(.2, .31), v(.2, .34), v(.1, .36), v(0, .36)],
+  r: [...BASE, v(.28, .15), v(.23, .2), v(.21, .52), v(.29, .56), v(.29, .6), v(.25, .62), v(.27, .64), v(.27, .78), v(.19, .78), v(.19, .7), v(0, .7)],
+  b: [...BASE, v(.25, .15), v(.16, .22), v(.1, .6), v(.21, .63), v(.21, .66), v(.11, .68), v(.21, .71), v(.21, .73), v(.1, .75),
+      v(.15, .8), v(.2, .9), v(.19, 1.0), v(.14, 1.08), v(.07, 1.14), v(.02, 1.16), v(0, 1.16)],
+  q: [...BASE, v(.27, .15), v(.17, .24), v(.11, .8), v(.23, .83), v(.23, .87), v(.12, .89), v(.14, .93), v(.25, 1.1), v(.26, 1.14), v(.15, 1.14), v(.09, 1.18), v(0, 1.19)],
+  k: [...BASE, v(.27, .15), v(.17, .24), v(.12, .86), v(.24, .89), v(.24, .93), v(.13, .95), v(.15, .99), v(.24, 1.16), v(.22, 1.21), v(.09, 1.24), v(0, 1.25)],
+  n: [...BASE, v(.27, .15), v(.26, .2), v(0, .2)],
+};
+const TOP = { p: .62, r: .88, n: 1.06, b: 1.28, q: 1.33, k: 1.52 };      // heights, for the name tags
+const NAMES = { p: "pawn", r: "rook", n: "knight", b: "bishop", q: "queen", k: "king" };
+const lathe = (pts) => { const g = new THREE.LatheGeometry(pts, 48); g.computeVertexNormals(); return g; };
+const GEO = {}; for (const k in PROFILES) GEO[k] = lathe(PROFILES[k]);
+// knight head: side profile (facing +x), extruded
+const knightShape = (() => {
+  const s = new THREE.Shape();
+  s.moveTo(-0.2, 0.17); s.lineTo(0.2, 0.17);                 // neck base
+  s.bezierCurveTo(0.17, 0.3, 0.06, 0.38, 0.1, 0.46);         // chest up to jaw
+  s.lineTo(0.28, 0.5); s.bezierCurveTo(0.33, 0.52, 0.33, 0.6, 0.27, 0.62);   // muzzle
+  s.lineTo(0.1, 0.72); s.lineTo(0.06, 0.83); s.lineTo(0.0, 0.76);           // forehead and ear
+  s.bezierCurveTo(-0.12, 0.76, -0.2, 0.62, -0.22, 0.48);     // mane
+  s.bezierCurveTo(-0.24, 0.36, -0.22, 0.25, -0.2, 0.17);
+  return s;
+})();
+const KNIGHT_HEAD = new THREE.ExtrudeGeometry(knightShape, { depth: 0.24, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.03, bevelSegments: 3, curveSegments: 16 });
+KNIGHT_HEAD.translate(0, 0, -0.12);
+
+const tagCache = {};
+function nameTag(t, white) {
+  const key = t + white;
+  if (!tagCache[key]) {
+    const c = document.createElement("canvas"); c.width = 256; c.height = 80; const g = c.getContext("2d");
+    g.fillStyle = white ? "#f4ecda" : "#2b231f"; g.strokeStyle = "#bb7125"; g.lineWidth = 6;
+    g.beginPath(); g.roundRect ? g.roundRect(6, 6, 244, 68, 34) : g.rect(6, 6, 244, 68); g.fill(); g.stroke();
+    g.fillStyle = white ? "#2b231f" : "#f4ecda"; g.font = "800 44px Nunito, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(NAMES[t], 128, 43);
+    tagCache[key] = new THREE.CanvasTexture(c);
+  }
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tagCache[key], depthTest: false }));
+  s.scale.set(0.78, 0.24, 1); s.position.y = TOP[t] + 0.2; s.renderOrder = 6; s.userData.tag = true; s.visible = showNames; return s;
+}
+let showNames = false; try { showNames = localStorage.getItem("chess-names") === "1"; } catch (e) {}
+
+function makePiece(ch) {
+  const white = ch === ch.toUpperCase(), t = ch.toLowerCase(), mat = white ? WHITE_MAT : BLACK_MAT;
+  const accent = new THREE.MeshStandardMaterial({ color: white ? 0x5a4632 : 0xe2c07a, roughness: .5 });   // contrasting detail
+  const g = new THREE.Group();
+  const add = (geo, x = 0, y = 0, z = 0, m2 = mat) => { const m = new THREE.Mesh(geo, m2); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
+  add(GEO[t]);
+  if (t === "p") add(new THREE.SphereGeometry(.135, 28, 20), 0, .47, 0);                  // round head
+  if (t === "r") for (let i = 0; i < 6; i++) {                                              // battlements
+    const a = i * Math.PI / 3, m = add(new THREE.BoxGeometry(.13, .1, .08), Math.cos(a) * .23, .82, Math.sin(a) * .23); m.rotation.y = -a + Math.PI / 2; }
+  if (t === "b") { add(new THREE.SphereGeometry(.06, 16, 12), 0, 1.21, 0);                   // finial
+    const slit = add(new THREE.BoxGeometry(.3, .05, .42), 0, .97, 0, accent); slit.rotation.z = .6; }   // the bishop's diagonal cut, contrasting, seen from both sides
+  if (t === "q") { for (let i = 0; i < 9; i++) { const a = i * 2 * Math.PI / 9; add(new THREE.SphereGeometry(.045, 12, 10), Math.cos(a) * .24, 1.16, Math.sin(a) * .24); }
+    add(new THREE.SphereGeometry(.075, 16, 12), 0, 1.25, 0); }
+  if (t === "k") { add(new THREE.BoxGeometry(.08, .3, .08), 0, 1.38, 0); add(new THREE.BoxGeometry(.24, .08, .08), 0, 1.41, 0); }
+  if (t === "n") { const h = add(KNIGHT_HEAD); h.rotation.y = white ? Math.PI : 0; h.scale.set(1.15, 1.25, 1.2);   // side-on horse profile
+    [-1, 1].forEach(sd => { const e = new THREE.Mesh(new THREE.SphereGeometry(.03, 10, 8), accent); e.position.set(0.14, .64, sd * 0.13); h.add(e); }); }
+  g.add(nameTag(t, white));
+  g.scale.setScalar(1.1);
+  g.userData.ch = ch;
+  return g;
+}
+
+// ---------------------------------------------------------------- position <-> scene
+let pieces = new Map();     // "f,r" -> group
+const sqName = (f, r) => "abcdefgh"[f] + (r + 1);
+const parseSq = s => [s.charCodeAt(0) - 97, +s[1] - 1];
+function setFen(fen) {
+  pieces.forEach(p => board.remove(p)); pieces = new Map();
+  const rows = fen.split(" ")[0].split("/");
+  rows.forEach((row, i) => { let f = 0; const r = 7 - i;
+    for (const ch of row) { if (/\d/.test(ch)) { f += +ch; continue; }
+      const p = makePiece(ch); p.position.set(sqX(f), 0.04, sqZ(r)); board.add(p); pieces.set(f + "," + r, p); f++; } });
+}
+const sideToMove = fen => fen.split(" ")[1];
+
+// ---------------------------------------------------------------- camera
+let flip = false, camT = 1, camFrom = null, camTo = null;
+function camPose() { const tilt = topView ? 0.02 : 0.6, dist = topView ? 15.2 : 15.8, s = flip ? -1 : 1;
+  return { pos: new THREE.Vector3(0, dist * Math.cos(tilt), s * dist * Math.sin(tilt) + s * 0.4), look: new THREE.Vector3(0, -0.3, topView ? 0 : s * 0.35) }; }
+function setCamera(animate) { rim.position.z = flip ? 9 : -9; const p = camPose(); if (!animate) { camera.position.copy(p.pos); camera.lookAt(p.look); camT = 1; return; }
+  camFrom = { pos: camera.position.clone(), look: new THREE.Vector3(0, 0, 0) }; camTo = p; camT = 0; }
+function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+window.addEventListener("resize", resize);
+
+// ---------------------------------------------------------------- animation
+const anims = [];
+function tween(ms, fn) { return new Promise(res => anims.push({ t0: performance.now(), ms, fn, res })); }
+function loop(now) {
+  for (let i = anims.length - 1; i >= 0; i--) { const a = anims[i], u = Math.min(1, (now - a.t0) / a.ms); a.fn(u); if (u >= 1) { anims.splice(i, 1); a.res(); } }
+  if (camT < 1 && camTo) { camT = Math.min(1, camT + 0.06); const e = 0.5 - 0.5 * Math.cos(Math.PI * camT);
+    camera.position.lerpVectors(camFrom.pos, camTo.pos, e); camera.lookAt(new THREE.Vector3().lerpVectors(camFrom.look, camTo.look, e)); }
+  renderer.render(scene, camera); requestAnimationFrame(loop);
+}
+async function animateMove(uci, fenAfter) {
+  const [ff, fr] = parseSq(uci.slice(0, 2)), [tf, tr] = parseSq(uci.slice(2, 4));
+  const p = pieces.get(ff + "," + fr), victim = pieces.get(tf + "," + tr);
+  if (p) {
+    const x0 = sqX(ff), z0 = sqZ(fr), x1 = sqX(tf), z1 = sqZ(tr), hop = p.userData.ch.toLowerCase() === "n" ? 0.9 : 0.45;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    await tween(reduce ? 1 : 380, u => { const e = 0.5 - 0.5 * Math.cos(Math.PI * u);
+      p.position.set(x0 + (x1 - x0) * e, 0.04 + Math.sin(Math.PI * u) * hop, z0 + (z1 - z0) * e);
+      if (victim && u > 0.6) victim.scale.setScalar(Math.max(0.01, 1 - (u - 0.6) / 0.4)); });
+  }
+  setFen(fenAfter);       // exact final position (castling rook, promotion, en passant)
+}
+
+// ---------------------------------------------------------------- picking
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+renderer.domElement.addEventListener("pointerup", e => {
+  if (busy || !DATA.length) return;
+  const r = renderer.domElement.getBoundingClientRect();
+  ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  const hits = ray.intersectObjects([...tiles, ...[...pieces.values()]], true);
+  if (!hits.length) return;
+  const squares = [];
+  for (const h of hits) {
+    let o = h.object;
+    while (o.parent && o.parent !== board) o = o.parent;      // climb to the tile or the piece group
+    let sq = o.userData.sq || null;
+    if (!sq) for (const [k, g] of pieces) if (g === o) sq = k.split(",").map(Number);
+    if (sq && !squares.some(q => q[0] === sq[0] && q[1] === sq[1])) squares.push(sq);
+  }
+  if (!squares.length) return;
+  // with a piece selected, a legal target anywhere under the finger wins (tall pieces can stand in front of it)
+  const s = stepData();
+  if (selected && s && s.kind === "you") {
+    const from = sqName(...selected);
+    const target = squares.find(q => Object.keys(s.moves).some(u => u.slice(0, 4) === from + sqName(...q)));
+    if (target) return tapSquare(target);
+  }
+  tapSquare(squares[0]);
+});
+
+function own(sq) { const p = pieces.get(sq[0] + "," + sq[1]); if (!p) return false; const w = p.userData.ch === p.userData.ch.toUpperCase(); return w === (sideToMove(stepData().fen) === "w"); }
+const stepData = () => cur().steps[step];
+
+function tapSquare(sq) {
+  const s = stepData(); if (!s || s.kind !== "you") return;
+  if (own(sq)) { selected = sq; clearMarks(); mark(sq, "sel", 0xf2a541);
+    const from = sqName(...sq);
+    Object.keys(s.moves).filter(u => u.startsWith(from)).forEach(u => { const t = parseSq(u.slice(2, 4));
+      if (pieces.has(t[0] + "," + t[1])) mark(t, "cap", 0xd9412b); else mark(t, "move", 0xf2a541); });
+    if (!Object.keys(s.moves).some(u => u.startsWith(from))) say("info", "That piece has no moves right now. Pick another one.");
+    return; }
+  if (!selected) { say("info", "First tap one of your own pieces."); return; }
+  const from = sqName(...selected), to = sqName(...sq);
+  const cands = Object.keys(s.moves).filter(u => u.slice(0, 4) === from + to);
+  clearMarks(); selected = null;
+  if (!cands.length) { say("bad", "That piece can't move there. Tap a piece to see where it can go."); return; }
+  const sol = cands.find(u => s.moves[u].ok) || cands.find(u => u.endsWith("q")) || cands[0];   // promotion: the right piece if it's the answer, else a queen
+  play(sol);
+}
+
+async function play(uci) {
+  const s = stepData(), m = s.moves[uci]; busy = true;
+  await animateMove(uci, m.fen);
+  if (m.ok) {
+    step++;
+    if (m.end) { say("good", `${m.san} works too!`); return finish(m.san); }
+    const next = stepData();
+    if (!next) return finish(m.san);
+    say("good", `Yes! ${m.san} is right.` + (next.kind === "them" ? " Now watch your opponent…" : ""));
+    await wait(900);
+    if (next.kind === "them") { await animateMove(next.uci, next.after); step++;
+      say("info", `${sideToMove(next.fen) === "w" ? "White" : "Black"} plays ${next.san}. Your move again: keep going!`);
+      if (!stepData()) return finish(m.san); }
+    busy = false; return;
+  }
+  wrongs++;
+  say("bad", m.msg);
+  await wait(1700);
+  setFen(s.fen); busy = false;
+  if (wrongs >= 3) $("btn-show").hidden = false;
+}
+
+function finish(san) {
+  const p = cur(); solved[p.id] = true; saveSolved();
+  say("good", "Solved! Well done ⭐");
+  $("answer").innerHTML = `<b>Answer: ${p.solution.join(" ")}</b><br>${escapeHtml(p.answer)}`; $("answer").hidden = false;
+  $("btn-show").hidden = true; renderStrip(); busy = false;
+}
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const escapeHtml = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function say(kind, text) { const f = $("feedback"); f.className = "feedback " + kind; f.textContent = text; }
+
+// ---------------------------------------------------------------- UI
+function renderStrip() {
+  const el = $("strip"); el.innerHTML = "";
+  list().forEach((p, i) => { const b = document.createElement("button"); b.className = "dot" + (solved[p.id] ? " done" : "") + (i === idx ? " cur" : "");
+    b.textContent = i + 1; b.setAttribute("aria-label", `Puzzle ${i + 1}${solved[p.id] ? ", solved" : ""}`); b.onclick = () => load(i); el.appendChild(b); });
+}
+function load(i) {
+  idx = i; step = 0; wrongs = 0; hintLevel = 0; selected = null; busy = false; clearMarks();
+  const p = cur(), white = sideToMove(p.steps[0].fen) === "w";
+  if (flip !== !white) { flip = !white; buildLabels(flip); setCamera(true); }
+  setFen(p.steps[0].fen);
+  $("prompt").innerHTML = `<span class="side ${white ? "w" : "b"}">${white ? "White" : "Black"} to move</span>` + escapeHtml(p.prompt.replace(/^(White|Black) to move\.\s*/, ""));
+  $("answer").hidden = true; $("btn-show").hidden = true;
+  say("info", `You are playing ${white ? "White" : "Black"}. Tap one of your pieces, then tap where it should go.`);
+  renderStrip();
+}
+function solutionMove() { const s = stepData(); if (!s || s.kind !== "you") return null; const ks = Object.keys(s.moves);
+  return ks.find(u => s.moves[u].ok && !s.moves[u].end) || ks.find(u => s.moves[u].ok); }
+$("btn-hint").onclick = () => { const u = solutionMove(); if (!u || busy) return; clearMarks(); hintLevel++;
+  mark(parseSq(u.slice(0, 2)), "sel", 0x00c2b2);
+  if (hintLevel >= 2) { mark(parseSq(u.slice(2, 4)), "hint", 0x00c2b2); say("info", "The piece on the green square goes to the green outline."); }
+  else say("info", "Use the piece with the green square. Where should it go? Think: checks, captures, threats."); };
+$("btn-reset").onclick = () => load(idx);
+function applyNames() { $("btn-names").setAttribute("aria-pressed", showNames); pieces.forEach(p => p.children.forEach(c => { if (c.userData.tag) c.visible = showNames; })); }
+$("btn-names").onclick = () => { showNames = !showNames; try { localStorage.setItem("chess-names", showNames ? "1" : "0"); } catch (e) {} applyNames(); };
+$("btn-next").onclick = () => load((idx + 1) % list().length);
+$("btn-view").onclick = () => { topView = !topView; $("btn-view").textContent = topView ? "3D view" : "Top view"; setCamera(true); };
+$("btn-show").onclick = async () => { if (busy) return; busy = true; const p = cur(); clearMarks();
+  while (stepData()) { const s = stepData();
+    if (s.kind === "you") { const u = solutionMove(); await animateMove(u, s.moves[u].fen); } else await animateMove(s.uci, s.after);
+    step++; await wait(500); }
+  say("info", "Here is the answer. Press Start again and try it yourself!");
+  $("answer").innerHTML = `<b>Answer: ${p.solution.join(" ")}</b><br>${escapeHtml(p.answer)}`; $("answer").hidden = false; $("btn-show").hidden = true; busy = false; };
+function pickTab(lv) { level = lv; $("tab-star").setAttribute("aria-selected", lv === "star"); $("tab-challenge").setAttribute("aria-selected", lv === "challenge");
+  try { localStorage.setItem("chess-day1-tab", lv); } catch (e) {} if (DATA.length) load(0); }
+$("tab-star").onclick = () => pickTab("star"); $("tab-challenge").onclick = () => pickTab("challenge");
+
+// ---------------------------------------------------------------- days
+const DAYS = [
+  { n: 1, short: "Safety", title: "Keep your pieces safe, grab free ones" },
+  { n: 2, short: "Mate", title: "Checkmate!" },
+  { n: 3, short: "Forks", title: "Forks: attack two things at once" },
+  { n: 4, short: "Pins", title: "Pins, skewers and sneaky discoveries" },
+  { n: 5, short: "Opening", title: "Start well, finish well" },
+  { n: 6, short: "Mixed", title: "Mixed practice and tournament rehearsal" },
+];
+let day = 1; const cache = {};
+function renderDays() {
+  const el = $("days"); el.innerHTML = "";
+  DAYS.forEach(d => { const b = document.createElement("button"); b.className = "daybtn"; b.setAttribute("aria-pressed", d.n === day);
+    b.innerHTML = `Day ${d.n}<small>${d.short}</small>`; b.setAttribute("aria-label", `Day ${d.n}: ${d.title}`); b.onclick = () => pickDay(d.n); el.appendChild(b); });
+}
+function pickDay(n) {
+  day = n; renderDays(); const d = DAYS[n - 1];
+  $("day-label").textContent = `Chess practice · Day ${d.n} of 6`; $("day-title").textContent = d.title;
+  try { localStorage.setItem("chess-day", String(n)); } catch (e) {}
+  const got = data => { if (day !== n) return; DATA = data; const l = $("loading"); if (l) l.remove(); load(Math.min(idx, list().length - 1) >= 0 ? 0 : 0); };
+  if (cache[n]) return got(cache[n]);
+  $("prompt").textContent = "Loading puzzles…";
+  fetch(`data-day${n}.json`).then(r => r.json()).then(dd => { cache[n] = dd; got(dd); })
+    .catch(() => { $("prompt").textContent = "Couldn't load the puzzles. Check the internet connection and reload."; });
+}
+
+// ---------------------------------------------------------------- start
+buildLabels(false); resize(); setCamera(false); $("btn-names").setAttribute("aria-pressed", showNames); requestAnimationFrame(loop);
+let tab = "star"; try { tab = localStorage.getItem("chess-day1-tab") || "star"; } catch (e) {}
+pickTab(tab === "challenge" ? "challenge" : "star");
+// open on the last day picked (Day 1 the first time)
+let start = 1; try { start = +localStorage.getItem("chess-day") || 1; } catch (e) {}
+pickDay(Math.min(6, Math.max(1, start)));
+})();
+</script>
+</body>
+</html>
