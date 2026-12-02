@@ -13,12 +13,13 @@ window.CS_SCENES = (() => {
     <radialGradient id="glow"><stop offset="0" stop-color="#fff3bf" stop-opacity=".9"/><stop offset="1" stop-color="#fff3bf" stop-opacity="0"/></radialGradient>
     <filter id="blur" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="7"/></filter>
     <filter id="brush" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="10"/></filter>
+    <filter id="brush2" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".02" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3"/></filter>
     <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="2"/><feColorMatrix type="saturate" values="0"/></filter>
   </defs>`;
   const wrap = (label, body) => `<svg class="scene" viewBox="0 0 800 600" role="group" aria-label="${label}" xmlns="http://www.w3.org/2000/svg">${defs}${body}</svg>`;
   const fx = s => s.replace(/<(\w+) /g, '<$1 class="fx" ');
 
-  const interiors = () => wrap('Living room. Click an object to recolour it.', [
+  const living = () => wrap('Living room', [
     part('wall', 'Wall', `<rect class="sh" x="0" y="0" width="800" height="432"/>` + fx(`<rect x="0" y="0" width="800" height="432" fill="url(#wl)"/><rect x="0" y="414" width="800" height="18" fill="#fff" opacity=".5"/><rect x="0" y="432" width="800" height="5" fill="#000" opacity=".16"/>`)),
     `<rect x="0" y="432" width="800" height="168" fill="#b78a5d"/>` + fx(`<g stroke="#000" stroke-opacity=".12" stroke-width="2"><path d="M0 470H800M0 515H800M0 565H800"/><path d="M130 432V470M520 432V470M330 470V515M690 470V515M60 515V565M430 515V565M240 565V600M610 565V600"/></g><rect x="0" y="432" width="800" height="168" fill="url(#vd)"/>`),
     part('rug', 'Rug', `<ellipse class="sh" cx="420" cy="525" rx="300" ry="60"/>` + fx(`<ellipse cx="420" cy="525" rx="256" ry="46" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="5"/><ellipse cx="420" cy="525" rx="300" ry="60" fill="url(#vd)"/>`)),
@@ -45,7 +46,7 @@ window.CS_SCENES = (() => {
     part('pot', 'Plant pot', `<path class="sh" d="M36 398H100L92 458H44Z"/><rect class="sh" x="30" y="391" width="76" height="14" rx="4"/>` + fx(`<path d="M36 398H100L92 458H44Z" fill="url(#wl)"/><rect x="30" y="391" width="76" height="14" rx="4" fill="url(#vl)"/>`))
   ].join(''));
 
-  const painting = () => wrap('Landscape painting. Click an area to recolour it.', [
+  const landscape = () => wrap('Landscape painting', [
     `<g filter="url(#brush)">`,
     part('sky', 'Sky', `<rect class="sh" x="-30" y="-30" width="860" height="400"/>` + fx(`<rect x="-30" y="-30" width="860" height="400" fill="url(#vl)" transform="rotate(180 400 170)"/>`)),
     part('sun', 'Sun', `<circle cx="590" cy="132" r="96" class="sh" opacity=".22"/><circle class="sh" cx="590" cy="132" r="50"/>`),
@@ -60,24 +61,136 @@ window.CS_SCENES = (() => {
     `<rect x="0" y="0" width="800" height="600" filter="url(#grain)" opacity=".13" style="mix-blend-mode:multiply;pointer-events:none"/>`
   ].join(''));
 
-  const fashion = () => wrap('Outfit on a mannequin. Click a garment to recolour it.', [
-    `<rect width="800" height="600" fill="#efece8"/><ellipse cx="400" cy="580" rx="230" ry="14" fill="#000" opacity=".18" filter="url(#blur)"/>`,
-    part('trousers', 'Trousers', `<path class="sh" d="M338 318H402L396 548H328Z"/><path class="sh" d="M398 318H462L472 548H404Z"/>` + fx(`<path d="M338 318H402L396 548H328Z" fill="url(#wl)"/><path d="M398 318H462L472 548H404Z" fill="url(#wl)"/><path d="M366 336V540M436 336V540" stroke="#000" stroke-opacity=".12" stroke-width="3"/><path d="M338 318H462V338H338Z" fill="#000" opacity=".12"/>`)),
-    part('shoes', 'Shoes', `<path class="sh" d="M318 546H396L399 574Q346 588 310 572Z"/><path class="sh" d="M404 546H482L490 572Q454 588 401 574Z"/>` + fx(`<path d="M312 570Q346 584 398 572M402 572Q454 584 488 570" stroke="#000" stroke-opacity=".45" stroke-width="5" fill="none"/>`)),
-    part('top', 'Top', `<path class="sh" d="M330 166H470L462 334H338Z"/>` + fx(`<path d="M330 166H470L462 334H338Z" fill="url(#vd)" opacity=".7"/>`)),
-    `<rect x="384" y="130" width="32" height="34" fill="#d3b090"/><ellipse cx="400" cy="96" rx="36" ry="46" fill="#dbbb9d"/><path d="M362 96Q362 48 400 46Q440 48 438 96Q422 72 400 72Q378 72 362 96Z" fill="#3a2a22"/><path d="M370 160H430L400 220Z" fill="#d3b090"/>`,
-    part('coat', 'Coat', `<path class="sh" d="M294 164L342 160L352 300L342 486L262 492L250 300Q248 202 294 164Z"/><path class="sh" d="M506 164L458 160L448 300L458 486L538 492L550 300Q552 202 506 164Z"/><path class="sh" d="M298 170L246 182L210 432L254 442L278 282Z"/><path class="sh" d="M502 170L554 182L590 432L546 442L522 282Z"/>` +
-      fx(`<path d="M294 164L342 160L352 300L342 486L262 492L250 300Q248 202 294 164Z" fill="url(#wl)"/><path d="M506 164L458 160L448 300L458 486L538 492L550 300Q552 202 506 164Z" fill="url(#wl)"/><path d="M298 170L246 182L210 432L254 442L278 282Z" fill="url(#vd)" opacity=".7"/><path d="M502 170L554 182L590 432L546 442L522 282Z" fill="url(#vd)" opacity=".7"/><path d="M342 160L376 232L352 300M458 160L424 232L448 300" stroke="#000" stroke-opacity=".22" stroke-width="4" fill="none"/><path d="M276 400H318M482 400H524" stroke="#000" stroke-opacity=".2" stroke-width="4"/>`)),
-    `<ellipse cx="228" cy="452" rx="17" ry="22" fill="#d3b090"/>`,
-    `<path d="M548 474Q570 414 592 474" fill="none" stroke="#2b2420" stroke-width="7" stroke-linecap="round"/>`,
-    part('bag', 'Bag', `<rect class="sh" x="522" y="470" width="100" height="84" rx="12"/>` + fx(`<rect x="522" y="470" width="100" height="84" rx="12" fill="url(#wl)"/><rect x="522" y="470" width="100" height="14" rx="6" fill="#fff" opacity=".22"/>`)),
-    `<ellipse cx="568" cy="456" rx="17" ry="22" fill="#d3b090"/>`,
-    part('scarf', 'Scarf', `<path class="sh" d="M350 148Q400 178 450 148L454 184Q400 214 346 184Z"/><path class="sh" d="M404 192L438 186L454 332L418 340Z"/>` + fx(`<path d="M404 192L438 186L454 332L418 340Z" fill="url(#wl)"/><path d="M352 164Q400 192 448 164" stroke="#000" stroke-opacity=".16" stroke-width="4" fill="none"/>`))
+
+  const floor = () => `<rect x="0" y="432" width="800" height="168" fill="#b78a5d"/>` + fx(`<g stroke="#000" stroke-opacity=".12" stroke-width="2"><path d="M0 470H800M0 515H800M0 565H800"/><path d="M130 432V470M520 432V470M330 470V515M690 470V515M60 515V565M430 515V565M240 565V600M610 565V600"/></g><rect x="0" y="432" width="800" height="168" fill="url(#vd)"/>`);
+  const wallOf = () => part('wall', 'Wall', `<rect class="sh" x="0" y="0" width="800" height="432"/>` + fx(`<rect x="0" y="0" width="800" height="432" fill="url(#wl)"/><rect x="0" y="414" width="800" height="18" fill="#fff" opacity=".5"/><rect x="0" y="432" width="800" height="5" fill="#000" opacity=".16"/>`));
+  const shadow = (cx, cy, rx) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="14" fill="#000" opacity=".26" filter="url(#blur)"/>`;
+
+  const bedroom = () => wrap('Bedroom', [
+    wallOf(), floor(),
+    `<rect x="44" y="84" width="120" height="196" fill="#f4f0e8"/><rect x="54" y="94" width="100" height="176" fill="url(#sky)"/><path d="M104 94V270M54 182H154" stroke="#f4f0e8" stroke-width="6"/>`,
+    part('rug', 'Rug', `<ellipse class="sh" cx="400" cy="536" rx="330" ry="58"/>` + fx(`<ellipse cx="400" cy="536" rx="285" ry="44" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="5"/><ellipse cx="400" cy="536" rx="330" ry="58" fill="url(#vd)"/>`)),
+    part('art', 'Wall art', `<rect x="332" y="36" width="136" height="98" fill="#2c2621"/><rect x="340" y="44" width="120" height="82" fill="#f3efe6"/><rect class="sh" x="348" y="52" width="104" height="66"/><circle cx="400" cy="82" r="17" style="${tint('art', 45, '#ffffff')}"/><path d="M348 118V96C372 78 396 104 424 90C436 84 444 90 452 88V118Z" style="${tint('art', 62, '#000000')}"/>`),
+    part('headboard', 'Headboard', `<rect class="sh" x="196" y="150" width="408" height="210" rx="22"/>` + fx(`<rect x="196" y="150" width="408" height="210" rx="22" fill="url(#vl)"/><g stroke="#000" stroke-opacity=".12" stroke-width="3"><path d="M264 160V350M332 160V350M400 160V350M468 160V350M536 160V350"/></g>`)),
+    shadow(400, 470, 250),
+    `<rect x="206" y="300" width="388" height="100" rx="14" fill="#f3efe7"/><rect x="204" y="400" width="14" height="52" fill="#4a3628"/><rect x="582" y="400" width="14" height="52" fill="#4a3628"/>`,
+    part('pillows', 'Pillows', `<rect class="sh" x="228" y="272" width="150" height="70" rx="30"/><rect class="sh" x="422" y="272" width="150" height="70" rx="30"/>` + fx(`<rect x="228" y="272" width="150" height="70" rx="30" fill="url(#vl)"/><rect x="422" y="272" width="150" height="70" rx="30" fill="url(#vl)"/><rect x="228" y="272" width="150" height="70" rx="30" fill="url(#wl)"/><rect x="422" y="272" width="150" height="70" rx="30" fill="url(#wl)"/>`)),
+    part('duvet', 'Duvet', `<path class="sh" d="M196 338Q400 318 604 338V438Q400 452 196 438Z"/>` + fx(`<path d="M196 338Q400 318 604 338V438Q400 452 196 438Z" fill="url(#vd)"/><path d="M196 338Q400 318 604 338V352Q400 332 196 352Z" fill="#fff" opacity=".28"/><g stroke="#000" stroke-opacity=".1" stroke-width="3"><path d="M300 336V440M400 330V446M500 336V440"/></g>`)),
+    part('throw', 'Throw', `<path class="sh" d="M190 398Q400 414 610 398V434Q400 450 190 434Z"/>` + fx(`<path d="M190 398Q400 414 610 398V434Q400 450 190 434Z" fill="url(#wl)"/><g stroke="#fff" stroke-opacity=".3" stroke-width="3"><path d="M230 404V440M270 406V442M310 408V444M350 409V445M390 410V446M430 410V446M470 409V445M510 408V444M550 406V442M590 404V440"/></g>`)),
+    `<rect x="638" y="372" width="108" height="86" rx="6" fill="#6b4b36"/><rect x="646" y="382" width="92" height="30" fill="#5c3f2c"/><rect x="646" y="418" width="92" height="30" fill="#5c3f2c"/><circle cx="692" cy="397" r="4" fill="#d9b98a"/><circle cx="692" cy="433" r="4" fill="#d9b98a"/><circle cx="692" cy="290" r="82" fill="url(#glow)" opacity=".5"/><rect x="688" y="340" width="8" height="34" fill="#3b3029"/>`,
+    part('lamp', 'Bedside lamp', `<path class="sh" d="M660 292H724L738 346H646Z"/>` + fx(`<path d="M660 292H724L738 346H646Z" fill="url(#wl)"/>`))
+  ].join(''));
+
+  const kids = () => wrap('Kids room', [
+    wallOf(), floor(),
+    part('poster', 'Poster', `<rect x="334" y="64" width="116" height="146" fill="#fff" stroke="#2c2621" stroke-width="5"/><rect class="sh" x="342" y="72" width="100" height="130"/><path d="M392 100L398 118H418L403 129L409 147L392 136L375 147L381 129L366 118H386Z" fill="#fff" opacity=".92"/><circle cx="420" cy="92" r="9" fill="#fff" opacity=".85"/>`),
+    part('shelf', 'Bookcase', `<rect class="sh" x="36" y="100" width="168" height="314" rx="6"/><rect x="48" y="112" width="144" height="290" fill="#00000026"/><g fill="#2c2621" opacity=".35"><rect x="48" y="196" width="144" height="8"/><rect x="48" y="284" width="144" height="8"/><rect x="48" y="372" width="144" height="8"/></g>` + fx(`<rect x="36" y="100" width="168" height="314" rx="6" fill="url(#wl)"/>`)),
+    `<g><rect x="56" y="140" width="14" height="56" fill="#d9534f"/><rect x="72" y="150" width="12" height="46" fill="#4a90c2"/><rect x="86" y="144" width="16" height="52" fill="#f0c04a"/><rect x="104" y="156" width="12" height="40" fill="#5aa469"/><rect x="120" y="140" width="16" height="56" fill="#8e6bb8"/><rect x="140" y="152" width="12" height="44" fill="#e07a3c"/><rect x="156" y="146" width="18" height="50" fill="#3aa6a0"/>
+      <rect x="58" y="230" width="46" height="54" fill="#f0c04a"/><circle cx="148" cy="258" r="26" fill="#d9534f"/><rect x="60" y="324" width="16" height="48" fill="#4a90c2"/><rect x="78" y="332" width="14" height="40" fill="#e07a3c"/><rect x="96" y="320" width="18" height="52" fill="#5aa469"/><rect x="130" y="340" width="52" height="32" fill="#8e6bb8"/></g>`,
+    part('rug', 'Rug', `<ellipse class="sh" cx="330" cy="542" rx="230" ry="46"/>` + fx(`<ellipse cx="330" cy="542" rx="190" ry="34" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="5"/><ellipse cx="330" cy="542" rx="140" ry="22" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="4"/><ellipse cx="330" cy="542" rx="230" ry="46" fill="url(#vd)"/>`)),
+    // desk and study lamp
+    `<rect x="300" y="332" width="156" height="12" fill="#c79a66"/><rect x="308" y="344" width="8" height="100" fill="#a77b4c"/><rect x="440" y="344" width="8" height="100" fill="#a77b4c"/><rect x="316" y="360" width="124" height="46" fill="#b88a58"/><circle cx="378" cy="383" r="4" fill="#5c3f2c"/><rect x="330" y="316" width="30" height="16" fill="#e8e1d2"/><rect x="334" y="304" width="22" height="12" fill="#d9534f"/><circle cx="415" cy="300" r="90" fill="url(#glow)" opacity=".45"/>`,
+    part('lamp', 'Study lamp', `<path class="sh" d="M392 252L434 272L418 300L378 282Z"/><path d="M404 292L418 332M388 332H432" stroke="#3b3029" stroke-width="6" stroke-linecap="round" fill="none"/>` + fx(`<path d="M392 252L434 272L418 300L378 282Z" fill="url(#wl)"/>`)),
+    shadow(380, 452, 120),
+    part('toybox', 'Toy box', `<rect class="sh" x="212" y="396" width="84" height="60" rx="6"/><rect x="206" y="386" width="96" height="14" rx="5" fill="#fff" opacity=".4"/>` + fx(`<rect x="212" y="396" width="84" height="60" rx="6" fill="url(#vd)"/><path d="M254 396V456" stroke="#fff" stroke-opacity=".35" stroke-width="5"/>`)),
+    `<circle cx="236" cy="382" r="12" fill="#f0c04a"/><rect x="262" y="372" width="22" height="22" fill="#4a90c2"/>`,
+    // bed
+    `<rect x="470" y="272" width="290" height="190" rx="8" fill="#7b5a40"/><rect x="480" y="300" width="270" height="120" rx="6" fill="#f3efe7"/>`,
+    part('bed', 'Bedspread', `<path class="sh" d="M476 340Q612 324 754 340V436Q612 452 476 436Z"/>` + fx(`<path d="M476 340Q612 324 754 340V436Q612 452 476 436Z" fill="url(#vd)"/><path d="M476 340Q612 324 754 340V354Q612 338 476 354Z" fill="#fff" opacity=".28"/><g fill="#fff" opacity=".4"><circle cx="540" cy="392" r="8"/><circle cx="600" cy="400" r="8"/><circle cx="660" cy="396" r="8"/><circle cx="716" cy="390" r="8"/></g>`)),
+    part('pillow', 'Pillow', `<rect class="sh" x="488" y="296" width="100" height="48" rx="22"/>` + fx(`<rect x="488" y="296" width="100" height="48" rx="22" fill="url(#vl)"/>`))
+  ].join(''));
+
+  const portrait = () => wrap('Portrait painting', [
+    `<g filter="url(#brush)">`,
+    part('backdrop', 'Background', `<rect class="sh" x="-30" y="-30" width="860" height="660"/>` + fx(`<rect x="-30" y="-30" width="860" height="660" fill="url(#vl)"/>`)),
+    part('hair', 'Hair', `<path class="sh" d="M270 250C262 120 330 80 400 80C470 80 540 120 530 250C534 330 560 400 540 470L260 470C240 400 266 330 270 250Z"/>` + fx(`<path d="M330 130C360 110 440 110 470 130" stroke="#fff" stroke-opacity=".25" stroke-width="10" fill="none"/>`)),
+    part('dress', 'Dress', `<path class="sh" d="M150 620C158 460 260 410 330 400L470 400C540 410 642 460 650 620Z"/>` + fx(`<path d="M150 620C158 460 260 410 330 400L470 400C540 410 642 460 650 620Z" fill="url(#vd)" opacity=".6"/>`)),
+    `<path d="M366 330H434V420Q400 452 366 420Z" fill="#d9b394"/>`,
+    part('shawl', 'Shawl', `<path class="sh" d="M222 456Q300 410 360 428Q400 470 440 428Q500 410 578 456L640 620H160Z"/>` + fx(`<path d="M222 456Q300 410 360 428Q400 470 440 428Q500 410 578 456L640 620H160Z" fill="url(#wl)"/><g stroke="#000" stroke-opacity=".14" stroke-width="5" fill="none"><path d="M250 480Q330 470 380 520"/><path d="M550 480Q470 470 420 520"/></g>`)),
+    part('skin', 'Skin', `<ellipse class="sh" cx="400" cy="270" rx="86" ry="106"/>` + fx(`<ellipse cx="400" cy="270" rx="86" ry="106" fill="url(#wl)"/><ellipse cx="372" cy="250" rx="38" ry="46" fill="#fff" opacity=".1"/>`)),
+    `<path d="M330 214C350 200 372 202 386 214C376 208 352 206 330 214ZM414 214C428 202 450 200 470 214C448 206 424 208 414 214Z" fill="#2a1d18"/><ellipse cx="358" cy="246" rx="17" ry="9" fill="#fff"/><ellipse cx="442" cy="246" rx="17" ry="9" fill="#fff"/><circle cx="358" cy="246" r="7" fill="#2a1d18"/><circle cx="442" cy="246" r="7" fill="#2a1d18"/><path d="M400 252C396 280 388 296 398 306C404 308 412 308 418 304" stroke="#2a1d18" stroke-opacity=".35" stroke-width="4" fill="none"/><path d="M370 332Q400 350 430 332Q400 344 370 332Z" fill="#b4475a" stroke="#b4475a" stroke-width="8" stroke-linejoin="round"/>`,
+    `<path d="M300 130C320 80 400 70 460 96C410 100 340 110 300 190Z" fill="#fff" opacity=".0"/>`,
+    part('flower', 'Flower', `<g class="sh" style="fill:var(--c-flower)"><circle class="sh" cx="486" cy="160" r="20"/><circle class="sh" cx="516" cy="170" r="20"/><circle class="sh" cx="526" cy="140" r="20"/><circle class="sh" cx="500" cy="122" r="20"/><circle class="sh" cx="472" cy="132" r="20"/></g><circle cx="502" cy="148" r="12" fill="#f3d36b"/>`),
+    `</g>`,
+    `<rect x="0" y="0" width="800" height="600" filter="url(#grain)" opacity=".13" style="mix-blend-mode:multiply;pointer-events:none"/>`
+  ].join(''));
+
+  const building = () => wrap('Classical building', [
+    `<g filter="url(#brush2)">`,
+    part('sky', 'Sky', `<rect class="sh" x="-30" y="-30" width="860" height="560"/>` + fx(`<rect x="-30" y="-30" width="860" height="560" fill="url(#vl)" transform="rotate(180 400 250)"/>`)),
+    `<circle cx="660" cy="90" r="40" fill="#fff" opacity=".55"/><ellipse cx="170" cy="100" rx="90" ry="22" fill="#fff" opacity=".55"/><ellipse cx="230" cy="86" rx="60" ry="18" fill="#fff" opacity=".55"/>`,
+    part('ground', 'Ground', `<rect class="sh" x="-30" y="470" width="860" height="160"/>` + fx(`<rect x="-30" y="470" width="860" height="160" fill="url(#vd)" opacity=".5"/>`)),
+    part('wall', 'Back wall', `<rect class="sh" x="170" y="262" width="460" height="196"/>` + fx(`<rect x="170" y="262" width="460" height="196" fill="url(#vd)" opacity=".5"/>`)),
+    part('door', 'Door', `<path class="sh" d="M366 458V338Q400 308 434 338V458Z"/><path d="M400 318V458" stroke="#000" stroke-opacity=".3" stroke-width="4"/>`),
+    part('columns', 'Columns', ([196, 262, 328, 438, 504, 570].map(x => `<rect class="sh" x="${x}" y="286" width="34" height="164"/><rect x="${x - 5}" y="278" width="44" height="12" fill="#fff" opacity=".4"/><rect x="${x - 5}" y="446" width="44" height="12" fill="#fff" opacity=".4"/>` + fx(`<path d="M${x + 8} 292V446M${x + 18} 292V446M${x + 27} 292V446" stroke="#000" stroke-opacity=".14" stroke-width="3"/><rect x="${x}" y="286" width="34" height="164" fill="url(#wl)"/>`)).join(''))),
+    part('roof', 'Roof and pediment', `<path class="sh" d="M150 266L400 126L650 266Z"/><rect class="sh" x="158" y="262" width="484" height="22"/>` + fx(`<path d="M196 258L400 144L604 258Z" fill="#000" opacity=".1"/><path d="M150 266L400 126L650 266Z" fill="url(#wl)"/>`)),
+    part('steps', 'Steps', `<rect class="sh" x="150" y="458" width="500" height="14"/><rect class="sh" x="130" y="472" width="540" height="14"/><rect class="sh" x="110" y="486" width="580" height="14"/>` + fx(`<path d="M150 458H650M130 472H670M110 486H690" stroke="#fff" stroke-opacity=".35" stroke-width="3"/><rect x="110" y="458" width="580" height="42" fill="url(#vd)" opacity=".6"/>`)),
+    `</g>`,
+    `<rect x="0" y="0" width="800" height="600" filter="url(#grain)" opacity=".12" style="mix-blend-mode:multiply;pointer-events:none"/>`
+  ].join(''));
+
+  const owl = () => wrap('Owl painting', [
+    `<g filter="url(#brush)">`,
+    part('bg', 'Background', `<rect class="sh" x="-30" y="-30" width="860" height="660"/>` + fx(`<rect x="-30" y="-30" width="860" height="660" fill="url(#vl)"/>`)),
+    part('moon', 'Moon', `<circle class="sh" cx="640" cy="130" r="110" opacity=".2"/><circle class="sh" cx="640" cy="130" r="64"/>`),
+    `<g fill="#fff" opacity=".8"><circle cx="120" cy="90" r="4"/><circle cx="220" cy="160" r="3"/><circle cx="330" cy="70" r="4"/><circle cx="90" cy="250" r="3"/><circle cx="740" cy="300" r="3"/></g>`,
+    part('branch', 'Branch', `<rect class="sh" x="90" y="496" width="620" height="30" rx="15"/><path d="M630 504C670 470 700 470 730 478C700 490 670 500 640 512Z" fill="#5f9660"/><path d="M130 504C100 478 80 480 56 490C80 498 104 504 120 514Z" fill="#5f9660"/>` + fx(`<rect x="90" y="496" width="620" height="30" rx="15" fill="url(#vd)"/>`)),
+    `<path d="M338 500L330 520M352 500L346 522M450 500L454 522M464 500L472 520" stroke="#e0a030" stroke-width="7" stroke-linecap="round"/>`,
+    part('wings', 'Wings', `<path class="sh" d="M268 280C206 330 196 430 250 500C290 470 306 380 296 290Z"/><path class="sh" d="M532 280C594 330 604 430 550 500C510 470 494 380 504 290Z"/>` + fx(`<path d="M268 280C206 330 196 430 250 500C290 470 306 380 296 290Z" fill="url(#wl)"/><path d="M532 280C594 330 604 430 550 500C510 470 494 380 504 290Z" fill="url(#wl)"/><g stroke="#000" stroke-opacity=".18" stroke-width="4" fill="none"><path d="M236 360Q262 380 270 420M232 410Q256 430 262 464M564 360Q538 380 530 420M568 410Q544 430 538 464"/></g>`)),
+    part('body', 'Body', `<ellipse class="sh" cx="400" cy="340" rx="140" ry="170"/><path class="sh" d="M286 214L296 130L352 186Z"/><path class="sh" d="M514 214L504 130L448 186Z"/>` + fx(`<ellipse cx="400" cy="340" rx="140" ry="170" fill="url(#wl)"/>`)),
+    part('belly', 'Chest', `<ellipse class="sh" cx="400" cy="394" rx="86" ry="104"/>` + fx(`<g stroke="#000" stroke-opacity=".2" stroke-width="5" fill="none" stroke-linecap="round"><path d="M360 350Q378 366 396 350M404 350Q422 366 440 350M340 394Q360 410 380 394M390 394Q410 410 430 394M420 394Q440 410 460 394M362 438Q380 454 398 438M402 438Q420 454 438 438"/></g>`)),
+    `<circle cx="350" cy="246" r="50" fill="#f6f1e6"/><circle cx="450" cy="246" r="50" fill="#f6f1e6"/>`,
+    part('eyes', 'Eyes', `<circle class="sh" cx="350" cy="246" r="28"/><circle class="sh" cx="450" cy="246" r="28"/><circle cx="350" cy="246" r="13" fill="#1d1613"/><circle cx="450" cy="246" r="13" fill="#1d1613"/><circle cx="356" cy="240" r="5" fill="#fff"/><circle cx="456" cy="240" r="5" fill="#fff"/>`),
+    `<path d="M386 270L414 270L400 306Z" fill="#e0a030"/>`,
+    `</g>`,
+    `<rect x="0" y="0" width="800" height="600" filter="url(#grain)" opacity=".13" style="mix-blend-mode:multiply;pointer-events:none"/>`
+  ].join(''));
+
+  const man = () => wrap("Man's outfit", [
+    `<rect width="800" height="600" fill="#efece8"/><ellipse cx="400" cy="582" rx="170" ry="12" fill="#000" opacity=".18" filter="url(#blur)"/>`,
+    part('trousers', 'Trousers', `<path class="sh" d="M350 292H401L399 548H356Z"/><path class="sh" d="M399 292H450L444 548H401Z"/>` + fx(`<path d="M350 292H401L399 548H356Z" fill="url(#wl)"/><path d="M399 292H450L444 548H401Z" fill="url(#wl)"/><path d="M376 320V540M424 320V540" stroke="#000" stroke-opacity=".12" stroke-width="3"/>`)),
+    part('shoes', 'Shoes', `<path class="sh" d="M350 548H400L404 572Q372 584 338 574Z"/><path class="sh" d="M400 548H450L462 574Q428 584 396 572Z"/>` + fx(`<path d="M340 572Q372 582 402 570M398 570Q428 582 460 572" stroke="#000" stroke-opacity=".45" stroke-width="5" fill="none"/>`)),
+    part('top', 'Shirt', `<path class="sh" d="M340 124H460L452 304H348Z"/>` + fx(`<path d="M340 124H460L452 304H348Z" fill="url(#vd)" opacity=".7"/><path d="M400 150V300" stroke="#000" stroke-opacity=".15" stroke-width="3"/>`)),
+    `<rect x="389" y="92" width="22" height="34" fill="#d3b090"/><ellipse cx="400" cy="62" rx="27" ry="34" fill="#dbbb9d"/><path d="M372 56Q372 24 400 24Q430 24 428 56Q418 40 400 40Q384 40 372 56Z" fill="#2f2420"/><path d="M386 122H414L400 166Z" fill="#d3b090"/>`,
+    part('coat', 'Coat', `<path class="sh" d="M334 124L380 120L386 440L324 446L328 300Z"/><path class="sh" d="M466 124L420 120L414 440L476 446L472 300Z"/><path class="sh" d="M334 124L316 136L294 332L322 340L340 236Z"/><path class="sh" d="M466 124L484 136L506 332L478 340L460 236Z"/>` +
+      fx(`<path d="M334 124L380 120L386 440L324 446L328 300Z" fill="url(#wl)"/><path d="M466 124L420 120L414 440L476 446L472 300Z" fill="url(#wl)"/><path d="M334 124L316 136L294 332L322 340L340 236Z" fill="url(#vd)" opacity=".6"/><path d="M466 124L484 136L506 332L478 340L460 236Z" fill="url(#vd)" opacity=".6"/><path d="M380 120L396 190L386 300M420 120L404 190L414 300" stroke="#000" stroke-opacity=".22" stroke-width="3" fill="none"/><path d="M340 380H370M430 380H460" stroke="#000" stroke-opacity=".2" stroke-width="4"/>`)),
+    `<ellipse cx="308" cy="352" rx="11" ry="16" fill="#d3b090"/>`,
+    `<path d="M484 392Q494 362 504 392" fill="none" stroke="#2b2420" stroke-width="5" stroke-linecap="round"/>`,
+    part('bag', 'Bag', `<rect class="sh" x="466" y="388" width="62" height="50" rx="8"/>` + fx(`<rect x="466" y="388" width="62" height="50" rx="8" fill="url(#wl)"/><rect x="466" y="388" width="62" height="10" rx="5" fill="#fff" opacity=".22"/>`)),
+    `<ellipse cx="494" cy="372" rx="11" ry="16" fill="#d3b090"/>`,
+    part('scarf', 'Scarf', `<path class="sh" d="M376 110Q400 134 424 110L428 132Q400 154 372 132Z"/><path class="sh" d="M396 140L418 136L426 250L402 258Z"/>` + fx(`<path d="M396 140L418 136L426 250L402 258Z" fill="url(#wl)"/>`))
+  ].join(''));
+
+  const woman = () => wrap("Woman's outfit", [
+    `<rect width="800" height="600" fill="#efece8"/><ellipse cx="400" cy="582" rx="150" ry="12" fill="#000" opacity=".18" filter="url(#blur)"/>`,
+    part('hair', 'Hair', `<path class="sh" d="M372 56Q370 22 400 22Q432 22 430 56Q444 112 432 168Q420 154 424 104Q420 70 400 66Q380 70 376 104Q380 154 368 168Q356 112 372 56Z"/>`),
+    `<path d="M366 438L396 438L392 550L374 550Z" fill="#dbbb9d"/><path d="M404 438L434 438L428 550L408 550Z" fill="#dbbb9d"/>`,
+    part('shoes', 'Shoes', `<path class="sh" d="M364 548H394L398 562L350 568Q356 554 364 548Z"/><path class="sh" d="M406 548H436L450 568L402 562Z"/>`),
+    `<rect x="390" y="94" width="20" height="30" fill="#d3b090"/><ellipse cx="400" cy="62" rx="25" ry="32" fill="#dbbb9d"/><path d="M376 50Q380 30 400 28Q422 30 424 50Q412 42 400 42Q388 42 376 50Z" fill="#4a2f24"/>`,
+    part('dress', 'Dress', `<path class="sh" d="M352 124H448L434 244H366Z"/><path class="sh" d="M366 240H434Q478 330 494 438Q400 458 306 438Q322 330 366 240Z"/>` + fx(`<path d="M366 240H434Q478 330 494 438Q400 458 306 438Q322 330 366 240Z" fill="url(#wl)"/><g stroke="#000" stroke-opacity=".12" stroke-width="3" fill="none"><path d="M384 252Q366 340 346 440M416 252Q434 340 454 440M400 252V446"/></g><path d="M352 124H448L434 244H366Z" fill="url(#vd)" opacity=".5"/>`)),
+    `<path d="M386 122H414L400 152Z" fill="#d3b090"/>`,
+    part('belt', 'Belt', `<rect class="sh" x="362" y="236" width="76" height="13" rx="4"/><rect x="394" y="236" width="12" height="13" fill="#fff" opacity=".5"/>`),
+    part('jacket', 'Jacket', `<path class="sh" d="M350 124L386 120L384 252L354 256L346 186Z"/><path class="sh" d="M450 124L414 120L416 252L446 256L454 186Z"/><path class="sh" d="M350 124L336 136L318 304L342 310L356 204Z"/><path class="sh" d="M450 124L464 136L482 304L458 310L444 204Z"/>` +
+      fx(`<path d="M350 124L386 120L384 252L354 256L346 186Z" fill="url(#wl)"/><path d="M450 124L414 120L416 252L446 256L454 186Z" fill="url(#wl)"/><path d="M350 124L336 136L318 304L342 310L356 204Z" fill="url(#vd)" opacity=".6"/><path d="M450 124L464 136L482 304L458 310L444 204Z" fill="url(#vd)" opacity=".6"/><path d="M386 120L398 170L384 250M414 120L402 170L416 250" stroke="#000" stroke-opacity=".2" stroke-width="3" fill="none"/>`)),
+    `<ellipse cx="328" cy="320" rx="9" ry="14" fill="#d3b090"/><ellipse cx="472" cy="320" rx="9" ry="14" fill="#d3b090"/>`,
+    part('bag', 'Clutch', `<rect class="sh" x="458" y="326" width="52" height="30" rx="6"/>` + fx(`<rect x="458" y="326" width="52" height="30" rx="6" fill="url(#wl)"/>`))
   ].join(''));
 
   return {
-    interiors: { svg: interiors, parts: [['wall', 'Wall', 0, 60, 160], ['curtain', 'Curtains', 2, 140, 215], ['art', 'Wall art', 3, 568, 160], ['sofa', 'Sofa', 1, 420, 405], ['cushion', 'Cushions', 3, 292, 322], ['rug', 'Rug', 2, 420, 545], ['lamp', 'Table lamp', 3, 735, 285], ['pot', 'Plant pot', 2, 68, 430]] },
-    painting: { svg: painting, parts: [['sky', 'Sky', 0, 380, 80], ['sun', 'Sun', 3, 590, 132], ['far', 'Far hills', 1, 420, 310], ['mid', 'Near hills', 2, 270, 395], ['lake', 'Lake', 0, 365, 450], ['house', 'House', 3, 658, 438], ['field', 'Field', 1, 450, 545], ['trunk', 'Trunk', 3, 160, 490], ['foliage', 'Leaves', 2, 160, 270]] },
-    fashion: { svg: fashion, parts: [['coat', 'Coat', 0, 268, 330], ['top', 'Top', 2, 400, 300], ['trousers', 'Trousers', 1, 400, 440], ['scarf', 'Scarf', 3, 400, 168], ['bag', 'Bag', 3, 572, 520], ['shoes', 'Shoes', 1, 400, 562]] }
+    interiors: [
+      { id: 'living', label: 'Living room', svg: living, parts: [['wall', 'Wall', 0, 60, 160], ['curtain', 'Curtains', 2, 140, 215], ['art', 'Wall art', 3, 568, 160], ['sofa', 'Sofa', 1, 420, 405], ['cushion', 'Cushions', 3, 292, 322], ['rug', 'Rug', 2, 420, 545], ['lamp', 'Table lamp', 3, 735, 285], ['pot', 'Plant pot', 2, 68, 430]] },
+      { id: 'bedroom', label: 'Bedroom', svg: bedroom, parts: [['wall', 'Wall', 0, 90, 340], ['art', 'Wall art', 3, 400, 150], ['headboard', 'Headboard', 1, 300, 210], ['pillows', 'Pillows', 2, 300, 308], ['duvet', 'Duvet', 1, 400, 380], ['throw', 'Throw', 3, 400, 424], ['lamp', 'Bedside lamp', 3, 692, 322], ['rug', 'Rug', 2, 400, 548]] },
+      { id: 'kids', label: 'Kids room', svg: kids, parts: [['wall', 'Wall', 0, 280, 130], ['poster', 'Poster', 3, 392, 190], ['shelf', 'Bookcase', 1, 120, 110], ['lamp', 'Study lamp', 3, 408, 262], ['toybox', 'Toy box', 3, 254, 430], ['bed', 'Bedspread', 2, 612, 396], ['pillow', 'Pillow', 3, 538, 318], ['rug', 'Rug', 2, 330, 548]] }
+    ],
+    painting: [
+      { id: 'landscape', label: 'Landscape', svg: landscape, parts: [['sky', 'Sky', 0, 380, 80], ['sun', 'Sun', 3, 590, 132], ['far', 'Far hills', 1, 420, 310], ['mid', 'Near hills', 2, 270, 395], ['lake', 'Lake', 0, 365, 450], ['house', 'House', 3, 658, 438], ['field', 'Field', 1, 450, 545], ['trunk', 'Trunk', 3, 160, 490], ['foliage', 'Leaves', 2, 160, 270]] },
+      { id: 'portrait', label: 'Portrait', svg: portrait, parts: [['backdrop', 'Background', 0, 120, 120], ['hair', 'Hair', 2, 300, 150], ['skin', 'Skin', '#E3BE9F', 400, 290], ['dress', 'Dress', 1, 210, 560], ['shawl', 'Shawl', 3, 560, 560], ['flower', 'Flower', 3, 560, 120]] },
+      { id: 'building', label: 'Classical building', svg: building, parts: [['sky', 'Sky', 0, 100, 60], ['roof', 'Roof', 2, 400, 200], ['wall', 'Back wall', 1, 520, 356], ['columns', 'Columns', 0, 213, 360], ['door', 'Door', 3, 400, 410], ['steps', 'Steps', 2, 400, 492], ['ground', 'Ground', 1, 150, 550]] },
+      { id: 'owl', label: 'Owl', svg: owl, parts: [['bg', 'Background', 0, 130, 160], ['moon', 'Moon', 3, 640, 130], ['branch', 'Branch', 2, 200, 511], ['body', 'Body', 1, 400, 190], ['wings', 'Wings', 2, 225, 410], ['belly', 'Chest', 0, 400, 420], ['eyes', 'Eyes', 3, 400, 246]] }
+    ],
+    fashion: [
+      { id: 'man', label: "Man's outfit", svg: man, parts: [['coat', 'Coat', 0, 340, 380], ['top', 'Shirt', 2, 400, 270], ['trousers', 'Trousers', 1, 400, 470], ['scarf', 'Scarf', 3, 400, 150], ['bag', 'Bag', 3, 498, 414], ['shoes', 'Shoes', 1, 400, 566]] },
+      { id: 'woman', label: "Woman's outfit", svg: woman, parts: [['dress', 'Dress', 1, 400, 380], ['jacket', 'Jacket', 0, 330, 200], ['belt', 'Belt', 3, 400, 243], ['bag', 'Clutch', 3, 486, 342], ['shoes', 'Shoes', 2, 400, 566], ['hair', 'Hair', '#4A2F24', 400, 20]] }
+    ]
   };
 })();

@@ -14,7 +14,7 @@ Color Combinations* (*Haishoku Sōkan*, 1933–34) by Sanzo Wada.
   You can filter them by size, by character (warm, cool, muted, vivid, light, dark) or by colour name.
 - **Start from one colour**: pick any of the 159 swatches to see every combination that uses it.
 - **Preview for your use**: *Painting*, *Interiors* or *Fashion*. Each one shows the palette
-  on an illustrated living room, landscape painting or outfit, and gives the colours roles in about 60·30·10
+  on an illustrated scene (living room, bedroom or kids room; landscape, portrait, classical building or owl painting; a man's or woman's outfit, chosen from an Example dropdown), and gives the colours roles in about 60·30·10
   proportions. Tap any object (or its chip) and choose which colour it gets; labels show what each object is,
   and each colour lists the objects it is used on.
 - **Codes for every colour**: HEX (click to copy), RGB and CMYK. Painting mode also gives an

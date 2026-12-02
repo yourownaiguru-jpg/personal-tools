@@ -44,7 +44,7 @@
   const PAGE = 48;
 
   // ---------- state ----------
-  const S = { d: null, use: 'painting', size: 0, mood: 'All', query: '', base: null, limit: PAGE, sel: null, rot: 0, value: false, col: 'harmonies', paint: {}, part: null, labels: true };
+  const S = { d: null, use: 'painting', size: 0, mood: 'All', query: '', base: null, limit: PAGE, sel: null, rot: 0, value: false, col: 'harmonies', paint: {}, part: null, labels: true, scene: {} };
   let byId = {}, byHex = {}, toastTimer;
   const $ = id => document.getElementById(id);
 
@@ -113,6 +113,8 @@
     if (rem > 0) $('more').textContent = 'Show more · ' + rem + ' left';
   }
 
+  const curScene = () => { const l = window.CS_SCENES[S.use]; return l.find(x => x.id === S.scene[S.use]) || l[0]; };
+  const pkey = id => curScene().id + ':' + id;
   let ordered = [];
   function renderDetail() {
     const p = S.sel || { kicker: 'Loading', title: '…', colors: [] }, use = USES[S.use], n = p.colors.length;
@@ -123,14 +125,16 @@
     const g = i => safeHex((ordered[Math.min(i, n - 1)] || {}).hex || '#eae9e9');
     const s0 = g(0), s1 = g(1), s2 = n === 2 ? g(1) : g(2), s3 = n >= 4 ? g(3) : g(n - 1);
     const floor = `color-mix(in oklch, ${s0} 45%, #201e1d)`, skirting = `color-mix(in oklch, ${s0} 70%, #ffffff)`;
-    const sc = window.CS_SCENES[S.use], key = pt => S.use + ':' + pt[0];
-    const hexFor = pt => S.paint[key(pt)] || g(pt[2]);
+    const sc = curScene(), key = pt => pkey(pt[0]);
+    const hexFor = pt => S.paint[key(pt)] || (typeof pt[2] === 'string' ? pt[2] : g(pt[2]));
     const vars = sc.parts.map(pt => `--c-${pt[0]}:${hexFor(pt)}`).join(';');
     const cur = sc.parts.find(pt => pt[0] === S.part);
     const pins = S.labels ? sc.parts.map(pt => `<span class="pin" style="left:${pt[3] / 8}%;top:${pt[4] / 6}%">${esc(pt[1])}</span>`).join('') : '';
     const preview = `<div class="preview scene-wrap ${S.use}" style="${vars}">${sc.svg()}${pins}</div>`;
-    const choices = ordered.map(c => ({ hex: safeHex(c.hex), name: c.name })).concat([{ hex: '#F2EDE4', name: 'Ivory' }, { hex: '#2A2826', name: 'Charcoal' }]);
-    const picker = `<div class="parts" role="group" aria-label="Choose a part to recolour">${sc.parts.map(pt =>
+    const choices = ordered.map(c => ({ hex: safeHex(c.hex), name: c.name })).concat([{ hex: '#F2EDE4', name: 'Ivory' }, { hex: '#D9B38C', name: 'Sand' }, { hex: '#2A2826', name: 'Charcoal' }]);
+    const list = window.CS_SCENES[S.use];
+    const picker = `<label class="scene-pick"><span class="label">Example</span><select id="scene-select">${list.map(x => `<option value="${x.id}"${x.id === sc.id ? ' selected' : ''}>${esc(x.label)}</option>`).join('')}</select></label>
+      <div class="parts" role="group" aria-label="Choose a part to recolour">${sc.parts.map(pt =>
         `<button class="part-btn" data-part-btn="${pt[0]}" aria-pressed="${pt[0] === S.part}"><i style="background:${hexFor(pt)}"></i>${esc(pt[1])}</button>`).join('')}</div>
       <div class="picker">${cur ? `<div class="picker-head"><span class="label">Colour for ${esc(cur[1])}</span><button class="link-btn" data-act="auto">Auto</button></div>
         <div class="picker-row">${choices.map(c => `<button class="pick" data-paint="${c.hex}" style="background:${c.hex}" title="${esc(c.name)}" aria-label="${esc(c.name)}" aria-pressed="${hexFor(cur).toLowerCase() === c.hex.toLowerCase()}"></button>`).join('')}</div>`
@@ -200,7 +204,7 @@
     const ds = el.dataset;
     if (ds.use) { S.use = ds.use; S.part = null; renderUses(); renderDetail(); }
     else if (ds.partBtn) { S.part = ds.partBtn; renderDetail(); }
-    else if (ds.paint) { if (S.part) { S.paint[S.use + ':' + S.part] = ds.paint; renderDetail(); } }
+    else if (ds.paint) { if (S.part) { S.paint[pkey(S.part)] = ds.paint; renderDetail(); } }
     else if (ds.base) { const id = +ds.base; S.base = S.base === id ? null : id; S.limit = PAGE; renderSwatches(); renderCards(); }
     else if (ds.combo) { const x = S.d.combos.find(c => c.n === +ds.combo); if (x) select(wadaPalette(x)); }
     else if (ds.colItem) { const p = colPalettes[+ds.colItem]; if (p) select(freePalette(...p)); }
@@ -213,7 +217,7 @@
     else if (ds.act === 'rotate') { S.rot++; S.paint = {}; renderDetail(); }
     else if (ds.act === 'reset') { S.paint = {}; S.part = null; renderDetail(); }
     else if (ds.act === 'labels') { S.labels = !S.labels; renderDetail(); }
-    else if (ds.act === 'auto') { delete S.paint[S.use + ':' + S.part]; renderDetail(); }
+    else if (ds.act === 'auto') { delete S.paint[pkey(S.part)]; renderDetail(); }
     else if (ds.act === 'value') { S.value = !S.value; renderDetail(); }
     else if (ds.act === 'copyall') copy(ordered.map(c => c.hex).join(' '), 'Copied ' + ordered.length + ' codes');
     else if (el.id === 'clear-base') { S.base = null; renderSwatches(); renderCards(); }
@@ -224,6 +228,7 @@
     if (t.name === 'size') { S.size = +t.value; S.limit = PAGE; renderCards(); }
     else if (t.name === 'mood') { S.mood = t.value; S.limit = PAGE; renderCards(); }
     else if (t.name === 'col') { S.col = t.value; renderCollections(); }
+    else if (t.id === 'scene-select') { S.scene[S.use] = t.value; S.part = null; renderDetail(); }
   });
   document.addEventListener('keydown', e => {
     const pe = (e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('.part');
