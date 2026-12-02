@@ -76,8 +76,8 @@ window.CS_SCENES = (() => {
   ].join(''));
 
   return {
-    interiors: { svg: interiors, parts: [['wall', 'Wall', 0], ['curtain', 'Curtains', 2], ['art', 'Wall art', 3], ['sofa', 'Sofa', 1], ['cushion', 'Cushions', 3], ['rug', 'Rug', 2], ['lamp', 'Lamp', 3], ['pot', 'Plant pot', 2]] },
-    painting: { svg: painting, parts: [['sky', 'Sky', 0], ['sun', 'Sun', 3], ['far', 'Far hills', 1], ['mid', 'Near hills', 2], ['lake', 'Lake', 0], ['house', 'House', 3], ['field', 'Field', 1], ['trunk', 'Trunk', 3], ['foliage', 'Leaves', 2]] },
-    fashion: { svg: fashion, parts: [['coat', 'Coat', 0], ['top', 'Top', 2], ['trousers', 'Trousers', 1], ['scarf', 'Scarf', 3], ['bag', 'Bag', 3], ['shoes', 'Shoes', 1]] }
+    interiors: { svg: interiors, parts: [['wall', 'Wall', 0, 60, 160], ['curtain', 'Curtains', 2, 140, 215], ['art', 'Wall art', 3, 568, 160], ['sofa', 'Sofa', 1, 420, 405], ['cushion', 'Cushions', 3, 292, 322], ['rug', 'Rug', 2, 420, 545], ['lamp', 'Table lamp', 3, 735, 285], ['pot', 'Plant pot', 2, 68, 430]] },
+    painting: { svg: painting, parts: [['sky', 'Sky', 0, 380, 80], ['sun', 'Sun', 3, 590, 132], ['far', 'Far hills', 1, 420, 310], ['mid', 'Near hills', 2, 270, 395], ['lake', 'Lake', 0, 365, 450], ['house', 'House', 3, 658, 438], ['field', 'Field', 1, 450, 545], ['trunk', 'Trunk', 3, 160, 490], ['foliage', 'Leaves', 2, 160, 270]] },
+    fashion: { svg: fashion, parts: [['coat', 'Coat', 0, 268, 330], ['top', 'Top', 2, 400, 300], ['trousers', 'Trousers', 1, 400, 440], ['scarf', 'Scarf', 3, 400, 168], ['bag', 'Bag', 3, 572, 520], ['shoes', 'Shoes', 1, 400, 562]] }
   };
 })();

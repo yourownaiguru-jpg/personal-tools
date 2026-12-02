@@ -218,3 +218,7 @@ footer p { max-width: 80ch; }
   .uses { grid-template-columns: 1fr; }
   .use + .use { border-left: 0; border-top: var(--rule); }
 }
+
+.pin { position: absolute; transform: translate(-50%, -50%); font-size: 11px; font-weight: 700; line-height: 1; padding: 3px 6px; background: rgba(255,255,255,.92); color: #111; border: 1px solid rgba(0,0,0,.35); pointer-events: none; white-space: nowrap; }
+.role-used { font-size: 12px; font-weight: 600; color: var(--color-accent); }
+@media (max-width: 480px) { .pin { font-size: 9px; padding: 2px 4px; } }

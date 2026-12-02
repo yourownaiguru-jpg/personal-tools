@@ -44,7 +44,7 @@
   const PAGE = 48;
 
   // ---------- state ----------
-  const S = { d: null, use: 'painting', size: 0, mood: 'All', query: '', base: null, limit: PAGE, sel: null, rot: 0, value: false, col: 'harmonies', paint: {}, part: null };
+  const S = { d: null, use: 'painting', size: 0, mood: 'All', query: '', base: null, limit: PAGE, sel: null, rot: 0, value: false, col: 'harmonies', paint: {}, part: null, labels: true };
   let byId = {}, byHex = {}, toastTimer;
   const $ = id => document.getElementById(id);
 
@@ -127,14 +127,16 @@
     const hexFor = pt => S.paint[key(pt)] || g(pt[2]);
     const vars = sc.parts.map(pt => `--c-${pt[0]}:${hexFor(pt)}`).join(';');
     const cur = sc.parts.find(pt => pt[0] === S.part);
-    const preview = `<div class="preview scene-wrap ${S.use}" style="${vars}">${sc.svg()}</div>`;
+    const pins = S.labels ? sc.parts.map(pt => `<span class="pin" style="left:${pt[3] / 8}%;top:${pt[4] / 6}%">${esc(pt[1])}</span>`).join('') : '';
+    const preview = `<div class="preview scene-wrap ${S.use}" style="${vars}">${sc.svg()}${pins}</div>`;
     const choices = ordered.map(c => ({ hex: safeHex(c.hex), name: c.name })).concat([{ hex: '#F2EDE4', name: 'Ivory' }, { hex: '#2A2826', name: 'Charcoal' }]);
     const picker = `<div class="parts" role="group" aria-label="Choose a part to recolour">${sc.parts.map(pt =>
         `<button class="part-btn" data-part-btn="${pt[0]}" aria-pressed="${pt[0] === S.part}"><i style="background:${hexFor(pt)}"></i>${esc(pt[1])}</button>`).join('')}</div>
       <div class="picker">${cur ? `<div class="picker-head"><span class="label">Colour for ${esc(cur[1])}</span><button class="link-btn" data-act="auto">Auto</button></div>
         <div class="picker-row">${choices.map(c => `<button class="pick" data-paint="${c.hex}" style="background:${c.hex}" title="${esc(c.name)}" aria-label="${esc(c.name)}" aria-pressed="${hexFor(cur).toLowerCase() === c.hex.toLowerCase()}"></button>`).join('')}</div>`
         : `<p class="picker-hint">Tap anything in the picture, or a part below it, then choose which colour it gets.</p>`}</div>`;
-    const roles = ordered.map((c, i) => ({ ...c, share: shares[i] || 4, role: use.roles[roleIdx[i]] }));
+    const roles = ordered.map((c, i) => ({ ...c, share: shares[i] || 4, role: use.roles[roleIdx[i]],
+      used: sc.parts.filter(pt => hexFor(pt).toLowerCase() === safeHex(c.hex).toLowerCase()).map(pt => pt[1]) }));
     const inner = $('detail-inner');
     inner.classList.toggle('grey', S.value);
     inner.innerHTML = `<div><span class="kicker">${esc(p.kicker)}</span><h2>${esc(p.title)}</h2></div>
@@ -144,6 +146,7 @@
       <div class="actions">
         <button class="btn btn-secondary" data-act="rotate">Rotate roles</button>
         <button class="btn btn-secondary" data-act="reset">Reset colours</button>
+        <button class="btn btn-secondary" data-act="labels" aria-pressed="${S.labels}">${S.labels ? 'Hide labels' : 'Show labels'}</button>
         <button class="btn btn-secondary" data-act="value" aria-pressed="${S.value}">${S.value ? 'Show colour' : 'Value check'}</button>
         <button class="btn btn-primary" data-act="copyall">Copy HEX codes</button>
       </div>
@@ -151,6 +154,7 @@
         <div class="role-chip" style="background:${safeHex(r.hex)}"></div>
         <div class="role-body">
           <div class="role-head"><span class="role-name">${esc(r.name)}</span><span class="role-share">${esc(r.role)} · ${r.share}%</span></div>
+          <div class="role-used">${r.used.length ? 'Used on: ' + esc(r.used.join(', ')) : 'Not used in this picture'}</div>
           <div class="role-codes"><button class="link-btn" data-copy="${i}" title="Copy ${esc(r.hex)}">${esc(r.hex)}</button><span>RGB ${esc(r.rgb)}</span><span>CMYK ${esc(r.cmyk)}</span></div>
           ${S.use === 'painting' && r.mix ? `<span class="role-small">Acrylic start: ${esc(r.mix)}</span>` : ''}
           ${r.id && r.count > 1 ? `<button class="link-btn role-small" data-explore="${r.id}">In ${r.count} combinations →</button>` : ''}
@@ -208,6 +212,7 @@
     }
     else if (ds.act === 'rotate') { S.rot++; S.paint = {}; renderDetail(); }
     else if (ds.act === 'reset') { S.paint = {}; S.part = null; renderDetail(); }
+    else if (ds.act === 'labels') { S.labels = !S.labels; renderDetail(); }
     else if (ds.act === 'auto') { delete S.paint[S.use + ':' + S.part]; renderDetail(); }
     else if (ds.act === 'value') { S.value = !S.value; renderDetail(); }
     else if (ds.act === 'copyall') copy(ordered.map(c => c.hex).join(' '), 'Copied ' + ordered.length + ' codes');
