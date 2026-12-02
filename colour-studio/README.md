@@ -14,7 +14,9 @@ Color Combinations* (*Haishoku Sōkan*, 1933–34) by Sanzo Wada.
   You can filter them by size, by character (warm, cool, muted, vivid, light, dark) or by colour name.
 - **Start from one colour**: pick any of the 159 swatches to see every combination that uses it.
 - **Preview for your use**: *Painting*, *Interiors* or *Fashion*. Each one shows the palette
-  on a simple canvas, room or outfit and gives the colours roles in about 60·30·10 proportions.
+  on an illustrated scene (living room, bedroom or kids room; landscape, portrait, classical building or owl painting; a man's or woman's outfit, chosen from an Example dropdown), and gives the colours roles in about 60·30·10
+  proportions. Tap any object (or its chip) and choose which colour it gets; labels show what each object is,
+  and each colour lists the objects it is used on.
 - **Codes for every colour**: HEX (click to copy), RGB and CMYK. Painting mode also gives an
   acrylic mixing starting point.
 - **Value check**: switches the preview to greyscale so you can test light, mid and dark contrast.
@@ -32,6 +34,7 @@ There's no account, analytics, cookies or server. The page loads its own HTML, C
 - `index.html`: page structure and static copy
 - `styles.css`: design tokens and layout (no framework)
 - `app.js`: filtering, previews, copy-to-clipboard (vanilla JS, no dependencies)
+- `scenes.js`: the illustrated living room, landscape painting and outfit, with their recolourable parts
 - `colour-data.json`: the colours, combinations and collections
 - `fonts/`: self-hosted [Archivo](https://fonts.google.com/specimen/Archivo) (SIL Open Font License 1.1)
 
