@@ -44,7 +44,7 @@
   const PAGE = 48;
 
   // ---------- state ----------
-  const S = { d: null, use: 'painting', size: 0, mood: 'All', query: '', base: null, limit: PAGE, sel: null, rot: 0, value: false, col: 'harmonies' };
+  const S = { d: null, use: 'painting', size: 0, mood: 'All', query: '', base: null, limit: PAGE, sel: null, rot: 0, value: false, col: 'harmonies', paint: {}, part: null };
   let byId = {}, byHex = {}, toastTimer;
   const $ = id => document.getElementById(id);
 
@@ -123,34 +123,27 @@
     const g = i => safeHex((ordered[Math.min(i, n - 1)] || {}).hex || '#eae9e9');
     const s0 = g(0), s1 = g(1), s2 = n === 2 ? g(1) : g(2), s3 = n >= 4 ? g(3) : g(n - 1);
     const floor = `color-mix(in oklch, ${s0} 45%, #201e1d)`, skirting = `color-mix(in oklch, ${s0} 70%, #ffffff)`;
-    let preview;
-    if (S.use === 'painting') preview = `<div class="preview painting" style="background:${s0}" role="img" aria-label="Painting preview">
-        <div style="left:0;right:0;bottom:0;height:34%;background:${s1}"></div>
-        <div style="left:0;right:0;bottom:34%;height:4%;background:${s3}"></div>
-        <div style="right:16%;top:16%;width:15%;aspect-ratio:1;border-radius:50%;background:${s2}"></div></div>`;
-    else if (S.use === 'interiors') preview = `<div class="preview" style="background:${s0}" role="img" aria-label="Room preview">
-        <div style="left:0;right:0;bottom:0;height:20%;background:${floor}"></div>
-        <div style="left:0;right:0;bottom:20%;height:2%;background:${skirting}"></div>
-        <div style="left:58%;top:14%;width:22%;height:30%;background:${s3};border:6px solid ${skirting}"></div>
-        <div style="left:10%;bottom:20%;width:56%;height:26%;background:${s1}"></div>
-        <div style="left:10%;bottom:46%;width:56%;height:8%;background:${s1};filter:brightness(0.92)"></div>
-        <div style="left:16%;bottom:40%;width:11%;height:13%;background:${s2}"></div>
-        <div style="left:29%;bottom:40%;width:11%;height:13%;background:${s3}"></div>
-        <div style="left:74%;bottom:20%;width:12%;height:20%;background:${s2}"></div></div>`;
-    else preview = `<div class="preview fashion" role="img" aria-label="Outfit preview">
-        <div style="left:8%;top:8%;width:42%;height:84%;background:${s0}"></div>
-        <div style="left:8%;top:48%;width:42%;height:5%;background:${s2}"></div>
-        <div style="left:56%;top:8%;width:36%;height:44%;background:${s1}"></div>
-        <div style="left:56%;top:58%;width:20%;height:34%;background:${s1};filter:brightness(0.9)"></div>
-        <div style="left:80%;top:62%;width:12%;height:22%;background:${s3}"></div></div>`;
+    const sc = window.CS_SCENES[S.use], key = pt => S.use + ':' + pt[0];
+    const hexFor = pt => S.paint[key(pt)] || g(pt[2]);
+    const vars = sc.parts.map(pt => `--c-${pt[0]}:${hexFor(pt)}`).join(';');
+    const cur = sc.parts.find(pt => pt[0] === S.part);
+    const preview = `<div class="preview scene-wrap ${S.use}" style="${vars}">${sc.svg()}</div>`;
+    const choices = ordered.map(c => ({ hex: safeHex(c.hex), name: c.name })).concat([{ hex: '#F2EDE4', name: 'Ivory' }, { hex: '#2A2826', name: 'Charcoal' }]);
+    const picker = `<div class="parts" role="group" aria-label="Choose a part to recolour">${sc.parts.map(pt =>
+        `<button class="part-btn" data-part-btn="${pt[0]}" aria-pressed="${pt[0] === S.part}"><i style="background:${hexFor(pt)}"></i>${esc(pt[1])}</button>`).join('')}</div>
+      <div class="picker">${cur ? `<div class="picker-head"><span class="label">Colour for ${esc(cur[1])}</span><button class="link-btn" data-act="auto">Auto</button></div>
+        <div class="picker-row">${choices.map(c => `<button class="pick" data-paint="${c.hex}" style="background:${c.hex}" title="${esc(c.name)}" aria-label="${esc(c.name)}" aria-pressed="${hexFor(cur).toLowerCase() === c.hex.toLowerCase()}"></button>`).join('')}</div>`
+        : `<p class="picker-hint">Tap anything in the picture, or a part below it, then choose which colour it gets.</p>`}</div>`;
     const roles = ordered.map((c, i) => ({ ...c, share: shares[i] || 4, role: use.roles[roleIdx[i]] }));
     const inner = $('detail-inner');
     inner.classList.toggle('grey', S.value);
     inner.innerHTML = `<div><span class="kicker">${esc(p.kicker)}</span><h2>${esc(p.title)}</h2></div>
       ${preview}
+      ${picker}
       <div class="bar">${roles.map(r => `<div style="flex:${r.share};background:${safeHex(r.hex)}"></div>`).join('')}</div>
       <div class="actions">
         <button class="btn btn-secondary" data-act="rotate">Rotate roles</button>
+        <button class="btn btn-secondary" data-act="reset">Reset colours</button>
         <button class="btn btn-secondary" data-act="value" aria-pressed="${S.value}">${S.value ? 'Show colour' : 'Value check'}</button>
         <button class="btn btn-primary" data-act="copyall">Copy HEX codes</button>
       </div>
@@ -163,6 +156,8 @@
           ${r.id && r.count > 1 ? `<button class="link-btn role-small" data-explore="${r.id}">In ${r.count} combinations →</button>` : ''}
         </div></div>`).join('')}</div>
       <div class="tips"><span class="label">${use.label} notes</span>${use.tips.map(t => `<p>— ${esc(t)}</p>`).join('')}</div>`;
+    const sel = S.part && inner.querySelector(`.part[data-part="${S.part}"]`);
+    if (sel) sel.classList.add('sel');
   }
 
   let colPalettes = [];
@@ -187,17 +182,21 @@
   function renderAll() { renderUses(); renderFilters(); renderSwatches(); renderCards(); renderDetail(); renderCollections(); }
 
   function select(p) {
-    S.sel = p; S.rot = 0; renderDetail(); renderCards();
+    S.sel = p; S.rot = 0; S.paint = {}; S.part = null; renderDetail(); renderCards();
     const t = $('detail').getBoundingClientRect().top;
     if (t < 0 || t > window.innerHeight * 0.6) window.scrollTo({ top: t + window.scrollY - 56, behavior: 'smooth' });
   }
 
   // ---------- events ----------
   document.addEventListener('click', e => {
+    const pe = e.target.closest('.part');
+    if (pe) { S.part = pe.dataset.part; renderDetail(); return; }
     const el = e.target.closest('button');
     if (!el) return;
     const ds = el.dataset;
-    if (ds.use) { S.use = ds.use; renderUses(); renderDetail(); }
+    if (ds.use) { S.use = ds.use; S.part = null; renderUses(); renderDetail(); }
+    else if (ds.partBtn) { S.part = ds.partBtn; renderDetail(); }
+    else if (ds.paint) { if (S.part) { S.paint[S.use + ':' + S.part] = ds.paint; renderDetail(); } }
     else if (ds.base) { const id = +ds.base; S.base = S.base === id ? null : id; S.limit = PAGE; renderSwatches(); renderCards(); }
     else if (ds.combo) { const x = S.d.combos.find(c => c.n === +ds.combo); if (x) select(wadaPalette(x)); }
     else if (ds.colItem) { const p = colPalettes[+ds.colItem]; if (p) select(freePalette(...p)); }
@@ -207,7 +206,9 @@
       $('query').value = ''; renderFilters(); renderSwatches(); renderCards();
       $('studio').scrollIntoView({ behavior: 'smooth' });
     }
-    else if (ds.act === 'rotate') { S.rot++; renderDetail(); }
+    else if (ds.act === 'rotate') { S.rot++; S.paint = {}; renderDetail(); }
+    else if (ds.act === 'reset') { S.paint = {}; S.part = null; renderDetail(); }
+    else if (ds.act === 'auto') { delete S.paint[S.use + ':' + S.part]; renderDetail(); }
     else if (ds.act === 'value') { S.value = !S.value; renderDetail(); }
     else if (ds.act === 'copyall') copy(ordered.map(c => c.hex).join(' '), 'Copied ' + ordered.length + ' codes');
     else if (el.id === 'clear-base') { S.base = null; renderSwatches(); renderCards(); }
@@ -218,6 +219,10 @@
     if (t.name === 'size') { S.size = +t.value; S.limit = PAGE; renderCards(); }
     else if (t.name === 'mood') { S.mood = t.value; S.limit = PAGE; renderCards(); }
     else if (t.name === 'col') { S.col = t.value; renderCollections(); }
+  });
+  document.addEventListener('keydown', e => {
+    const pe = (e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('.part');
+    if (pe) { e.preventDefault(); S.part = pe.dataset.part; renderDetail(); const n = document.querySelector(`.part[data-part="${S.part}"]`); if (n) n.focus(); }
   });
   $('query').addEventListener('input', e => { S.query = e.target.value; S.limit = PAGE; renderCards(); });
 

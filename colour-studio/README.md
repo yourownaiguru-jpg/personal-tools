@@ -32,6 +32,7 @@ There's no account, analytics, cookies or server. The page loads its own HTML, C
 - `index.html`: page structure and static copy
 - `styles.css`: design tokens and layout (no framework)
 - `app.js`: filtering, previews, copy-to-clipboard (vanilla JS, no dependencies)
+- `scenes.js`: the illustrated living room, landscape painting and outfit, with their recolourable parts
 - `colour-data.json`: the colours, combinations and collections
 - `fonts/`: self-hosted [Archivo](https://fonts.google.com/specimen/Archivo) (SIL Open Font License 1.1)
 
