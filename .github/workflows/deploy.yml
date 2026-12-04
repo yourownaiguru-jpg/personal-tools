@@ -75,7 +75,7 @@ jobs:
           cp -r tools/. _site/tools/
           cp -r work-with-me/. _site/work-with-me/
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
 
