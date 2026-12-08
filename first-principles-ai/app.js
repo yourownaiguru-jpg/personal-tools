@@ -86,7 +86,7 @@
     html += '<ol>' + w.practice.map(function (p) { return '<li>' + p + '</li>'; }).join("") + '</ol>' +
       '<div class="box"><h3>' + ui("homework") + '</h3><p>' + w.homework + '</p>' +
       '<label for="notes">' + ui("notes") + '</label><textarea id="notes" rows="6">' + esc(state.notes[w.n] || "") + '</textarea></div>' +
-      (d ? englishOnly + '<div lang="en"><details class="sample"><summary>Sample homework answer (open after you have tried)</summary><div class="scroll-x">' + d.sample + '</div></details>' +
+      (d ? englishOnly + '<div lang="en"><details class="sample"><summary>Sample homework answer (an invented example; open after you have tried)</summary><div class="scroll-x">' + d.sample + '</div></details>' +
         '<h4>Mark your own work</h4><ul class="rubric">' + d.rubric.map(function (r) { return '<li><label><input type="checkbox"> ' + r + '</label></li>'; }).join("") + '</ul></div>' : '') +
       '<h2>' + ui("say") + ' <small>15 min</small></h2><p>' + w.say + '</p>' +
       (translated ? '<p class="lead">' + ui("english") + '</p>' : '') +
