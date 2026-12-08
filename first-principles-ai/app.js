@@ -7,6 +7,21 @@
 
   var app = document.getElementById("app");
   var state = load();
+  var LANG_KEY = "fpai-lang";
+  var lang = "en";
+  try { lang = localStorage.getItem(LANG_KEY) || "en"; } catch (e) { /* storage blocked */ }
+  if (!(window.I18N || {})[lang]) lang = "en";
+  var ENGLISH = {
+    learn: "Learn", practise: "Practise", homework: "Homework", say: "Say it",
+    deepOnly: "", check: "Check yourself", checkHint: "Answer aloud first, then open.", deeper: "Go deeper (pick one)",
+    notes: "Your notes or links to your work (saved in this browser)", done: "I completed week"
+  };
+  function pack() { return lang === "en" ? null : window.I18N[lang]; }
+  function ui(key) { return (pack() && pack().ui[key]) || ENGLISH[key]; }
+  // Translated text laid over the English original; code and links always come from English.
+  function overlay(original, translated) { return Object.assign({}, original, translated || {}); }
+  function tWeek(w) { return overlay(w, pack() && pack().weeks[w.n]); }
+  function tMonth(m) { return overlay(m, pack() && pack().months[m.month]); }
 
   function load() {
     var s = {};
@@ -40,33 +55,44 @@
   function card(tag, title, text) { return '<article><span>' + tag + '</span><h3>' + title + '</h3><p>' + text + '</p></article>'; }
 
   function outline() {
-    return months.map(function (m) {
+    return months.map(function (original) {
+      var m = tMonth(original);
       return '<div class="month"><p class="eyebrow">MONTH ' + m.month + '</p><h3>' + m.title + '</h3><p>' + m.outcome + '</p><p class="lead">' + m.lead + '</p><ol>' +
         m.weeks.map(function (w) {
-          return '<li' + (state.done[w.n] ? ' class="done"' : "") + '><a href="#/week/' + w.n + '"><span>Week ' + w.n + '</span>' + w.title + '</a></li>';
+          return '<li' + (state.done[w.n] ? ' class="done"' : "") + '><a href="#/week/' + w.n + '"><span>Week ' + w.n + '</span>' + tWeek(w).title + '</a></li>';
         }).join("") + '</ol></div>';
     }).join("");
   }
 
   function week(n) {
-    var w = weeks[n - 1];
-    if (!w) return home();
-    var m = months[w.month - 1];
+    if (!weeks[n - 1]) return home();
+    var w = tWeek(weeks[n - 1]);
+    var m = tMonth(months[w.month - 1]);
+    var translated = pack() && pack().weeks[n];
+    var d = (window.DEEP || {})[n];
+    var englishOnly = translated && d ? '<p class="hint" lang="' + lang + '">' + ui("deepOnly") + '</p>' : '';
     var html = '<article class="lesson"><p class="eyebrow">MONTH ' + w.month + ' · WEEK ' + w.n + ' OF 26</p><h1>' + w.title + '</h1>' +
+      (pack() ? '<p class="box">' + ui(translated ? "banner" : "missing") + '</p>' : '') +
       '<p class="lede">' + w.why + '</p><p class="lead">' + m.lead + '</p>' +
       (w.n === 1 ? '<p class="box">New here? Do <a href="#/setup">Before you start</a> first: install Python and learn how to run the lesson code.</p>' : '') +
-      '<h2>Learn <small>45 min</small></h2>' + w.learn +
-      '<h4>Go deeper (pick one)</h4><ul>' + w.links.map(function (l) { return '<li><a href="' + l[1] + '" target="_blank" rel="noopener">' + l[0] + '</a></li>'; }).join("") + '</ul>' +
-      '<h2>Practise <small>60 min</small></h2>';
+      '<h2>' + ui("learn") + ' <small>45 min</small></h2>' + w.learn +
+      (d ? englishOnly + '<div lang="en"><figure>' + d.fig + '<figcaption>' + d.caption + '</figcaption></figure>' +
+        '<h3>Slowly, step by step</h3><div class="scroll-x">' + d.steps + '</div>' +
+        '<h3>Common mistakes</h3><ul>' + d.traps.map(function (t) { return '<li>' + t + '</li>'; }).join("") + '</ul></div>' : '') +
+      '<h4>' + ui("deeper") + '</h4><ul>' + w.links.map(function (l) { return '<li><a href="' + l[1] + '" target="_blank" rel="noopener">' + l[0] + '</a></li>'; }).join("") + '</ul>' +
+      '<h2>' + ui("practise") + ' <small>60 min</small></h2>';
     if (w.code) html += '<p>' + (w.codeNote || "") + '</p><div class="code"><button type="button" data-copy>Copy</button><pre><code>' + esc(w.code) + '</code></pre></div>' +
       (/^curl/.test(w.code) ? '' : '<p class="hint">Save as <code>week' + w.n + '.py</code> and run <code>python week' + w.n + '.py</code>. <a href="#/setup">How to run code</a></p>');
     html += '<ol>' + w.practice.map(function (p) { return '<li>' + p + '</li>'; }).join("") + '</ol>' +
-      '<div class="box"><h3>Homework</h3><p>' + w.homework + '</p>' +
-      '<label for="notes">Your notes or links to your work (saved in this browser)</label><textarea id="notes" rows="6">' + esc(state.notes[w.n] || "") + '</textarea></div>' +
-      '<h2>Say it <small>15 min</small></h2><p>' + w.say + '</p>' +
-      '<h2>Check yourself</h2><p>Answer aloud first, then open.</p>' +
+      '<div class="box"><h3>' + ui("homework") + '</h3><p>' + w.homework + '</p>' +
+      '<label for="notes">' + ui("notes") + '</label><textarea id="notes" rows="6">' + esc(state.notes[w.n] || "") + '</textarea></div>' +
+      (d ? englishOnly + '<div lang="en"><details class="sample"><summary>Sample homework answer (open after you have tried)</summary><div class="scroll-x">' + d.sample + '</div></details>' +
+        '<h4>Mark your own work</h4><ul class="rubric">' + d.rubric.map(function (r) { return '<li><label><input type="checkbox"> ' + r + '</label></li>'; }).join("") + '</ul></div>' : '') +
+      '<h2>' + ui("say") + ' <small>15 min</small></h2><p>' + w.say + '</p>' +
+      (translated ? '<p class="lead">' + ui("english") + '</p>' : '') +
+      '<h2>' + ui("check") + '</h2><p>' + ui("checkHint") + '</p>' +
       w.check.map(function (c) { return '<details><summary>' + c[0] + '</summary><p>' + c[1] + '</p></details>'; }).join("") +
-      '<p class="complete"><label><input type="checkbox" id="done"' + (state.done[w.n] ? " checked" : "") + '> I completed week ' + w.n + '</label></p>' +
+      '<p class="complete"><label><input type="checkbox" id="done"' + (state.done[w.n] ? " checked" : "") + '> ' + ui("done") + ' ' + w.n + '</label></p>' +
       '<nav class="pager">' + (n > 1 ? '<a href="#/week/' + (n - 1) + '">← Week ' + (n - 1) + '</a>' : '<span></span>') +
       (n < weeks.length ? '<a href="#/week/' + (n + 1) + '">Week ' + (n + 1) + ' →</a>' : '<a href="#/progress">See your progress →</a>') + '</nav></article>';
     return html;
@@ -112,6 +138,10 @@
       : page === "setup" ? window.SETUP
       : page === "glossary" ? glossary()
       : home();
+    // Only lessons and the course outline are translated so far; say so elsewhere.
+    if (pack() && page !== "week") app.insertAdjacentHTML("afterbegin", '<p class="box">' + ui(page === "course" ? "banner" : "missing") + '</p>');
+    document.documentElement.lang = lang;
+    document.querySelectorAll("[data-lang]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-lang") === lang)); });
     window.scrollTo(0, 0);
     bind(page, parseInt(parts[1], 10) || 1);
     save();
@@ -164,6 +194,13 @@
     }
   }
 
+  document.querySelectorAll("[data-lang]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      lang = b.getAttribute("data-lang");
+      try { localStorage.setItem(LANG_KEY, lang); } catch (e) { /* storage blocked */ }
+      render();
+    });
+  });
   window.addEventListener("hashchange", render);
   render();
 })();

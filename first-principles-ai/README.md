@@ -21,6 +21,8 @@ Open `index.html` in a browser. There is no build step.
 - Lessons: `content/month1.js` to `content/month6.js`
 - "Why this course" page and self-check: `content/pages.js`
 - Setup page ("Before you start") and glossary: `content/extra.js`
+- Kannada and Tamil (pilot: month 1, awaiting native-speaker review): `content/kn.js`, `content/ta.js`
+- Diagrams, step-by-step explanations and sample answers for months 1–3: `content/deep1.js` to `content/deep3.js`
 - Look: `styles.css`
 
 Progress and notes are stored only in the learner's browser (`localStorage`).
