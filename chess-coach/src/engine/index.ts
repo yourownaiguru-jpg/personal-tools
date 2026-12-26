@@ -1,0 +1,7 @@
+export { Position, squareName, squareFromName, perft, perftPublic, START_FEN } from './position'
+export { evaluate } from './eval'
+export { search, analyseRoot, MATE } from './search'
+export type { SearchOptions } from './search'
+export { LEVELS, chooseMove } from './levels'
+export type { EngineApi } from './engineApi'
+export { LocalEngine, WorkerEngine } from './engineApi'
