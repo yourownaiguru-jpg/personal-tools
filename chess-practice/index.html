@@ -449,6 +449,8 @@ let tab = "star"; try { tab = localStorage.getItem("chess-day1-tab") || "star"; 
 pickTab(tab === "challenge" ? "challenge" : "star");
 // open on the last day picked (Day 1 the first time)
 let start = 1; try { start = +localStorage.getItem("chess-day") || 1; } catch (e) {}
+// A link like ../chess-practice/?day=3 (from Chess Coach) opens that day.
+try { const d = +new URLSearchParams(location.search).get("day"); if (d >= 1 && d <= 6) start = d; } catch (e) {}
 pickDay(Math.min(6, Math.max(1, start)));
 })();
 </script>
