@@ -6,7 +6,6 @@ import * as THREE from 'three'
 import type { Color, Piece, PromotionType } from '../shared/types'
 import { makePiece, disposePiece } from './pieces'
 
-THREE.ColorManagement.enabled = false // match the look of the r128 original (linear output, legacy lights)
 
 export interface MoveAnimOpts {
   capture?: boolean
@@ -72,7 +71,6 @@ export class Board3D {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
     this.renderer.setClearColor(0x000000, 0)
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
-    this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping
     this.renderer.toneMappingExposure = 1.05
     this.renderer.shadowMap.enabled = true
@@ -84,12 +82,12 @@ export class Board3D {
     container.appendChild(cv)
 
     const { scene } = this
-    scene.add(new THREE.HemisphereLight(0xfff1dc, 0x1c302b, 0.42 * Math.PI))
-    const sun = new THREE.DirectionalLight(0xfff6ea, 0.62 * Math.PI)
+    scene.add(new THREE.HemisphereLight(0xfff1dc, 0x1c302b, 0.42))
+    const sun = new THREE.DirectionalLight(0xfff6ea, 0.62)
     sun.position.set(-4, 10, 6); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024)
     Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 30 })
     scene.add(sun)
-    this.rim = new THREE.DirectionalLight(0xfff0d0, 0.45 * Math.PI); this.rim.position.set(2, 6, -9); scene.add(this.rim)
+    this.rim = new THREE.DirectionalLight(0xfff0d0, 0.45); this.rim.position.set(2, 6, -9); scene.add(this.rim)
     scene.add(this.board)
 
     const frame = new THREE.Mesh(new THREE.BoxGeometry(9.1, 0.32, 9.1), new THREE.MeshStandardMaterial({ color: 0x3a2314, roughness: 0.75 }))
