@@ -10,7 +10,7 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
-    paths: ['expense-tracker/**', 'lipikala/**', 'growing-citizens/**', 'vidya-shakti/**', 'colour-studio/**', 'chess-practice/**', 'chess-coach/**', 'first-principles-ai/**', 'tools/**', 'work-with-me/**', '.github/workflows/deploy.yml']
+    paths: ['expense-tracker/**', 'lipikala/**', 'growing-citizens/**', 'vidya-shakti/**', 'colour-studio/**', 'chess-practice/**', 'chess-coach/**', 'cricket-game/**', 'first-principles-ai/**', 'tools/**', 'work-with-me/**', '.github/workflows/deploy.yml']
   workflow_dispatch:
 
 permissions:
@@ -81,6 +81,7 @@ jobs:
           cp -r chess-coach/dist/. _site/chess-coach/
           mkdir -p _site/chess-practice
           cp -r chess-practice/. _site/chess-practice/
+          cp -r cricket-game/. _site/cricket-game/
           mkdir -p _site/first-principles-ai
           cp -r first-principles-ai/. _site/first-principles-ai/
           mkdir -p _site/tools _site/work-with-me
