@@ -37,6 +37,7 @@
   <div class="bar">
     <button id="start">Start match</button>
     <button id="reset" class="ghost" disabled>New match</button>
+    <button id="mute" class="ghost" aria-pressed="false">Sound: on</button>
     <span class="score" id="best"></span>
   </div>
   <div class="help">
@@ -56,9 +57,10 @@
 
   // ---- simple perspective: camera 4 m behind the batsman's stumps, 2 m high
   const HORIZON = 150, F = 600, CAM_BACK = 4, CAM_H = 2, CX = W / 2;
+  const WIDE = 1.35;                           // wider stadium view: spreads the field sideways
   const project = (x, z, h = 0) => {          // x: metres to the right, z: metres down the pitch, h: height
     const d = z + CAM_BACK, s = F / d;
-    return { x: CX + x * s, y: HORIZON + (CAM_H - h) * s, s };
+    return { x: CX + x * s * WIDE, y: HORIZON + (CAM_H - h) * s, s };
   };
   const BOWL_Z = 20.12;                        // 22 yards
   const ROPE = 62;                             // boundary distance in metres
@@ -82,8 +84,9 @@
   }
 
   function bowlBall() {
-    state.ball = { t0: performance.now(), dur: 900 + Math.random() * 400, line: (Math.random() - 0.5) * 0.9 };
+    state.ball = { t0: performance.now(), dur: 1400 + Math.random() * 500, line: (Math.random() - 0.5) * 0.9 };
     state.mode = 'bowling';
+    sfx.bowl();
     say('Ready… watch the ball.');
   }
 
@@ -97,11 +100,16 @@
 
   function nextBallOrEnd() {
     if (state.wkts >= MAX_WKTS || state.balls >= OVERS * BALLS_PER_OVER) return endMatch();
-    setTimeout(() => { if (state.mode !== 'over') bowlBall(); }, 1200);
+    setTimeout(() => { if (state.mode !== 'over') bowlBall(); }, 2600);   // time to see the result and breathe
   }
 
   function outcome(text, wicket) {
     if (wicket) state.wkts++;
+    if (wicket) sfx.wicket();
+    else if (text.startsWith('SIX')) sfx.six();
+    else if (text.startsWith('FOUR')) sfx.four();
+    else if (text.startsWith('Dot') || text.startsWith('Too early') || text.startsWith('Edged, no')) sfx.dot();
+    else sfx.run();
     say(text); updateBar(); state.mode = 'after'; nextBallOrEnd();
   }
 
@@ -117,6 +125,7 @@
     const quality = off < 0.05 ? 'perfect' : off < 0.13 ? 'good' : 'edge';
     state.shot = { quality, t0: now, aim: state.aim, power: state.power };
     state.mode = 'shot';
+    sfx.hit(quality);
     resolveShot();
   }
 
@@ -140,6 +149,46 @@
     updateBar();
     outcome(text, false);
   }
+
+  // ---- sound: generated with the Web Audio API, no files needed
+  let ac = null, muted = false;
+  try { muted = localStorage.getItem('cricket-game:muted') === '1'; } catch (e) {}
+  function ctx() {
+    if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+    if (ac.state === 'suspended') ac.resume();
+    return ac;
+  }
+  function beep(freq, dur, type = 'sine', vol = 0.2, slideTo = null, at = 0) {
+    const a = ctx(); if (!a || muted) return;
+    const t = a.currentTime + at, o = a.createOscillator(), v = a.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(v).connect(a.destination); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function noise(dur, vol = 0.3, freq = 1200, at = 0, sweepTo = null) {
+    const a = ctx(); if (!a || muted) return;
+    const t = a.currentTime + at, len = Math.floor(a.sampleRate * dur), buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const src = a.createBufferSource(), f = a.createBiquadFilter(), v = a.createGain();
+    src.buffer = buf; f.type = 'bandpass'; f.frequency.setValueAtTime(freq, t); f.Q.value = 0.8;
+    if (sweepTo) f.frequency.exponentialRampToValueAtTime(sweepTo, t + dur);
+    v.gain.setValueAtTime(vol, t);
+    src.connect(f).connect(v).connect(a.destination); src.start(t);
+  }
+  const sfx = {
+    bowl() { noise(0.5, 0.15, 400, 0, 2200); },                       // whoosh of the delivery
+    hit(q) {                                                          // bat on ball
+      if (q === 'edge') { noise(0.12, 0.35, 3200); beep(900, 0.12, 'triangle', 0.1); }
+      else { beep(260, 0.08, 'square', 0.25, 120); noise(0.06, 0.4, 2400); }
+    },
+    run() { beep(520, 0.1, 'triangle', 0.15); beep(660, 0.12, 'triangle', 0.12, null, 0.08); },
+    four() { noise(1.4, 0.35, 800, 0, 1600); beep(660, 0.15, 'triangle', 0.2); beep(880, 0.2, 'triangle', 0.2, null, 0.12); },
+    six() { noise(2.2, 0.5, 700, 0, 2400); beep(520, 0.2, 'sawtooth', 0.12); beep(780, 0.3, 'triangle', 0.2, null, 0.15); beep(1040, 0.4, 'triangle', 0.2, null, 0.3); },
+    wicket() { beep(420, 0.25, 'square', 0.2, 180); beep(260, 0.4, 'square', 0.2, 90, 0.25); noise(0.9, 0.2, 500, 0.1, 250); },
+    dot() { beep(220, 0.12, 'triangle', 0.12); },
+    flash() { beep(880, 0.08, 'sine', 0.1); }
+  };
 
   // ---- drawing
   function drawField() {
@@ -251,6 +300,12 @@
       drawBall(L.x * t, L.z * t, ht);
     }
     drawBatsman(now);
+    // aim and power readout for keyboard players
+    const aimName = state.aim < -0.6 ? 'Left' : state.aim < -0.1 ? 'Off side' : state.aim > 0.6 ? 'Right' : state.aim > 0.1 ? 'Leg side' : 'Straight';
+    const powName = state.power > 1.2 ? 'Big hit' : state.power < 0.8 ? 'Soft push' : 'Normal';
+    g.fillStyle = 'rgba(21,32,51,.8)'; g.fillRect(12, H - 40, 300, 28);
+    g.fillStyle = '#fff'; g.font = '700 13px system-ui'; g.textAlign = 'left';
+    g.fillText(`Aim: ${aimName}   Power: ${powName}   (← → aim, ↑ ↓ power)`, 20, H - 21);
     // scoreboard
     g.fillStyle = '#152033'; g.fillRect(W / 2 - 110, 6, 220, 66); g.strokeStyle = '#c9a25c'; g.lineWidth = 2; g.strokeRect(W / 2 - 110, 6, 220, 66);
     g.fillStyle = '#fff'; g.font = '700 14px system-ui'; g.textAlign = 'left';
@@ -278,20 +333,25 @@
   }
 
   function start() {
+    ctx();                                    // unlock sound on the first user action
     state = fresh();
     $('start').disabled = true; $('reset').disabled = false;
     say('Get ready: the bowler is running in.');
     updateBar();
-    setTimeout(bowlBall, 900);
+    setTimeout(bowlBall, 2200);
   }
 
   function setAim(v) { if (!state || state.mode === 'shot') return; state.aim = Math.max(-1, Math.min(1, v)); }
   function setPower(v) { if (!state || state.mode === 'shot') return; state.power = v; }
 
+  const GAME_KEYS = [' ', 'Enter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
   document.addEventListener('keydown', e => {
-    if (e.code === 'Space' || e.key === 'Enter') {
-      if (state && state.mode === 'bowling') { e.preventDefault(); swing(); }
-      else if (state && (state.mode === 'idle' || state.mode === 'over') && e.code === 'Space') { e.preventDefault(); start(); }
+    if (!GAME_KEYS.includes(e.key)) return;
+    e.preventDefault();                       // stop Space/Enter from also pressing a focused button
+    if (e.repeat) return;
+    if (e.key === ' ' || e.key === 'Enter') {
+      if (state && state.mode === 'bowling') swing();
+      else if (state && (state.mode === 'idle' || state.mode === 'over') && e.key === ' ') start();
       return;
     }
     if (e.key === 'ArrowLeft') setAim(state.aim - 0.25);
@@ -300,8 +360,18 @@
     if (e.key === 'ArrowDown') setPower(0.6);
   });
   document.addEventListener('keyup', e => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') setPower(1); });
+  // mouse clicks on the buttons should not leave them focused (Space would press them again)
+  document.querySelectorAll('button').forEach(b => b.addEventListener('mouseup', () => b.blur()));
   cv.addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(); setAim(((e.clientX - r.left) / r.width - 0.5) * 2); });
   cv.addEventListener('pointerdown', () => { if (state && state.mode === 'bowling') swing(); });
+  const muteBtn = $('mute');
+  const paintMute = () => { muteBtn.textContent = muted ? 'Sound: off' : 'Sound: on'; muteBtn.setAttribute('aria-pressed', String(muted)); };
+  paintMute();
+  muteBtn.addEventListener('click', () => {
+    muted = !muted; paintMute();
+    try { localStorage.setItem('cricket-game:muted', muted ? '1' : '0'); } catch (e) {}
+    if (!muted) ctx();
+  });
   $('start').addEventListener('click', start);
   $('reset').addEventListener('click', () => { state = fresh(); $('start').disabled = false; $('reset').disabled = true; $('start').textContent = 'Start match'; say(''); updateBar(); });
 
