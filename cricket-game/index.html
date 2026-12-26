@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cricket Game: time your shots</title>
+<meta name="description" content="A simple browser cricket game. Time your bat, aim your shot, score runs before you get out.">
+<style>
+  :root { --ink:#1d2b1f; --card:#fffdf6; --accent:#c4541b; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --card:#1f2a22; --ink:#f1f5ec; } }
+  :root[data-theme="dark"] { --card:#1f2a22; --ink:#f1f5ec; }
+  html,body { margin:0; background:#e9efe4; color:var(--ink); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  body { min-height:100vh; display:flex; flex-direction:column; align-items:center; padding:16px; box-sizing:border-box; }
+  h1 { font-size:1.3rem; margin:6px 0 2px; }
+  .sub { margin:0 0 10px; font-size:.9rem; opacity:.75; }
+  #wrap { width:min(100%, 720px); }
+  canvas { width:100%; height:auto; display:block; border-radius:14px; touch-action:manipulation; cursor:crosshair; }
+  .bar { display:flex; gap:10px; flex-wrap:wrap; justify-content:space-between; align-items:center; margin:10px 0; }
+  .score { font-weight:800; font-size:1.05rem; }
+  .msg { min-height:1.5em; font-weight:700; color:var(--accent); }
+  button { font:700 .95rem system-ui, sans-serif; padding:10px 16px; border-radius:10px; border:0; background:var(--accent); color:#fff; cursor:pointer; }
+  button.ghost { background:transparent; color:var(--ink); border:2px solid var(--ink); }
+  button:disabled { opacity:.4; cursor:default; }
+  .help { font-size:.85rem; line-height:1.5; background:var(--card); border-radius:12px; padding:10px 14px; }
+  kbd { background:#0002; border-radius:4px; padding:1px 6px; font-weight:700; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <h1>Cricket</h1>
+  <p class="sub">Time your bat. Aim where the ball goes. Score as many runs as you can.</p>
+  <canvas id="field" width="720" height="520" aria-label="Cricket. Press Space or tap to swing."></canvas>
+  <div class="bar">
+    <div class="score" id="score">0 / 0 · 0.0 overs</div>
+    <div class="msg" id="msg" role="status" aria-live="polite"></div>
+  </div>
+  <div class="bar">
+    <button id="start">Start match</button>
+    <button id="reset" class="ghost" disabled>New match</button>
+    <span class="score" id="best"></span>
+  </div>
+  <div class="help">
+    <strong>How to play</strong><br>
+    1. Watch the ball come in. Press <kbd>Space</kbd>, <kbd>Enter</kbd> or tap the field when it reaches the bat. Too early or too late and you edge or get bowled.<br>
+    2. Move the aim with <kbd>←</kbd> <kbd>→</kbd> or the mouse before you swing. The guide line shows where the ball will go.<br>
+    3. Hold <kbd>↑</kbd> for a big hit or <kbd>↓</kbd> for a soft push.<br>
+    4. Get the ball past the fielders: four runs reach the rope, six clears it. A fielder catching it means you are out.<br>
+    Match: 5 overs (30 balls) or 10 wickets. Best score is saved on this device.
+  </div>
+</div>
+<script>
+(() => {
+  const cv = document.getElementById('field'), g = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  const $ = id => document.getElementById(id);
+
+  // ---- simple perspective: camera 4 m behind the batsman's stumps, 2 m high
+  const HORIZON = 150, F = 600, CAM_BACK = 4, CAM_H = 2, CX = W / 2;
+  const project = (x, z, h = 0) => {          // x: metres to the right, z: metres down the pitch, h: height
+    const d = z + CAM_BACK, s = F / d;
+    return { x: CX + x * s, y: HORIZON + (CAM_H - h) * s, s };
+  };
+  const BOWL_Z = 20.12;                        // 22 yards
+  const ROPE = 62;                             // boundary distance in metres
+  const FIELDERS = [                           // [x, z] in metres from the batsman
+    [-22, 18], [22, 20], [0, 34], [-42, 6], [44, 8], [-14, 52], [18, 50], [-40, 36], [38, 40]
+  ];
+  const OVERS = 5, BALLS_PER_OVER = 6, MAX_WKTS = 10;
+  const KEY_BEST = 'cricket-game:best';
+
+  let state, best = 0, raf = 0;
+  try { best = +(localStorage.getItem(KEY_BEST) || 0) || 0; } catch (e) {}
+
+  function fresh() {
+    return { mode: 'idle', runs: 0, wkts: 0, balls: 0, aim: 0, power: 1, ball: null, shot: null, flash: 0 };
+  }
+  const say = t => { $('msg').textContent = t; };
+  function updateBar() {
+    const overs = Math.floor(state.balls / BALLS_PER_OVER) + '.' + (state.balls % BALLS_PER_OVER);
+    $('score').textContent = `${state.runs} / ${state.wkts} · ${overs} overs`;
+    $('best').textContent = best ? `Best: ${best}` : '';
+  }
+
+  function bowlBall() {
+    state.ball = { t0: performance.now(), dur: 900 + Math.random() * 400, line: (Math.random() - 0.5) * 0.9 };
+    state.mode = 'bowling';
+    say('Ready… watch the ball.');
+  }
+
+  function endMatch() {
+    state.mode = 'over';
+    if (state.runs > best) { best = state.runs; try { localStorage.setItem(KEY_BEST, String(best)); } catch (e) {} }
+    say(`Match over: ${state.runs} for ${state.wkts}. Press Play again.`);
+    $('start').disabled = false; $('start').textContent = 'Play again';
+    updateBar();
+  }
+
+  function nextBallOrEnd() {
+    if (state.wkts >= MAX_WKTS || state.balls >= OVERS * BALLS_PER_OVER) return endMatch();
+    setTimeout(() => { if (state.mode !== 'over') bowlBall(); }, 1200);
+  }
+
+  function outcome(text, wicket) {
+    if (wicket) state.wkts++;
+    say(text); updateBar(); state.mode = 'after'; nextBallOrEnd();
+  }
+
+  // When the ball reaches the bat, progress p = 1.
+  function swing() {
+    if (state.mode !== 'bowling' || !state.ball) return;
+    const now = performance.now();
+    const b = state.ball, p = (now - b.t0) / b.dur;
+    state.ball = null; state.balls++;
+    if (p < 0.6) return outcome('Too early! The ball is still coming in.', false);
+    if (p > 1.35) return outcome('Bowled! The stumps are gone.', true);
+    const off = Math.abs(p - 1);
+    const quality = off < 0.05 ? 'perfect' : off < 0.13 ? 'good' : 'edge';
+    state.shot = { quality, t0: now, aim: state.aim, power: state.power };
+    state.mode = 'shot';
+    resolveShot();
+  }
+
+  function resolveShot() {
+    const s = state.shot;
+    const ang = s.aim * 0.5 + (Math.random() - 0.5) * 0.06;     // radians from straight
+    const base = s.quality === 'perfect' ? 58 : s.quality === 'good' ? 40 : 18;
+    const dist = base * s.power * (0.92 + Math.random() * 0.16);
+    s.dist = dist; s.land = { x: Math.sin(ang) * dist, z: Math.cos(ang) * dist };
+    s.air = dist > 16;                                          // high enough to be caught
+    if (s.quality === 'edge' && Math.random() < 0.45) return outcome('Edged and caught behind!', true);
+    if (s.air && FIELDERS.some(([fx, fz]) => Math.hypot(s.land.x - fx, s.land.z - fz) < 4.5)) return outcome('Caught by a fielder!', true);
+    let runs, text;
+    if (dist >= ROPE) { runs = 6; text = 'SIX! Over the rope.'; }
+    else if (dist > ROPE * 0.8) { runs = 4; text = 'FOUR! Boundary.'; }
+    else if (dist > 36) { runs = 2; text = 'Two runs.'; }
+    else if (dist > 18) { runs = 1; text = 'Single.'; }
+    else { runs = 0; text = 'Dot ball.'; }
+    if (s.quality === 'edge') { runs = Math.min(runs, 1); text = runs ? 'Edged for one.' : 'Edged, no run.'; }
+    state.runs += runs; state.flash = runs >= 4 ? 40 : 0;
+    updateBar();
+    outcome(text, false);
+  }
+
+  // ---- drawing
+  function drawField() {
+    // sky and crowd
+    const sky = g.createLinearGradient(0, 0, 0, HORIZON);
+    sky.addColorStop(0, '#9fd3f2'); sky.addColorStop(1, '#e8f4f8');
+    g.fillStyle = sky; g.fillRect(0, 0, W, HORIZON + 4);
+    g.fillStyle = '#3b4a5c'; g.fillRect(0, 70, W, 60);
+    for (let x = 0; x < W; x += 6) for (let y = 78; y < 128; y += 7) {
+      const c = ['#e35d5d', '#f2c14e', '#5aa9e6', '#ffffff', '#7b5ea7'][((x * 7 + y * 3) >> 2) % 5];
+      g.fillStyle = c; g.globalAlpha = 0.5; g.fillRect(x + ((y >> 1) % 2), y, 3, 3); g.globalAlpha = 1;
+    }
+    // grass
+    const grass = g.createLinearGradient(0, HORIZON, 0, H);
+    grass.addColorStop(0, '#5f9e3d'); grass.addColorStop(1, '#3f8a2e');
+    g.fillStyle = grass; g.fillRect(0, HORIZON, W, H - HORIZON);
+    // ad hoardings
+    g.fillStyle = '#c62828'; g.fillRect(0, 134, W, 14);
+    g.fillStyle = '#1b7f46'; g.fillRect(0, 148, W, 6);
+    g.fillStyle = '#fff'; g.font = '700 11px system-ui'; g.textAlign = 'center';
+    for (let x = 60; x < W; x += 160) g.fillText('CRICKET', x, 145);
+    // boundary rope, a curve on the ground
+    g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.beginPath();
+    let first = true;
+    for (let a = 0; a <= Math.PI + 0.01; a += 0.05) {
+      const x = Math.cos(a) * ROPE, z = Math.sin(a) * ROPE;
+      const p = project(x, z);
+      if (first) { g.moveTo(p.x, p.y); first = false; } else g.lineTo(p.x, p.y);
+    }
+    g.stroke();
+    // pitch rectangle
+    const quad = [[-0.9, -1], [0.9, -1], [0.9, BOWL_Z + 1], [-0.9, BOWL_Z + 1]].map(([x, z]) => project(x, Math.max(z, 0)));
+    g.fillStyle = '#d6bd8a'; g.beginPath(); quad.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.closePath(); g.fill();
+    // crease lines
+    const line = (x1, z1, x2, z2) => { const a = project(x1, z1), b = project(x2, z2); g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); };
+    g.strokeStyle = '#fff'; g.lineWidth = 2.5;
+    line(-1.6, 0, 1.6, 0);                       // batting crease
+    line(-1.6, BOWL_Z, 1.6, BOWL_Z);             // bowling crease
+    // fielders
+    for (const [fx, fz] of FIELDERS) {
+      const base = project(fx, fz), p = project(fx, fz, 0.9), s = base.s;
+      g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(base.x, base.y, 9 * s / 40, 3, 0, 0, 7); g.fill();
+      g.fillStyle = '#243424'; g.fillRect(p.x - 4 * s / 40 - 2, p.y, 8, 16 * s / 40 + 6);
+      g.fillStyle = '#f2d2a8'; g.beginPath(); g.arc(p.x, p.y - 4, 4, 0, 7); g.fill();
+    }
+  }
+
+  function drawStumps(z) {
+    const base = project(0, z, 0), top = project(0, z, 0.7), s = base.s;
+    g.fillStyle = '#f1e2b4';
+    for (const dx of [-0.11, 0, 0.11]) { const x = project(dx, z, 0).x; g.fillRect(x - 1.5 * s / 40, top.y, 3 * s / 40 + 1, base.y - top.y); }
+    g.fillStyle = '#b43a2a'; g.fillRect(base.x - 0.11 * s - 1, top.y + 3, 0.22 * s + 2, 2);
+  }
+
+  // A person drawn at real-world size: legs, shirt, head (x, z in metres).
+  function person(x, z, shirt, helmet) {
+    const k = project(x, z, 0).s;
+    const P = h => project(x, z, h);
+    const top = P(1.45), hip = P(0.85), feet = P(0);
+    g.fillStyle = '#f4f4ec'; g.fillRect(P(0).x - 0.1 * k, hip.y, 0.2 * k, feet.y - hip.y);     // pads
+    g.fillStyle = shirt; g.beginPath(); g.ellipse(P(1.15).x, (top.y + hip.y) / 2, 0.22 * k, (hip.y - top.y) / 2 + 0.02 * k, 0, 0, 7); g.fill();
+    g.fillStyle = helmet; g.beginPath(); g.arc(P(1.6).x, P(1.6).y, 0.12 * k, 0, 7); g.fill();
+  }
+
+  function drawBatsman(now) {
+    // batsman stands just outside the leg stump, with the bat swinging from his hands
+    const bx = 0.45, bz = -0.5, k = project(bx, bz, 0).s;
+    person(bx, bz, '#f7f7ef', '#1e4f9a');
+    const hand = project(bx - 0.1, bz, 1.0);
+    const rot = state.shot ? -1.2 + Math.min(1, (now - state.shot.t0) / 160) * 2.4 : state.aim * 0.4;
+    g.save(); g.translate(hand.x, hand.y); g.rotate(rot);
+    g.fillStyle = '#d7b06a'; g.fillRect(-0.04 * k, 0, 0.1 * k, 0.9 * k * 0.6); g.restore();
+  }
+
+  function drawBowler() {
+    person(0.1, BOWL_Z + 2, '#f5f5ee', '#c4541b');
+  }
+
+  function drawBall(x, z, h) {
+    const p = project(x, z, h), r = Math.max(2.5, 0.12 * p.s);
+    const gp = project(x, z, 0);
+    g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(gp.x, gp.y, r, r * 0.4, 0, 0, 7); g.fill();
+    g.fillStyle = '#b3152a'; g.beginPath(); g.arc(p.x, p.y, r, 0, 7); g.fill();
+  }
+
+  function draw(now) {
+    g.clearRect(0, 0, W, H);
+    drawField();
+    drawStumps(0); drawStumps(BOWL_Z);
+    drawBowler();
+    // aim guide while the ball is coming
+    if (state.mode === 'bowling') {
+      const ang = state.aim * 0.5, dist = 40 * state.power;
+      g.setLineDash([8, 8]); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 2.5; g.beginPath();
+      for (let t = 0; t <= 1.001; t += 0.05) { const q = project(Math.sin(ang) * dist * t, Math.cos(ang) * dist * t); t === 0 ? g.moveTo(q.x, q.y) : g.lineTo(q.x, q.y); }
+      g.stroke(); g.setLineDash([]);
+    }
+    // the ball in flight towards the bat
+    if (state.mode === 'bowling' && state.ball) {
+      const p = Math.min(1, (now - state.ball.t0) / state.ball.dur);
+      const z = BOWL_Z * (1 - p), x = state.ball.line * (1 - p);
+      const h = 1.2 * Math.sin(Math.PI * p) * 0.6 + 0.3;
+      drawBall(x, z, h);
+    }
+    // played shot: ball flies to the landing spot
+    if (state.mode === 'after' && state.shot && state.shot.land) {
+      const t = Math.min(1, (now - state.shot.t0) / 900);
+      const L = state.shot.land, ht = state.shot.air ? 4 * Math.sin(Math.PI * t) * Math.min(3, state.shot.dist / 20) : 0;
+      drawBall(L.x * t, L.z * t, ht);
+    }
+    drawBatsman(now);
+    // scoreboard
+    g.fillStyle = '#152033'; g.fillRect(W / 2 - 110, 6, 220, 66); g.strokeStyle = '#c9a25c'; g.lineWidth = 2; g.strokeRect(W / 2 - 110, 6, 220, 66);
+    g.fillStyle = '#fff'; g.font = '700 14px system-ui'; g.textAlign = 'left';
+    const overs = Math.floor(state.balls / BALLS_PER_OVER) + '.' + (state.balls % BALLS_PER_OVER);
+    g.fillText('OVERS', W / 2 - 96, 30); g.fillText(overs, W / 2 + 26, 30);
+    g.fillText('WICKETS', W / 2 - 96, 48); g.fillText(String(state.wkts), W / 2 + 26, 48);
+    g.fillText('TOTAL', W / 2 - 96, 66); g.fillText(String(state.runs), W / 2 + 26, 66);
+    g.fillStyle = '#e0c060'; g.font = '700 11px system-ui'; g.textAlign = 'center'; g.fillText('CRICKET MATCH', W / 2, 18); g.textAlign = 'left';
+    if (state.flash > 0) { g.fillStyle = `rgba(255,220,80,${state.flash / 90})`; g.fillRect(0, 0, W, H); state.flash--; }
+    if (state.mode === 'idle') {
+      g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, 0, W, H);
+      g.fillStyle = '#fff'; g.font = '700 26px system-ui'; g.textAlign = 'center';
+      g.fillText('Press Start match', W / 2, H / 2);
+    }
+  }
+
+  function loop(now) {
+    // no swing in time: the ball has gone through, so it is a bowled dismissal
+    if (state && state.mode === 'bowling' && state.ball && now - state.ball.t0 > state.ball.dur * 1.35) {
+      state.ball = null; state.balls++;
+      outcome('Bowled! You missed it.', true);
+    }
+    draw(now);
+    raf = requestAnimationFrame(loop);
+  }
+
+  function start() {
+    state = fresh();
+    $('start').disabled = true; $('reset').disabled = false;
+    say('Get ready: the bowler is running in.');
+    updateBar();
+    setTimeout(bowlBall, 900);
+  }
+
+  function setAim(v) { if (!state || state.mode === 'shot') return; state.aim = Math.max(-1, Math.min(1, v)); }
+  function setPower(v) { if (!state || state.mode === 'shot') return; state.power = v; }
+
+  document.addEventListener('keydown', e => {
+    if (e.code === 'Space' || e.key === 'Enter') {
+      if (state && state.mode === 'bowling') { e.preventDefault(); swing(); }
+      else if (state && (state.mode === 'idle' || state.mode === 'over') && e.code === 'Space') { e.preventDefault(); start(); }
+      return;
+    }
+    if (e.key === 'ArrowLeft') setAim(state.aim - 0.25);
+    if (e.key === 'ArrowRight') setAim(state.aim + 0.25);
+    if (e.key === 'ArrowUp') setPower(1.4);
+    if (e.key === 'ArrowDown') setPower(0.6);
+  });
+  document.addEventListener('keyup', e => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') setPower(1); });
+  cv.addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(); setAim(((e.clientX - r.left) / r.width - 0.5) * 2); });
+  cv.addEventListener('pointerdown', () => { if (state && state.mode === 'bowling') swing(); });
+  $('start').addEventListener('click', start);
+  $('reset').addEventListener('click', () => { state = fresh(); $('start').disabled = false; $('reset').disabled = true; $('start').textContent = 'Start match'; say(''); updateBar(); });
+
+  state = fresh(); updateBar(); say('Press Start match to play.');
+  raf = requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
