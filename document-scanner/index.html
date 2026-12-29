@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' blob:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Document Scanner</title>
+<meta name="description" content="Straighten a photo of a form, bill or certificate and save it as a clean PDF. Runs only in your browser.">
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--ink:#222;--muted:#5d5d5d;--accent:#1f6f5c;--accent-ink:#fff;--line:#d9d5ca;--warn:#9a3412}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:1.6rem;margin:8px 0 4px}
+h2{font-size:1.2rem;margin:0 0 8px}
+p{margin:0 0 10px}
+.lead{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
+button,.btn{font:inherit;min-height:48px;padding:10px 18px;border-radius:12px;border:2px solid var(--accent);background:#fff;color:var(--accent);cursor:pointer;font-weight:600}
+button.primary{background:var(--accent);color:var(--accent-ink)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible,canvas:focus-visible,summary:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
+.drop{border:3px dashed var(--line);border-radius:14px;padding:22px;text-align:center}
+.drop.over{border-color:var(--accent);background:#eef7f4}
+#status{min-height:1.6em;color:var(--muted);margin:8px 0}
+#status.err{color:var(--warn);font-weight:600}
+.stage{background:#2b2b2b;border-radius:12px;padding:6px;text-align:center}
+.stage canvas{display:block;margin:0 auto;max-width:100%;border-radius:6px}
+#edCanvas{touch-action:none;cursor:grab}
+fieldset{border:1px solid var(--line);border-radius:12px;margin:10px 0;padding:8px 12px}
+legend{font-weight:600;padding:0 6px}
+.modes label{display:block;padding:6px 0;min-height:44px}
+.modes input{width:22px;height:22px;vertical-align:middle;margin-right:8px}
+.sl{display:grid;grid-template-columns:110px 1fr;gap:8px;align-items:center;margin:6px 0}
+.sl input{width:100%;height:32px}
+ul.pages{list-style:none;margin:0;padding:0}
+ul.pages li{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:8px;margin:8px 0;flex-wrap:wrap}
+ul.pages canvas{width:64px;height:auto;border:1px solid var(--line);background:#fff}
+ul.pages .name{flex:1;min-width:90px;font-weight:600}
+ul.pages button{min-height:44px;padding:6px 12px}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.hint{font-size:.9rem;color:var(--muted)}
+.sr{position:absolute;left:-9999px}
+label.inl{display:inline-flex;align-items:center;gap:8px;min-height:44px}
+label.inl input[type=checkbox]{width:22px;height:22px}
+select{font:inherit;min-height:44px;border-radius:10px;padding:4px 8px}
+</style>
+</head>
+<body>
+<main>
+<h1>Document Scanner</h1>
+<p class="lead">Take a photo of a school form, bill or certificate. This tool straightens it, cleans it up and saves it as a PDF. Your photo never leaves this tab.</p>
+<p id="status" role="status" aria-live="polite"></p>
+
+<section id="startSec" class="card" aria-labelledby="startH">
+  <h2 id="startH">1. Choose a photo</h2>
+  <div id="drop" class="drop">
+    <p>Drop a photo here, or pick one.</p>
+    <div class="row" style="justify-content:center">
+      <button type="button" id="btnChoose" class="primary">Choose a photo</button>
+      <button type="button" id="btnCamera">Take a photo</button>
+    </div>
+    <p class="hint">JPG, PNG or WebP, up to 40 MB. Put the page on a plain, darker surface with the whole page in view.</p>
+  </div>
+  <input type="file" id="fileIn" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp,.heic,.heif" hidden aria-label="Choose a photo of a document">
+  <input type="file" id="camIn" accept="image/*" capture="environment" hidden aria-label="Take a photo of a document">
+</section>
+
+<section id="editSec" class="card" hidden aria-labelledby="editH">
+  <h2 id="editH">2. Check the corners</h2>
+  <p>Drag the four round handles onto the corners of the page. A magnifier shows while you drag.</p>
+  <div class="stage"><canvas id="edCanvas" tabindex="0" aria-label="Photo with four corner handles. Press 1 to 4 to pick a corner, then use the arrow keys to move it."></canvas></div>
+  <p class="hint">Keyboard: press 1, 2, 3 or 4 to pick a corner, then the arrow keys to move it (hold Shift for bigger steps).</p>
+  <div class="row">
+    <label class="inl"><input type="checkbox" id="a4Lock"> Make it A4 shaped</label>
+  </div>
+  <div class="row">
+    <button type="button" id="btnAuto">Find the page again</button>
+    <button type="button" id="btnFlatten" class="primary">Straighten it</button>
+    <button type="button" id="btnEditCancel">Cancel</button>
+  </div>
+</section>
+
+<section id="resSec" class="card" hidden aria-labelledby="resH">
+  <h2 id="resH">3. Make it look clean</h2>
+  <div class="stage"><canvas id="resCanvas" role="img" aria-label="Straightened page preview"></canvas></div>
+  <fieldset class="modes">
+    <legend>Look</legend>
+    <label><input type="radio" name="mode" value="clean" checked> Clean scan (removes shadows, whitens paper, keeps colour)</label>
+    <label><input type="radio" name="mode" value="original"> Original colour</label>
+    <label><input type="radio" name="mode" value="gray"> Grayscale</label>
+    <label><input type="radio" name="mode" value="bw"> Black and white (best for text)</label>
+  </fieldset>
+  <div class="sl"><label for="brt">Brightness</label><input type="range" id="brt" min="-80" max="80" value="0"></div>
+  <div class="sl"><label for="con">Contrast</label><input type="range" id="con" min="70" max="170" value="100"></div>
+  <div class="row">
+    <button type="button" id="btnRotL">Rotate left</button>
+    <button type="button" id="btnRotR">Rotate right</button>
+    <button type="button" id="btnBack">Back to corners</button>
+  </div>
+  <div class="row">
+    <button type="button" id="btnAdd" class="primary">Add to my pages</button>
+    <button type="button" id="btnJpgCur">Download this page as JPG</button>
+  </div>
+</section>
+
+<section id="pagesSec" class="card" hidden aria-labelledby="pagesH">
+  <h2 id="pagesH">My pages</h2>
+  <ul class="pages" id="pageList"></ul>
+  <div class="row">
+    <label for="pdfSize">PDF page size</label>
+    <select id="pdfSize"><option value="a4">A4 pages</option><option value="fit">Same shape as each scan</option></select>
+  </div>
+  <div class="row">
+    <button type="button" id="btnAnother">Add another page</button>
+    <button type="button" id="btnPdf" class="primary">Download PDF</button>
+    <button type="button" id="btnClear">Clear everything</button>
+  </div>
+</section>
+
+<section class="card">
+  <details>
+    <summary>How this stays private</summary>
+    <ul>
+      <li>Your photo is read in this tab only. It is not uploaded anywhere.</li>
+      <li>Nothing is saved on this device: no cookies, no storage, no cache.</li>
+      <li>This page makes no requests to other websites and has no tracking.</li>
+      <li>Closing the tab erases everything. You can also press "Clear everything" any time.</li>
+      <li>The PDF is named <code>scan.pdf</code> so it does not carry any name from your photo.</li>
+    </ul>
+    <p class="hint">Photos from a phone camera often have a location inside them. The saved PDF and JPG are re-drawn from pixels, so that location is not copied across.</p>
+  </details>
+</section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
