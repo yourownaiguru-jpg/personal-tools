@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Photo Palette</title>
+<meta name="description" content="Pick a photo and get a clean palette of its main colours with HEX, RGB, HSL and CMYK codes. Everything stays in your browser.">
+<style>
+:root{--bg:#faf8f4;--fg:#1d1b19;--muted:#5b5650;--card:#fff;--line:#ddd6cb;--accent:#7a2e1d;--accent-fg:#fff;--focus:#0b57d0}
+@media (prefers-color-scheme:dark){:root{--bg:#171513;--fg:#f1ede6;--muted:#b6aea3;--card:#221f1c;--line:#3a3530;--accent:#e9a48f;--accent-fg:#1d1b19;--focus:#8ab4f8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:960px;margin:0 auto;padding:16px}
+h1{font-size:1.8rem;margin:.2em 0}h2{font-size:1.25rem;margin:0 0 .5em}h3{font-size:1rem;margin:.8em 0 .3em}
+p{margin:.4em 0}.muted{color:var(--muted)}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+section,details.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:16px 0}
+button,select,.btn{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--muted);border-radius:8px;padding:8px 12px;min-height:44px;cursor:pointer}
+button.primary,.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.drop{border:2px dashed var(--muted);border-radius:12px;padding:24px 16px;text-align:center}
+.drop.over{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.drop label.btn{display:inline-flex;align-items:center}
+.drop input:focus-visible + label.btn{outline:3px solid var(--focus);outline-offset:2px}
+#msg{margin:8px 0;min-height:1.4em}#msg.err{color:#b00020;font-weight:600}
+@media (prefers-color-scheme:dark){#msg.err{color:#ff8a80}}
+.photo{position:relative}
+#photo{display:block;max-width:100%;height:auto;border-radius:8px;cursor:crosshair;margin:0 auto;background:repeating-conic-gradient(#ccc 0 25%,#eee 0 50%) 0 0/16px 16px}
+.pick{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+.chip{display:inline-block;width:44px;height:44px;border-radius:8px;border:1px solid var(--muted);vertical-align:middle}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.pc{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.sw{padding:14px 12px;min-height:110px;display:flex;flex-direction:column;justify-content:flex-end}
+.sw b{font-size:1.1rem}.sw span{font-size:1.6rem;font-weight:700;line-height:1.1}
+.codes{padding:8px 12px 12px}
+.code{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0}
+.code code{font:.95rem ui-monospace,Menlo,Consolas,monospace}
+.code small{color:var(--muted);display:block}
+.code button{min-height:36px;padding:4px 10px}
+.mini{display:flex;flex-wrap:wrap;gap:8px}
+.mini div{width:96px;border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:.8rem}
+.mini div i{display:block;height:48px}.mini div span{display:block;padding:4px;font-family:ui-monospace,Menlo,monospace}
+.sample{border-radius:8px;padding:14px;margin:10px 0;border:1px solid var(--line)}
+table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px solid var(--line);text-align:left}
+.pass{font-weight:700}.fail{font-weight:700}
+.ideas h3{margin-top:1em}.ideas ul{margin:.3em 0;padding-left:1.2em}
+summary{cursor:pointer;font-weight:600}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Photo Palette</h1>
+  <p>Choose a photo of a saree, a room, a sunset or a painting. You get its main colours with HEX, RGB, HSL and CMYK codes and friendly names. Your photo stays in this tab. Nothing is uploaded.</p>
+  <p><a href="../colour-studio/">Try it in Colour Studio</a> to see colour combinations and previews for painting, interiors and fashion.</p>
+</header>
+
+<section aria-labelledby="h-start">
+  <h2 id="h-start">1. Choose a photo</h2>
+  <div class="drop" id="drop">
+    <p>Drop a photo here, or</p>
+    <input type="file" id="file" accept="image/jpeg,image/png,image/webp,image/gif">
+    <label for="file" class="btn primary">Choose a photo</label>
+    <p class="muted">JPG, PNG, WebP or GIF, up to 40 MB.</p>
+  </div>
+  <div class="row" style="margin-top:12px">
+    <label for="count">Number of colours</label>
+    <select id="count" aria-describedby="countnote"></select>
+    <button type="button" id="clear" disabled>Clear photo</button>
+  </div>
+  <p id="countnote" class="muted">Picks the dominant colours, biggest first. A photo with fewer distinct colours may give fewer.</p>
+  <p id="msg" role="status" aria-live="polite"></p>
+</section>
+
+<section id="photosec" hidden aria-labelledby="h-photo">
+  <h2 id="h-photo">2. Pick any colour from the photo</h2>
+  <p class="muted">Tap or click the photo to pick a colour. With a keyboard, focus the photo, move with the arrow keys and press Enter.</p>
+  <div class="photo"><canvas id="photo" tabindex="0" role="img" aria-label="Your photo. Tap to pick a colour, or use arrow keys and Enter."></canvas></div>
+  <div class="pick">
+    <span class="chip" id="pickchip" aria-hidden="true"></span>
+    <span id="pickread" aria-live="off">Move over the photo to see a colour.</span>
+    <button type="button" id="addpick" disabled>Add this colour</button>
+  </div>
+</section>
+
+<section id="palsec" hidden aria-labelledby="h-pal">
+  <h2 id="h-pal">3. Your palette</h2>
+  <div class="cards" id="cards"></div>
+  <p class="muted">CMYK here is an on-screen estimate worked out from RGB. Real inks, paints and fabrics differ, so test a physical sample before you buy.</p>
+</section>
+
+<section id="ideasec" hidden aria-labelledby="h-ideas" class="ideas">
+  <h2 id="h-ideas">Ideas for using these colours</h2>
+  <div id="ideas"></div>
+  <p class="muted">For ready-made combinations and mixing hints, open <a href="../colour-studio/">Colour Studio</a>.</p>
+</section>
+
+<section id="harmsec" hidden aria-labelledby="h-harm">
+  <h2 id="h-harm">Harmony helpers</h2>
+  <div class="row"><label for="harmsel">Start from</label><select id="harmsel"></select></div>
+  <div id="harm"></div>
+</section>
+
+<section id="consec" hidden aria-labelledby="h-con">
+  <h2 id="h-con">Contrast check</h2>
+  <div class="row">
+    <label for="conA">Text colour</label><select id="conA"></select>
+    <label for="conB">Background colour</label><select id="conB"></select>
+  </div>
+  <div class="sample" id="consample">Sample text: The quick brown fox</div>
+  <table><tbody id="conres"></tbody></table>
+</section>
+
+<section id="exsec" hidden aria-labelledby="h-ex">
+  <h2 id="h-ex">Save your palette</h2>
+  <div class="row">
+    <button type="button" id="exCopy">Copy HEX list</button>
+    <button type="button" id="exPng">Download PNG strip</button>
+    <button type="button" id="exCss">Download CSS variables</button>
+  </div>
+</section>
+
+<details class="card">
+  <summary>How this stays private</summary>
+  <ul>
+    <li>Your photo is read by this page in your browser and drawn on a canvas. It is never sent anywhere.</li>
+    <li>The page makes no network requests other than loading its own files. It has no analytics, no cookies and no third-party scripts, and a Content Security Policy blocks anything else.</li>
+    <li>Nothing is saved: no local storage, no cache and no service worker. Closing or leaving the page clears the photo. The Clear photo button does it at once.</li>
+    <li>No AI service is used. The colours are worked out by a small k-means calculation on your device.</li>
+    <li>Downloads (PNG and CSS) are made on your device and have generic file names.</li>
+  </ul>
+</details>
+
+<p class="muted">Free, no login. Colour names are the nearest match from a short built-in list, so treat them as friendly hints.</p>
+</main>
+<div class="sr" id="live" role="status" aria-live="polite"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
