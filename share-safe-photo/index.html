@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- The browser itself enforces this: scripts, models and images may only come from this site. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' blob:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Share-Safe Photo</title>
+<meta name="description" content="Check what your photo reveals before you post: remove hidden location data, blur faces or anything else, and download a clean copy. Runs only on your device. Nothing is uploaded or saved.">
+<style>
+:root{
+  --bg:#faf7f2; --card:#ffffff; --ink:#1d2433; --mute:#5b6577; --line:#e4ddd0;
+  --accent:#0f766e; --accent-ink:#ffffff; --warn:#b45309; --warn-bg:#fff4e0; --ok-bg:#e6f4f1;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#12151c; --card:#1b2030; --ink:#eef1f7; --mute:#a2adc2; --line:#2c3347;
+    --accent:#2dd4bf; --accent-ink:#06201d; --warn:#fbbf24; --warn-bg:#2b2412; --ok-bg:#12302c; }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:20px 16px 56px}
+h1{font-size:1.7rem;line-height:1.2;margin:.2rem 0 .4rem}
+h2{font-size:1.05rem;margin:0 0 .5rem}
+p{margin:.4rem 0}
+.sub{color:var(--mute);margin-bottom:14px}
+.pill{display:inline-flex;gap:.45rem;align-items:center;background:var(--ok-bg);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:.35rem .8rem;font-size:.9rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.drop{display:block;text-align:center;border:2px dashed var(--accent);border-radius:16px;padding:44px 16px;cursor:pointer;background:var(--card)}
+.drop.over{background:var(--ok-bg)}
+.drop b{font-size:1.15rem}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.drop:focus-within{outline:3px solid var(--accent);outline-offset:3px}
+button,.btn{font:inherit;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:.55rem .9rem;cursor:pointer}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+button:disabled{opacity:.55;cursor:not-allowed}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;margin-top:16px}
+@media (max-width:820px){.layout{grid-template-columns:1fr}}
+.stage{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
+canvas#view{width:100%;height:auto;display:block;border-radius:8px;touch-action:pan-y;cursor:crosshair;background:#0001}
+.hint{color:var(--mute);font-size:.88rem;margin-top:6px}
+.side{display:flex;flex-direction:column;gap:12px}
+.reveal ul{margin:.3rem 0 0;padding-left:1.1rem}
+.reveal li{margin:.15rem 0}
+.bad{color:var(--warn)}
+.tag{display:inline-block;background:var(--warn-bg);color:var(--warn);border-radius:6px;padding:0 .4rem;font-size:.8rem;margin-right:.3rem}
+.good{background:var(--ok-bg);border-radius:10px;padding:.5rem .7rem}
+label{display:block;font-size:.9rem;color:var(--mute);margin:.5rem 0 .15rem}
+select{font:inherit;width:100%;padding:.5rem;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.regions{list-style:none;margin:.3rem 0 0;padding:0;max-height:180px;overflow:auto}
+.regions li{display:flex;align-items:center;gap:.5rem;padding:.2rem 0}
+.regions label{display:flex;gap:.5rem;align-items:center;margin:0;color:var(--ink);flex:1;font-size:.95rem}
+.regions button{padding:.15rem .5rem;font-size:.85rem}
+.row{display:flex;gap:.5rem;flex-wrap:wrap}
+.status{min-height:1.4em;color:var(--mute);font-size:.92rem}
+details{margin-top:18px}
+summary{cursor:pointer;font-weight:600}
+.small{font-size:.88rem;color:var(--mute)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="pill" role="note">🔒 Your photo never leaves this page. No upload, no saving.</span>
+    <h1>Share-Safe Photo</h1>
+    <p class="sub">Check what your photo reveals before you post it. Remove hidden location data, blur faces or anything else, and download a clean copy.</p>
+  </header>
+
+  <label class="drop" id="drop">
+    <input type="file" id="file" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp">
+    <b>Choose a photo</b><br>
+    <span class="small">or drop it here · JPG, PNG or WebP · up to 40 MB</span>
+  </label>
+  <p class="status" id="msg" role="status" aria-live="polite"></p>
+
+  <section id="work" hidden>
+    <div class="layout">
+      <div class="stage">
+        <canvas id="view" aria-label="Your photo. Tap a box to switch it on or off. Drag on the photo to draw a new blur box."></canvas>
+        <p class="hint">Tap a box to switch it on or off. Drag on the photo to blur any other area, such as a house number, a number plate or a school name.</p>
+      </div>
+
+      <div class="side">
+        <div class="card reveal" id="reveal" aria-live="polite"></div>
+
+        <div class="card">
+          <h2>Faces and areas to hide</h2>
+          <div class="row">
+            <button id="detect" class="primary">Find faces</button>
+            <button id="all">All on</button>
+            <button id="none">All off</button>
+          </div>
+          <p class="status" id="dmsg"></p>
+          <ul class="regions" id="regions"></ul>
+          <label for="style">How to hide</label>
+          <select id="style">
+            <option value="solid">Solid block (safest)</option>
+            <option value="pixel">Pixelate</option>
+            <option value="blur">Blur</option>
+          </select>
+          <p class="small">Face finding is a helper, not a guarantee. Check the photo yourself before you share it.</p>
+        </div>
+
+        <div class="card">
+          <h2>Save a clean copy</h2>
+          <label for="size">Size</label>
+          <select id="size">
+            <option value="0">Original size</option>
+            <option value="2048">Large (2048 px)</option>
+            <option value="1080" selected>Instagram and WhatsApp (1080 px)</option>
+            <option value="720">Small (720 px)</option>
+          </select>
+          <label for="fmt">Format</label>
+          <select id="fmt">
+            <option value="jpeg">JPG (smaller file)</option>
+            <option value="png">PNG (sharper)</option>
+          </select>
+          <div class="row" style="margin-top:.8rem">
+            <button id="save" class="primary">Download clean copy</button>
+            <button id="clear">Clear photo</button>
+          </div>
+          <p class="small">The copy has no location, camera or date information, and the hidden areas are burned into the pixels so they cannot be undone.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <details>
+    <summary>How this stays private</summary>
+    <p>Your photo is read into memory in this browser tab and nowhere else. This page has no upload code and no analytics, and it does not use cookies or any saved storage, so closing the tab erases everything. The face finder is a small model that ships with this page and runs on your own device.</p>
+    <p>You do not have to trust us on this. The page tells your browser to refuse any connection to other websites, and you can open your browser's Network tab to watch that nothing is sent. The source is open on GitHub.</p>
+  </details>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
