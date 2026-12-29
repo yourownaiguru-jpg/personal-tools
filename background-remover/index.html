@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' blob:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Remove or replace the background of a photo of a person. Free, runs in your browser, the photo never leaves your device.">
+<link rel="icon" href="data:,">
+<title>Photo Background Remover</title>
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--ink:#1d1d1f;--mute:#5b5b62;--line:#d9d6cf;--accent:#1f5fbf;--accent-ink:#fff;--bad:#a4261c;--focus:#ffb703}
+@media (prefers-color-scheme:dark){:root{--bg:#161618;--card:#212124;--ink:#f1f0ec;--mute:#aaa9b2;--line:#3a3a40;--accent:#6aa3ff;--accent-ink:#0b1a33;--bad:#ff8a80}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:880px;margin:0 auto;padding:16px}
+h1{font-size:1.5rem;margin:.2em 0 .1em}
+h2{font-size:1.05rem;margin:0 0 .5em}
+p{margin:.4em 0}
+.lead{color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,.btn,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer}
+button.primary,.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:22px 14px;text-align:center}
+.drop.over{border-color:var(--accent);background:rgba(31,95,191,.07)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+input[type=file]:focus-visible+label{outline:3px solid var(--focus);outline-offset:2px}
+label.btn{display:inline-flex;align-items:center}
+#status{min-height:1.5em;margin:8px 0;font-weight:500}
+#status.err{color:var(--bad)}
+.stage{position:relative;display:flex;justify-content:center;background:#888}
+#view{max-width:100%;height:auto;display:block;touch-action:auto;background-color:#fff;background-image:linear-gradient(45deg,#c9c9c9 25%,transparent 25%,transparent 75%,#c9c9c9 75%),linear-gradient(45deg,#c9c9c9 25%,transparent 25%,transparent 75%,#c9c9c9 75%);background-size:20px 20px;background-position:0 0,10px 10px}
+#view.brushing{touch-action:none;cursor:crosshair}
+#ring{position:fixed;pointer-events:none;border:2px solid #fff;outline:1px solid #000;border-radius:50%;display:none;transform:translate(-50%,-50%)}
+.grid{display:grid;gap:12px;grid-template-columns:1fr}
+@media (min-width:760px){.grid{grid-template-columns:1fr 1fr}}
+fieldset{border:0;margin:0;padding:0}
+legend{font-weight:600;margin-bottom:6px;padding:0}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg label{position:relative}
+.seg input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.seg span{display:inline-block;padding:9px 12px;min-height:44px;line-height:26px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.seg input:checked+span{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+.seg input:focus-visible+span{outline:3px solid var(--focus);outline-offset:2px}
+.sw{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.sw button{width:44px;height:44px;padding:0;border-radius:50%}
+input[type=color]{width:54px;height:44px;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.slider{display:grid;grid-template-columns:1fr auto;gap:2px 8px;margin:8px 0}
+.slider input{grid-column:1/3;width:100%;min-height:32px}
+.slider output{color:var(--mute);font-variant-numeric:tabular-nums}
+.note{font-size:.9rem;color:var(--mute)}
+details summary{cursor:pointer;font-weight:600;min-height:32px}
+ul{padding-left:1.2em;margin:.4em 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Photo Background Remover</h1>
+<p class="lead">Remove or change the background of a photo of a person. Free. The photo stays on your device: it is never uploaded.</p>
+<p class="note">This uses a selfie (person) cut-out model. It works best on photos of people, such as a profile photo, a child, or a person holding something. It will not cut out other objects on their own.</p>
+
+<section class="card" aria-labelledby="h-pick">
+  <h2 id="h-pick">1. Choose a photo</h2>
+  <div class="drop" id="drop">
+    <p>Drop a JPG, PNG or WebP photo here, or</p>
+    <div class="row" style="justify-content:center">
+      <input type="file" id="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp,.heic,.heif">
+      <label for="file" class="btn primary">Choose a photo</label>
+      <button type="button" id="clear" disabled>Clear photo</button>
+    </div>
+    <p class="note">Up to 40 MB. HEIC photos from an iPhone are not supported by every browser: share as JPG, or change the iPhone camera setting to "Most Compatible".</p>
+  </div>
+  <p id="status" role="status" aria-live="polite">Pick a photo to begin. The first cut-out takes a little longer while the small model loads from this page.</p>
+</section>
+
+<section id="work" hidden>
+  <div class="card">
+    <h2>2. Check the result</h2>
+    <div class="stage"><canvas id="view" role="img" aria-label="Preview of your photo with the new background"></canvas><div id="ring"></div></div>
+    <p class="note">A checkerboard means transparent. Compare with the original: <button type="button" id="orig" aria-pressed="false">Hold to see original</button></p>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <fieldset>
+        <legend>Background</legend>
+        <div class="seg" id="bgs">
+          <label><input type="radio" name="bg" value="transparent" checked><span>Transparent</span></label>
+          <label><input type="radio" name="bg" value="white"><span>White</span></label>
+          <label><input type="radio" name="bg" value="black"><span>Black</span></label>
+          <label><input type="radio" name="bg" value="color"><span>Colour</span></label>
+          <label><input type="radio" name="bg" value="blur"><span>Blur original</span></label>
+          <label><input type="radio" name="bg" value="g1"><span>Sunset</span></label>
+          <label><input type="radio" name="bg" value="g2"><span>Ocean</span></label>
+          <label><input type="radio" name="bg" value="g3"><span>Soft grey</span></label>
+        </div>
+      </fieldset>
+      <div class="sw" id="swatches">
+        <label class="sr" for="colour">Pick a background colour</label>
+        <input type="color" id="colour" value="#2f80ed">
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Edge</h2>
+      <div class="slider"><label for="feather">Soft edge</label><output id="o-feather" for="feather"></output><input type="range" id="feather" min="0" max="4" step="1" value="1"></div>
+      <div class="slider"><label for="smooth">Smooth edges</label><output id="o-smooth" for="smooth"></output><input type="range" id="smooth" min="0" max="10" step="1" value="2"></div>
+      <div class="slider"><label for="grow">Grow / shrink edge</label><output id="o-grow" for="grow"></output><input type="range" id="grow" min="-10" max="10" step="1" value="0"></div>
+      <p class="note">Shrink the edge if you see a halo of the old background. Grow it if part of the person is cut off.</p>
+    </div>
+
+    <div class="card">
+      <fieldset>
+        <legend>Touch-up brush</legend>
+        <div class="seg" id="brushmode">
+          <label><input type="radio" name="brush" value="off" checked><span>Off</span></label>
+          <label><input type="radio" name="brush" value="keep"><span>Keep</span></label>
+          <label><input type="radio" name="brush" value="erase"><span>Erase</span></label>
+        </div>
+      </fieldset>
+      <div class="slider"><label for="size">Brush size</label><output id="o-size" for="size"></output><input type="range" id="size" min="6" max="90" step="2" value="30"></div>
+      <div class="row"><button type="button" id="undo" disabled>Undo last stroke</button><button type="button" id="resetEdits" disabled>Reset touch-up</button></div>
+      <p class="note">Keep paints back parts that were cut by mistake. Erase removes leftover background. Drawing needs a finger, pen or mouse. Keyboard users can use the edge sliders.</p>
+    </div>
+
+    <div class="card">
+      <h2>3. Save</h2>
+      <div class="slider" style="grid-template-columns:auto 1fr;align-items:center"><label for="outsize">Size</label>
+        <select id="outsize"><option value="0">Original size</option><option value="2048">2048 px (longest side)</option><option value="1080">1080 px (longest side)</option></select></div>
+      <div class="row"><button type="button" id="png" class="primary">Save PNG</button><button type="button" id="jpg">Save JPG</button></div>
+      <p class="note" id="jpgnote">JPG cannot be transparent. Choose a background to save a JPG.</p>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <details>
+    <summary>How this stays private</summary>
+    <ul>
+      <li>Your photo is read by this page and processed in your browser. It is never sent to a server.</li>
+      <li>The cut-out model (about 250 KB) and its code are files hosted with this page. Nothing is loaded from any other website, and the page is locked down so it cannot contact other sites.</li>
+      <li>Nothing is saved: no cookies, no local storage, no cache of your photo. Closing or leaving the page, or pressing "Clear photo", discards it.</li>
+      <li>No account, no ads, no tracking, no AI service. Saved files get a generic name and no camera or location details.</li>
+    </ul>
+  </details>
+  <details>
+    <summary>Limits</summary>
+    <ul>
+      <li>It is a person and selfie model. It can miss or clip hair strands, fingers, glasses, objects in hand and things that are the same colour as the background.</li>
+      <li>It will not cut out a plain object or an animal. A product held in a hand may be partly cut: use the Keep brush.</li>
+      <li>Very large photos are reduced on phones to avoid running out of memory.</li>
+    </ul>
+  </details>
+</section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
