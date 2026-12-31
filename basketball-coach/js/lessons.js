@@ -1,3 +1,4 @@
+import { POSES } from './poses.js';
 // 3D lessons. Each lesson is a short animation made of steps. Court coordinates (metres):
 // the near hoop is at the origin (x = 0, z = 0); x is across the court (the right of a player facing the hoop is +x);
 // z runs away from the hoop, so a player at z = 5 looking at the hoop faces -z (face 0). Defenders face +z (face 180).
@@ -5,6 +6,23 @@
 // A = you (the child, right-handed, blue), A2 / A3 = team-mates, B / B2 / B3 = opponents (red / purple), P = parent or referee.
 // Ball: a player's `hold` attaches it ('two' hands, 'r' / 'l' on a palm, 'dribR' / 'dribL' dribbling).
 // A step's `ball` is one flight (or a list; later ones use t: 'next'): from / to are [x, y, z] or 'A.two' (ball position of player A in that hold at that moment).
+
+// ---- foot markers: show exactly where each foot lands. dot(x, z, pose, face, 'R' | 'L', n) puts a numbered disc under that foot
+// (right = blue, left = orange) for a player standing at (x, z) in `pose`, turned to `face`. Used where the walking footprints
+// would not tell the order of the feet (layup, pivot, slide, closeout).
+const _BL = { rth: [0.05, -1, 0], rsh: [0, -1, 0.02], lth: [-0.05, -1, 0], lsh: [0, -1, 0.02] };
+const FOOT = { R: '#2f7de1', L: '#f08a24' };
+function ankle(pose, face, side) {
+  const P = POSES[pose] || {}, k = side === 'R' ? 'r' : 'l', hx = side === 'R' ? 0.075 : -0.075;
+  const th = P[k + 'th'] || _BL[k + 'th'], sh = P[k + 'sh'] || _BL[k + 'sh'];
+  const v = [hx + th[0] * 0.33 + sh[0] * 0.31, th[1] * 0.33 + sh[1] * 0.31, th[2] * 0.33 + sh[2] * 0.31];
+  const f = face * Math.PI / 180, c = Math.cos(f), s = Math.sin(f);
+  return [v[0] * c + v[2] * s - s * 0.05, -v[0] * s + v[2] * c - c * 0.05];
+}
+const dot = (x, z, pose, face, side, n, label) => {
+  const a = ankle(pose, face, side);
+  return { t: 'disc', x: +(x + a[0]).toFixed(2), z: +(z + a[1]).toFixed(2), r: 0.11, c: FOOT[side], o: 0.9, label: label ?? `${n} ${side === 'R' ? 'right' : 'left'}`, ly: 0.3, ls: 0.26 };
+};
 
 const kid = (label, shirt, extra = {}) => ({ label, shirt, shorts: '#1d2a44', hair: '#2b1d14', ...extra });
 const ACT = {
@@ -109,7 +127,7 @@ export const LESSONS = [
         marks: [{ t: 'label', text: 'Push, catch, push', x: 0.9, y: 1.6, z: 6, s: 0.45 }] },
       { cap: 'Eyes up!', txt: 'Look at the hoop or at a parent who holds up fingers. Say how many fingers you see while you dribble.', dur: 0.6, hold: 3.2, cam: { at: [0, 1.0, 4], d: 6, az: 160, el: 12 },
         marks: [{ t: 'label', text: 'Head up', x: 0.7, y: 1.95, z: 6, s: 0.45 }] },
-      { cap: 'Walk and dribble', txt: 'Push the ball a little in front of you, as you walk, then jog. Keep the same finger-pad touch.', dur: 2.4, hold: 1.2, cam: { at: 'A', d: 7, az: 50, el: 14 },
+      { cap: 'Walk and dribble: step, bounce, step', txt: 'Step 1: right foot and push the ball. Step 2: left foot and push again. Push the ball a little in front, as you walk, then jog. Keep the same finger-pad touch and bend your knees.', dur: 2.4, hold: 1.2, cam: { at: 'A', d: 7, az: 50, el: 14 },
         A: o(0, 2.4, 'dribbleRun', 0, 'dribR'),
         marks: [{ t: 'arrow', pts: [[0.8, 6], [0.8, 2.8]], c: C.out, w: 0.1 }] },
       { cap: 'Use the other arm as a guard', txt: 'Put your free arm and body between the ball and a defender. This is called protecting the ball.', dur: 1.0, hold: 3.2, cam: { at: 'A', d: 5, az: 40, el: 10 },
@@ -129,12 +147,12 @@ export const LESSONS = [
       { cap: 'Low and in front', txt: 'To switch hands, push the ball low across the front of your body, below your knees, so a defender cannot reach it.', dur: 0.7, hold: 1.5, cam: { at: [0, 0.6, 6], d: 4.4, az: 150, el: 12 },
         A: o(0, 6.5, 'crossMid'), ball: { t: 0, from: 'A.rt', to: 'A.lt', shape: 'bounce', bounceAt: 0.5, len: 1.1 },
         marks: [{ t: 'arrow', pts: [[0.45, 6.3], [-0.45, 6.3]], c: C.out, y: 0.25, w: 0.09 }] },
-      { cap: 'Now the left hand', txt: 'Catch the ball with your left hand and keep dribbling. Take a step to the left as it crosses.', dur: 0.8, hold: 3.0, cam: { at: [0, 0.8, 6], d: 5, az: 200, el: 10 },
+      { cap: 'Now the left hand', txt: 'Step 1: push off your right foot and step to the left as the ball crosses. Step 2: bring the other foot and keep dribbling with the left hand. Bend your knees.', dur: 0.8, hold: 3.0, cam: { at: [0, 0.8, 6], d: 5, az: 200, el: 10 },
         A: o(-0.4, 6.2, 'dribbleL', 0, 'dribL') },
       { cap: 'A defender is coming', txt: 'When a defender comes close, turn your body sideways and dribble on the far side from them.', dur: 1.0, hold: 3.0, cam: { at: [0, 0.9, 5], d: 9, az: 70, el: 14 },
         A: o(-0.4, 6.2, 'dribbleProtect', 0, 'dribR'), B: d(-0.1, 5.0, 'defStance'),
         marks: [{ t: 'label', text: 'Body between ball and defender', x: 0.6, y: 2.2, z: 5.6, s: 0.42 }] },
-      { cap: 'Change direction', txt: 'Push the ball low across, step past the defender, and go. Change of pace and direction beats a defender.', dur: 1.2, hold: 2.4, cam: { at: [1, 0.9, 4], d: 9, az: 25, el: 25 },
+      { cap: 'Change direction', txt: 'Push the ball low across. Step 1: a quick long step of the foot on the side you are going to, past the defender. Step 2: a second step and speed up. Change of pace and direction beats a defender.', dur: 1.2, hold: 2.4, cam: { at: [1, 0.9, 4], d: 9, az: 25, el: 25 },
         A: o(1.7, 3.8, 'dribbleRun', 0, 'dribR'), B: d(-0.1, 4.6, 'defSlideL', 180) ,
         marks: [{ t: 'arrow', pts: [[-0.3, 6.1], [-0.2, 5.5], [1.6, 3.9]], c: C.out, w: 0.1 }] },
       { cap: 'Practise slowly', txt: 'Cross the ball 10 times with each hand, slowly, with your head up. Speed comes later.', dur: 0.8, hold: 2.8, cam: { at: [0, 0.8, 6], d: 5.4, az: 160, el: 10 },
@@ -233,23 +251,31 @@ export const LESSONS = [
   // ------------------------------------------------------------------ LAYUP
   {
     id: 'layup', title: 'Right-hand layup', cam: { at: [1.5, 1.2, 3], d: 8, az: 25, el: 25 },
-    blurb: 'Right foot, left foot, jump, right knee and hand up, ball on the backboard.',
+    blurb: 'Step 1 right foot, Step 2 left foot, jump, right knee and hand up, ball on the backboard.',
     actors: pick('A'),
     init: { A: o(3.6, 8, 'dribbleRun', fa(3.6, 8, 2.4, 5), 'dribR') },
     steps: [
-      { cap: 'Come in from the right side', txt: 'Dribble in from the right side of the court with your right hand, heading for the hoop.', dur: 1.8, hold: 0.8, cam: { at: [2.4, 0.8, 5.5], d: 10, az: 20, el: 30 },
+      { cap: 'Come in from the right side', txt: 'Dribble in from the right side with your right hand, heading for the hoop. Run: the numbered footprints show every running step.', dur: 1.8, hold: 0.8, cam: { at: [2.4, 0.8, 5.5], d: 10, az: 20, el: 30 },
         A: o(2.4, 5.6, 'dribbleRun', fa(2.4, 5.6, 1.8, 3.0), 'dribR'), marks: [{ t: 'arrow', pts: [[3.6, 8], [2.4, 5.4], [1.8, 3.4]], c: C.out, w: 0.1 }] },
-      { cap: 'Step 1: right foot, gather the ball', txt: 'Catch the ball with both hands and take a long step on your RIGHT foot. Now you have two steps.', dur: 0.8, hold: 2.6, cam: { at: [1.5, 1.0, 2.5], d: 7, az: 60, el: 12 },
-        A: o(1.8, 3.2, 'layupGather', fa(1.8, 3.2, 0.5, 0), 'two'), marks: [{ t: 'label', text: 'Step 1: right', x: 2.5, y: 0.6, z: 3.2, s: 0.45 }] },
-      { cap: 'Step 2: left foot, jump high', txt: 'Step on your LEFT foot and jump up, not forward. Drive your right knee up.', dur: 0.6, hold: 2.4, cam: { at: [1.2, 1.0, 1.8], d: 6.5, az: 70, el: 10 },
-        A: o(1.0, 1.7, 'layupDrive', fa(1.0, 1.7, 0.2, 0), 'r'), marks: [{ t: 'label', text: 'Step 2: left, jump', x: 2.0, y: 0.6, z: 1.7, s: 0.45 }] },
-      { cap: 'Right hand up to the board', txt: 'Reach up with your right arm and lay the ball softly onto the backboard, aiming at the top corner of the small square.', dur: 0.6, hold: 2.6, cam: { at: [0.5, 2.2, 0.5], d: 6, az: 65, el: 10 },
+      { cap: 'Catch the ball with two hands', txt: 'On your last dribble, catch the ball with two hands. Now you have exactly two steps. Count them out loud: "one, two, up".', dur: 0.7, hold: 2.4, footprints: false, cam: { at: [1.8, 1.0, 3.2], d: 6, az: 60, el: 12 },
+        A: o(1.9, 3.6, 'layupGather', fa(1.9, 3.6, 0.6, 0), 'two'), marks: [{ t: 'label', text: 'Catch, then 1, 2', x: 2.9, y: 0.7, z: 3.6, s: 0.42 }] },
+      { cap: 'Step 1: RIGHT foot, a long step', txt: 'Step 1: take a long step forward on your RIGHT foot and land on the heel. Bend your knee. The ball stays in two hands at your hip.', dur: 0.8, hold: 2.8, footprints: false, cam: { at: [1.4, 0.2, 2.4], d: 4.6, az: 65, el: 38 },
+        A: o(1.5, 2.7, 'layupStep1', fa(1.5, 2.7, 0.5, 0), 'two'),
+        marks: [dot(1.5, 2.7, 'layupStep1', fa(1.5, 2.7, 0.5, 0), 'R', 1), { t: 'label', text: 'Step 1: right foot', x: 2.6, y: 0.6, z: 2.4, s: 0.42 }] },
+      { cap: 'Step 2: LEFT foot, push off', txt: 'Step 2: now step on your LEFT foot, a short strong step, and push the floor down. Your right knee starts to come up. Bend, then spring.', dur: 0.7, hold: 2.8, footprints: false, cam: { at: [1.3, 0.2, 2.3], d: 4.6, az: 65, el: 38 },
+        A: o(1.15, 2.0, 'layupPlant', fa(1.15, 2.0, 0.3, 0), 'two'),
+        marks: [dot(1.5, 2.7, 'layupStep1', fa(1.5, 2.7, 0.5, 0), 'R', 1), dot(1.15, 2.0, 'layupPlant', fa(1.15, 2.0, 0.3, 0), 'L', 2), { t: 'label', text: 'Step 2: left foot', x: 2.2, y: 0.6, z: 1.9, s: 0.42 }] },
+      { cap: 'Jump up, right knee high', txt: 'Jump UP, not forward. Drive your right knee up, like climbing a big stair, and lift the ball to your right shoulder.', dur: 0.6, hold: 2.4, footprints: false, cam: { at: [1.2, 1.0, 1.8], d: 6.5, az: 70, el: 10 },
+        A: o(1.0, 1.6, 'layupDrive', fa(1.0, 1.6, 0.2, 0), 'r'), marks: [dot(1.15, 2.0, 'layupPlant', fa(1.15, 2.0, 0.3, 0), 'L', 2, 'Jump off this foot')] },
+      { cap: 'Right hand up to the board', txt: 'Reach up with your right arm and lay the ball softly onto the backboard, aiming at the top corner of the small square.', dur: 0.6, hold: 2.6, footprints: false, cam: { at: [0.5, 2.2, 0.5], d: 6, az: 65, el: 10 },
         A: o(0.85, 1.0, 'layupRelease', fa(0.85, 1.0, 0.2, 0), 'r'),
         ball: [{ from: 'A.r', to: [0, 3.35, -0.34], apex: 0.3, len: 0.45 }, { t: 'next', to: RIM, apex: 0.1, len: 0.35 }, DROP(0.3, 1.2)],
         marks: [{ t: 'label', text: 'Aim for the square', x: -0.1, y: 3.95, z: -0.2, s: 0.42 }] },
-      { cap: 'Land on two feet', txt: 'Land softly on both feet with your knees bent. Then get ready for the rebound.', dur: 0.7, hold: 3.0, cam: { at: [0.6, 1.0, 1.0], d: 6.5, az: 35, el: 14 },
+      { cap: 'Land on two feet, bend your knees', txt: 'Land softly on both feet at the same time and bend your knees. Then get ready for the rebound.', dur: 0.7, hold: 3.0, footprints: false, cam: { at: [0.6, 1.0, 1.0], d: 6.5, az: 35, el: 14 },
         A: o(0.5, 0.4, 'layupLand', 0, 'none') },
-      { cap: 'Left side: do the mirror', txt: 'From the left, use your left hand and jump off your RIGHT foot. Steps: left, right, jump. "Right-left" on the right side, "left-right" on the left.', dur: 1.0, hold: 3.4, cam: 'top',
+      { cap: 'The whole thing from above', txt: 'Run, catch, Step 1 RIGHT, Step 2 LEFT, jump. Say "right, left, up" as you do it.', dur: 1.0, hold: 3.4, cam: 'top', footprints: false,
+        marks: [dot(1.5, 2.7, 'layupStep1', fa(1.5, 2.7, 0.5, 0), 'R', 1), dot(1.15, 2.0, 'layupPlant', fa(1.15, 2.0, 0.3, 0), 'L', 2), { t: 'arrow', pts: [[3.6, 7], [1.9, 3.6], [1.5, 2.7], [1.15, 2.0], [0.85, 1.0]], c: C.out, w: 0.07, label: 'Right, left, up', ly: 0.6 }] },
+      { cap: 'Left side: do the mirror', txt: 'From the left, use your left hand and jump off your RIGHT foot. Steps: Step 1 LEFT foot, Step 2 RIGHT foot, jump. "Right-left" on the right side, "left-right" on the left.', dur: 1.0, hold: 3.4, cam: 'top', footprints: false,
         marks: [{ t: 'arrow', pts: [[3.6, 7], [1.8, 3.4], [0.9, 1.0]], c: C.out, w: 0.1, label: 'Right side: R, L, jump', ly: 0.5 }, { t: 'arrow', pts: [[-3.6, 7], [-1.8, 3.4], [-0.9, 1.0]], c: C.blue, w: 0.1, label: 'Left side: L, R, jump', ly: 0.5 }] },
     ],
   },
@@ -257,21 +283,30 @@ export const LESSONS = [
   // ------------------------------------------------------------------ FOOTWORK
   {
     id: 'footwork', title: 'Jump stop and pivot', cam: { at: [0.5, 0.9, 6], d: 5.5, az: 50, el: 16 },
-    blurb: 'Stop on two feet, then pivot to look for a pass without travelling.',
+    blurb: 'Stop on two feet (hop, land together, bend), then pivot step by step without travelling.',
     actors: pick('A', 'B'),
-    init: { A: o(0.5, 9, 'carryRun', 180, 'two'), B: d(0.5, 5, 'defStance') },
+    init: { A: o(0.5, 10.4, 'carryRun', 0, 'two'), B: d(0.5, 4.8, 'defStance') },
     steps: [
-      { cap: 'Jump stop', txt: 'When you catch the ball on the move, hop and land on both feet at the same time. Bend your knees.', dur: 1.2, hold: 2.6, cam: { at: [0.5, 0.9, 6.0], d: 5.5, az: 50, el: 12 },
-        A: o(0.5, 6.6, 'jumpStop', 0, 'two'), B: d(0.5, 4.6, 'defStance', 180),
-        marks: [{ t: 'label', text: 'Land on two feet together', x: 1.9, y: 0.8, z: 6.6, s: 0.45 }] },
-      { cap: 'Now pick one pivot foot', txt: 'After a jump stop, you can choose either foot as your pivot foot. That foot must stay on the spot. The other foot can step any way.', dur: 0.6, hold: 3.0,
+      { cap: 'Run and catch the ball', txt: 'You run and catch the ball on the move. The numbered footprints show your running steps: 1, 2, 3, 4.', dur: 1.8, hold: 0.4, cam: { at: [0.5, 0.9, 8.6], d: 6.5, az: 70, el: 16 },
+        A: o(0.5, 8.2, 'carryRunB', 0, 'two'), B: d(0.5, 4.8, 'defStance', 180) },
+      { cap: 'Step 1: hop with both feet off the floor', txt: 'Step 1: hop! Push off, get both feet off the floor, and keep the ball tight in two hands.', dur: 0.5, hold: 1.4, footprints: false, cam: { at: [0.5, 0.9, 7.2], d: 5, az: 70, el: 10 },
+        A: o(0.5, 7.4, 'jumpStopAir', 0, 'two') },
+      { cap: 'Step 2: land on BOTH feet together, bend', txt: 'Step 2: land on both feet at the same time, wide, and bend your knees. You should hear one "thud", not two.', dur: 0.4, hold: 2.8, footprints: false, cam: { at: [0.5, 0.8, 6.8], d: 4.8, az: 70, el: 10 },
+        A: o(0.5, 7.0, 'jumpStop', 0, 'two'), marks: [dot(0.5, 7.0, 'jumpStop', 0, 'R', 1, 'Right lands'), dot(0.5, 7.0, 'jumpStop', 0, 'L', 1, 'Left lands')] },
+      { cap: 'Or: the one-two stop (stride stop)', txt: 'Step 1: your LEFT foot lands first. Step 2: your RIGHT foot lands next. Now the LEFT foot is your pivot foot.', dur: 0.8, hold: 2.8, footprints: false, cam: { at: [0.5, 0.8, 6.0], d: 5.2, az: 80, el: 10 },
+        A: o(0.5, 6.4, 'strideA', 0, 'two'),
+        marks: [dot(0.5, 6.4, 'strideA', 0, 'L', 1)] },
+      { cap: 'Step 2: right foot lands, bend', txt: 'Step 2: your RIGHT foot lands. Bend your knees. Both feet are planted: your LEFT foot is the pivot foot now.', dur: 0.5, hold: 2.8, footprints: false, cam: { at: [0.5, 0.8, 6.0], d: 5.2, az: 80, el: 10 },
+        A: o(0.5, 6.4, 'strideB', 0, 'two'),
+        marks: [dot(0.5, 6.4, 'strideA', 0, 'L', 1), dot(0.5, 6.4, 'strideB', 0, 'R', 2)] },
+      { cap: 'Pick one pivot foot', txt: 'Choose your LEFT foot as the pivot foot. It must stay on the spot. The other foot can step anywhere.', dur: 0.5, hold: 3.0, footprints: false,
         marks: [{ t: 'disc', x: 0.34, z: 6.6, r: 0.18, c: C.out, label: 'Pivot foot', ly: 0.5 }] },
-      { cap: 'Pivot to protect the ball', txt: 'Keep the pivot foot on the floor and turn your body to shield the ball. The other foot steps around.', dur: 1.0, hold: 2.6, cam: { at: [0.2, 0.9, 6.4], d: 6, az: 120, el: 40 },
+      { cap: 'Pivot step 1: right foot steps round', txt: 'Step 1: keep the LEFT foot glued to the floor. Step your RIGHT foot back and round, and turn your body to shield the ball. Bend your knees.', dur: 0.9, hold: 2.6, footprints: false, cam: { at: [0.2, 0.9, 6.4], d: 6, az: 120, el: 40 },
         A: { ...piv(0.0, 6.6, 55) },
-        marks: [{ t: 'disc', x: 0.0, z: 6.6, r: 0.16, c: C.out, label: 'Pivot foot stays here', ly: 0.5 }] },
-      { cap: 'Turn to face the hoop', txt: 'Pivot until you face the hoop, with your eyes up. Now you are back in the triple-threat stance.', dur: 1.0, hold: 2.6, cam: { at: [0.2, 0.9, 6.4], d: 6, az: 150, el: 30 },
-        A: { ...piv(0.0, 6.6, 0, 'tripleThreat', 'two', -0.2, 0.02) }, marks: [{ t: 'disc', x: 0.0, z: 6.6, r: 0.16, c: C.out }] },
-      { cap: 'Do not drag the pivot foot', txt: 'If you lift the pivot foot and then dribble again, or slide it, it is called travelling. Stay on the spot, pass or dribble from the stance.', dur: 0.6, hold: 3.4, cam: { at: [0.5, 0.9, 6], d: 5.5, az: 50, el: 16 },
+        marks: [{ t: 'disc', x: 0.0, z: 6.6, r: 0.16, c: C.out, label: 'Pivot foot stays here', ly: 0.5 }, dot(piv(0.0, 6.6, 55).x, piv(0.0, 6.6, 55).z, 'pivotOut', 55, 'R', 1)] },
+      { cap: 'Pivot step 2: turn to face the hoop', txt: 'Step 2: step your RIGHT foot round again until you face the hoop. The LEFT foot has not moved. Now you are in the triple-threat stance.', dur: 0.9, hold: 2.6, footprints: false, cam: { at: [0.2, 0.9, 6.4], d: 6, az: 150, el: 30 },
+        A: { ...piv(0.0, 6.6, 0, 'tripleThreat', 'two', -0.2, 0.02) }, marks: [{ t: 'disc', x: 0.0, z: 6.6, r: 0.16, c: C.out, label: 'Pivot foot: same spot', ly: 0.5 }] },
+      { cap: 'Do not drag the pivot foot', txt: 'If you lift the pivot foot and then dribble again, or slide it, it is called travelling. Stay on the spot, then pass or dribble from the stance.', dur: 0.6, hold: 3.4, footprints: false, cam: { at: [0.5, 0.9, 6], d: 5.5, az: 50, el: 16 },
         A: { pose: 'tripleThreat' } },
     ],
   },
@@ -279,21 +314,25 @@ export const LESSONS = [
   // ------------------------------------------------------------------ DEFENCE
   {
     id: 'defence', title: 'Defensive stance and slides', cam: { at: [0, 1.0, 5], d: 9, az: 60, el: 14 },
-    blurb: 'Low, wide, active hands, and slide your feet without crossing them.',
+    blurb: 'Low, wide, active hands, and slide: step with the lead foot, then bring the other foot, never crossing.',
     actors: pick('A', 'B'),
     init: { A: d(0, 4.4, 'defStance'), B: o(0, 6.4, 'dribbleR', 0, 'dribR') },
     steps: [
-      { cap: 'The stance: low and wide', txt: 'Feet wider than your shoulders, knees bent, bottom low, back straight, head up. Hands out and ready.', dur: 0.8, hold: 3.0, cam: { at: [0, 1.0, 4.4], d: 5.2, az: 100, el: 10 },
+      { cap: 'The stance: low and wide', txt: 'Feet wider than your shoulders, knees bent, bottom low, back straight, head up. Hands out and ready. Sit in an invisible chair.', dur: 0.8, hold: 3.0, footprints: false, cam: { at: [0, 1.0, 4.4], d: 5.2, az: 100, el: 10 },
         A: d(0, 4.4, 'defStance'), marks: [{ t: 'label', text: 'Low and wide', x: 1.2, y: 1.7, z: 4.4, s: 0.45 }] },
-      { cap: 'Stay between the ball and the hoop', txt: 'Your job is to stay between the attacker and the hoop, about an arm\'s length away.', dur: 0.7, hold: 3.0, cam: 'top',
+      { cap: 'Stay between the ball and the hoop', txt: 'Your job is to stay between the attacker and the hoop, about an arm\'s length away.', dur: 0.7, hold: 3.0, cam: 'top', footprints: false,
         marks: [{ t: 'line', pts: [[0, 6.4], [0, 0]], c: C.out, w: 0.1 }, { t: 'label', text: 'Stay on this line', x: 1.3, y: 0.8, z: 3, s: 0.45 }] },
-      { cap: 'Slide, slide', txt: 'When the attacker goes to your left, push off your right foot and slide your left foot out first. Never cross your feet.', dur: 1.0, hold: 1.6, cam: { at: [0.8, 1.0, 5], d: 8.5, az: 70, el: 14 },
-        B: o(1.6, 6.2, 'dribbleR', 0, 'dribR'), A: d(1.5, 4.5, 'defSlideL'),
-        marks: [{ t: 'arrow', pts: [[0, 4.1], [1.4, 4.1]], c: C.out, w: 0.1 }] },
-      { cap: 'Close the feet again', txt: 'Bring your feet back to the wide stance after each slide. Keep your hands active.', dur: 0.5, hold: 2.4, A: d(1.5, 4.5, 'defStance') },
-      { cap: 'Now to the other side', txt: 'The attacker changes direction. Push off the other foot and slide back, keeping your chest facing the ball.', dur: 1.2, hold: 1.8, cam: { at: [0, 1.0, 5], d: 9, az: 60, el: 14 },
+      { cap: 'Slide step 1: lead foot out', txt: 'The attacker goes to your left. Step 1: push off your RIGHT foot and step your LEFT foot out to the side. Stay low. Do not hop.', dur: 0.7, hold: 1.6, footprints: false, cam: { at: [0.8, 1.0, 5], d: 7.5, az: 70, el: 14 },
+        B: o(0.6, 6.3, 'dribbleR', 0, 'dribR'), A: d(0.4, 4.5, 'slideStep1'),
+        marks: [dot(0.4, 4.5, 'slideStep1', 180, 'L', 1), { t: 'arrow', pts: [[0, 4.1], [1.0, 4.1]], c: C.out, w: 0.1 }] },
+      { cap: 'Slide step 2: other foot follows', txt: 'Step 2: slide your RIGHT foot after it, back to a wide stance. Never cross your feet. Step, slide: lead foot first, back foot second.', dur: 0.6, hold: 1.8, footprints: false, cam: { at: [0.8, 1.0, 5], d: 7.5, az: 70, el: 14 },
+        B: o(1.0, 6.2, 'dribbleR', 0, 'dribR'), A: d(0.9, 4.5, 'slideStep2'),
+        marks: [dot(0.4, 4.5, 'slideStep1', 180, 'L', 1), dot(0.9, 4.5, 'slideStep2', 180, 'R', 2), { t: 'arrow', pts: [[0, 4.1], [1.4, 4.1]], c: C.out, w: 0.1 }] },
+      { cap: 'Slide, slide, slide', txt: 'Keep going: step, slide, step, slide. Count the steps: 1, 2, 3, 4 in the numbered footprints. Hands stay out, bottom stays low.', dur: 1.2, hold: 1.6, cam: { at: [0.8, 1.0, 5], d: 8.5, az: 70, el: 14 },
+        B: o(1.6, 6.2, 'dribbleR', 0, 'dribR'), A: d(1.9, 4.5, 'defStance') },
+      { cap: 'Now to the other side', txt: 'The attacker changes direction. Step 1: push off your LEFT foot and step your RIGHT foot out. Step 2: bring the LEFT foot after it. Chest stays facing the ball.', dur: 1.4, hold: 1.8, cam: { at: [0, 1.0, 5], d: 9, az: 60, el: 14 },
         B: o(-1.6, 6.0, 'dribbleL', 0, 'dribL'), A: d(-1.5, 4.5, 'defSlideR') },
-      { cap: 'Use your hands, not your body', txt: 'Reach for the ball with one hand if you want, but only with your feet moving. Never push or grab. Say "ball, ball" out loud.', dur: 0.8, hold: 3.2,
+      { cap: 'Use your hands, not your body', txt: 'Reach for the ball with one hand if you want, but only with your feet moving. Never push or grab. Say "ball, ball" out loud.', dur: 0.8, hold: 3.2, footprints: false,
         A: d(-1.5, 4.6, 'defStanceUp'), B: o(-1.6, 6.0, 'dribbleL', 0, 'dribL') },
     ],
   },
@@ -301,43 +340,50 @@ export const LESSONS = [
   // ------------------------------------------------------------------ HELP / CLOSEOUT
   {
     id: 'help', title: 'Closeout and help defence', cam: 'half',
-    blurb: 'Sprint to the shooter, then chop your feet. See both the ball and your player.',
+    blurb: 'Sprint to the shooter (steps 1, 2, 3), then chop your feet. See both the ball and your player.',
     actors: pick('A', 'B', 'B2'),
     init: { A: d(1.2, 2.6, 'helpStance', fa(1.2, 2.6, 4.5, 5.2)), B: o(4.5, 5.2, 'tripleThreat', 0, 'two'), B2: o(-2.5, 4.0, 'catchReady', 0) },
     steps: [
-      { cap: 'See your player and the ball', txt: 'When the ball is on the other side, stand one step off your player in the lane and point one hand at the ball and one at your player.', dur: 0.8, hold: 3.2, cam: { at: [1.5, 1.0, 3.5], d: 11, az: 25, el: 36 },
+      { cap: 'See your player and the ball', txt: 'When the ball is on the other side, stand one step off your player in the lane and point one hand at the ball and one at your player.', dur: 0.8, hold: 3.2, footprints: false, cam: { at: [1.5, 1.0, 3.5], d: 11, az: 25, el: 36 },
         marks: [{ t: 'label', text: 'You', x: 1.2, y: 2.3, z: 2.6, s: 0.4 }, { t: 'arrow', pts: [[1.2, 2.6], [4.2, 4.9]], c: C.out, w: 0.06, y: 0.05 }] },
-      { cap: 'The shooter gets the ball', txt: 'Your player catches the ball. Now it is time to close out, fast.', dur: 0.6, hold: 1.0, B: o(4.5, 5.2, 'tripleThreat', 0, 'two') },
-      { cap: 'Closeout: sprint with a high hand', txt: 'Sprint to the shooter. Put one hand high to block the view of the hoop.', dur: 1.0, hold: 1.6, cam: { at: [2.5, 1.0, 4], d: 9, az: 20, el: 24 },
+      { cap: 'The shooter gets the ball', txt: 'Your player catches the ball. Now it is time to close out, fast.', dur: 0.6, hold: 1.0, footprints: false, B: o(4.5, 5.2, 'tripleThreat', 0, 'two') },
+      { cap: 'Steps 1, 2, 3: sprint with a high hand', txt: 'Steps 1, 2, 3: sprint to the shooter in a few big steps, one hand already rising. Keep your head up and your eyes on the ball.', dur: 1.0, hold: 1.6, cam: { at: [2.5, 1.0, 4], d: 9, az: 20, el: 24 },
         A: d(3.0, 3.8, 'closeoutRun', fa(3.0, 3.8, 4.5, 5.2)), marks: [{ t: 'arrow', pts: [[1.2, 2.6], [3.0, 3.8]], c: C.out, w: 0.1 }] },
-      { cap: 'Chop your feet, hands up', txt: 'As you reach the shooter, take small quick steps to stop and keep your balance. Do not jump. Stay in front.', dur: 0.8, hold: 2.8, cam: { at: [3.8, 1.0, 4.4], d: 6.5, az: 40, el: 12 },
-        A: d(3.7, 4.4, 'closeoutHand', fa(3.7, 4.4, 4.5, 5.2)), B: o(4.5, 5.2, 'tripleThreat', 0, 'two') },
+      { cap: 'Chop step 1: small and quick', txt: 'Slow down BEFORE you arrive. Step 1: a tiny step with your RIGHT foot, feet wide, bend your knees, hand high. Do not jump at the shooter.', dur: 0.5, hold: 1.6, footprints: false, cam: { at: [3.8, 1.0, 4.4], d: 6.5, az: 40, el: 12 },
+        A: d(3.5, 4.4, 'chopA', fa(3.5, 4.4, 4.5, 5.2)), B: o(4.5, 5.2, 'tripleThreat', 0, 'two'),
+        marks: [dot(3.5, 4.4, 'chopA', fa(3.5, 4.4, 4.5, 5.2), 'R', 1)] },
+      { cap: 'Chop step 2: other foot, stay balanced', txt: 'Step 2: a tiny step with your LEFT foot. Chop, chop: small, quick steps, never crossing. Stay low, balanced, in front of the shooter.', dur: 0.5, hold: 2.8, footprints: false, cam: { at: [3.8, 1.0, 4.4], d: 6.5, az: 40, el: 12 },
+        A: d(3.7, 4.5, 'chopB', fa(3.7, 4.5, 4.5, 5.2)), B: o(4.5, 5.2, 'tripleThreat', 0, 'two'),
+        marks: [dot(3.5, 4.4, 'chopA', fa(3.5, 4.4, 4.5, 5.2), 'R', 1), dot(3.7, 4.5, 'chopB', fa(3.7, 4.5, 4.5, 5.2), 'L', 2)] },
       { cap: 'Help: stop the drive', txt: 'If your team-mate is beaten, step in front of the driver with your arms up, and let your team-mate recover to your player.', dur: 1.2, hold: 3.0, cam: { at: [1.5, 1.0, 2.5], d: 10, az: 30, el: 30 },
         B: o(2.5, 3.2, 'dribbleRun', 0, 'dribR'), A: d(2.0, 1.7, 'defStanceUp', fa(2.0, 1.7, 2.5, 3.2)), B2: o(-2.5, 4.0, 'catchReady', 0),
         marks: [{ t: 'label', text: 'Stop the ball first', x: 2.9, y: 2.2, z: 1.8, s: 0.42 }] },
-      { cap: 'Talk! "Help!" "Ball!" "I got him!"', txt: 'Great defence is loud. Say what you see, and always get back to your own player after helping.', dur: 0.6, hold: 3.4, cam: 'half', marks: [{ t: 'label', text: 'Talk all the time', x: 0, y: 2.0, z: 2.2, s: 0.5 }] },
+      { cap: 'Talk! "Help!" "Ball!" "I got him!"', txt: 'Great defence is loud. Say what you see, and always get back to your own player after helping.', dur: 0.6, hold: 3.4, footprints: false, cam: 'half', marks: [{ t: 'label', text: 'Talk all the time', x: 0, y: 2.0, z: 2.2, s: 0.5 }] },
     ],
   },
 
   // ------------------------------------------------------------------ REBOUND
   {
     id: 'rebound', title: 'Box out and rebound', cam: { at: [1.2, 1.2, 1.8], d: 8, az: 60, el: 14 },
-    blurb: 'Find your player, turn, make contact, go get the ball and bring it to your chin.',
+    blurb: 'Find your player, turn on your front foot, make contact, go get the ball and bring it to your chin.',
     actors: pick('A', 'B', 'A2'),
     init: { A: d(1.1, 1.0, 'defStance', 180), B: o(1.4, 2.4, 'defStance', 0), A2: { x: 6.2, z: 5.5, pose: 'catchHigh', face: 90 } },
     steps: [
-      { cap: 'A shot goes up: find your player', txt: 'The moment the ball leaves the shooter\'s hand, find the attacker next to you. Do not watch the ball.', dur: 0.7, hold: 1.8, cam: { at: [1.2, 1.4, 2], d: 9, az: 40, el: 22 },
+      { cap: 'A shot goes up: find your player', txt: 'The moment the ball leaves the shooter\'s hand, find the attacker next to you. Do not watch the ball.', dur: 0.7, hold: 1.8, footprints: false, cam: { at: [1.2, 1.4, 2], d: 9, az: 40, el: 22 },
         ball: [{ t: 0, from: [3, 2.2, 5.5], to: [0.0, 3.3, -0.25], apex: 1.5, len: 1.1 }, { t: 'next', to: [0.7, 3.6, 1.3], apex: 0.6, len: 0.7 }],
         marks: [{ t: 'label', text: 'Find your player', x: 1.4, y: 2.2, z: 1.8, s: 0.42 }] },
-      { cap: 'Turn and make contact', ball: { t: 0, hide: true }, txt: 'Turn so your back is to the attacker. Your bottom is low, and your back touches their body so they cannot go around you.', dur: 0.9, hold: 3.0, cam: { at: [1.2, 1.0, 1.5], d: 6.5, az: 100, el: 12 },
+      { cap: 'Step 1: pivot on your front foot', txt: 'Step 1: keep your front foot on the spot and swing your back foot round, so your back turns to the attacker. Bend your knees.', dur: 0.8, hold: 2.4, footprints: false, cam: { at: [1.2, 1.0, 1.5], d: 6.5, az: 100, el: 12 },
+        A: { x: 1.1, z: 1.0, pose: 'boxTurn', face: 90 }, B: d(1.2, 1.5, 'defStance', 180), ball: { t: 0, hide: true },
+        marks: [{ t: 'label', text: 'Step 1: turn', x: 2.1, y: 1.7, z: 1.3, s: 0.45 }] },
+      { cap: 'Step 2: back to your player, wide base', txt: 'Step 2: finish the turn so your back is to the attacker, feet wide, bottom low, and your back touches their body so they cannot go round you.', dur: 0.8, hold: 3.0, footprints: false, cam: { at: [1.2, 1.0, 1.5], d: 6.5, az: 100, el: 12 },
         A: o(1.1, 1.0, 'boxOut', 0), B: d(1.2, 1.5, 'defStance', 180),
         marks: [{ t: 'label', text: 'Back to your player', x: 2.1, y: 1.7, z: 1.3, s: 0.45 }] },
-      { cap: 'Wide base, arms up and bent', txt: 'Spread your feet wide and keep your elbows out. That makes you big. Do not push with your hands.', dur: 0.6, hold: 3.0, cam: 'top',
+      { cap: 'Wide base, arms up and bent', txt: 'Spread your feet wide and keep your elbows out. That makes you big. Do not push with your hands. Small shuffle steps keep your player behind you.', dur: 0.6, hold: 3.0, footprints: false, cam: 'top',
         marks: [{ t: 'zone', x0: 0.2, z0: 0.4, x1: 2.0, z1: 1.8, c: C.gold, o: 0.3 }] },
-      { cap: 'Go and get the ball', txt: 'When the ball comes off the rim, push off both feet and jump with both arms up. Take the ball at the highest point.', dur: 0.6, hold: 2.0, cam: { at: [1.2, 1.4, 1.5], d: 6.5, az: 70, el: 10 },
+      { cap: 'Go and get the ball', txt: 'When the ball comes off the rim, bend your knees, push off both feet and jump with both arms up. Take the ball at the highest point.', dur: 0.6, hold: 2.0, footprints: false, cam: { at: [1.2, 1.4, 1.5], d: 6.5, az: 70, el: 10 },
         A: o(1.1, 1.0, 'reboundJump', 0), B: d(1.5, 1.8, 'defStance'), ball: { from: [0.7, 3.6, 1.3], to: 'A.two', apex: 0.2, len: 0.55 } },
-      { cap: 'Chin the ball', txt: 'Grab the ball with two hands and pull it to your chin, elbows out. Land on two feet, ready to pivot.', dur: 0.7, hold: 3.0, A: o(1.1, 1.2, 'ballHigh', 0, 'two') },
-      { cap: 'Outlet: pass it to a team-mate', txt: 'Pivot away from traffic, look to the side, and make a quick pass to a team-mate near the sideline.', dur: 0.8, hold: 2.6, cam: 'half',
+      { cap: 'Chin the ball, land on two feet', txt: 'Grab the ball with two hands and pull it to your chin, elbows out. Land on two feet at the same time, knees bent, ready to pivot.', dur: 0.7, hold: 3.0, footprints: false, A: o(1.1, 1.2, 'ballHigh', 0, 'two') },
+      { cap: 'Outlet: pass it to a team-mate', txt: 'Pivot away from traffic (keep one foot on the spot), look to the side, and make a quick pass to a team-mate near the sideline.', dur: 0.8, hold: 2.6, footprints: false, cam: 'half',
         A: o(1.1, 1.2, 'chestPass', 0, 'two'), ball: { from: 'A.two', to: 'A2.two', apex: 0.5, len: 1.2 }, A2: { pose: 'catchReady', face: 90 } },
     ],
   },
@@ -506,6 +552,52 @@ export const LESSONS = [
         marks: [{ t: 'label', text: '12 seconds to shoot', x: 0, y: 1.2, z: 6, s: 0.6 }] },
       { cap: 'How to win', txt: 'The first team to 21 points wins, or the team ahead after 10 minutes. 3x3 uses a size 6 ball. Kids can use a lower hoop and play to 11.', dur: 0.7, hold: 3.8,
         marks: [{ t: 'label', text: 'First to 21, or 10 minutes', x: 0, y: 1.2, z: 6, s: 0.55 }] },
+    ],
+  },
+
+  // ------------------------------------------------------------------ AGILITY AND LEGS
+  {
+    id: 'agility', title: 'Feet and agility: step by step', cam: { at: [0, 0.9, 6], d: 5.2, az: 60, el: 12 },
+    blurb: 'Split step, shuffle, grapevine, backpedal, drop step and jab step, each one in numbered steps.',
+    actors: pick('A'),
+    init: { A: o(0, 6, 'ready') },
+    steps: [
+      { cap: 'Ready position', txt: 'Feet a little wider than your shoulders, knees bent, weight on the balls of your feet, hands out in front, head up. Every move starts here.', dur: 0.7, hold: 2.8, footprints: false, A: o(0, 6, 'ready') },
+      { cap: 'Split step: hop and land ready', txt: 'Step 1: a tiny hop. Step 2: land on both feet together, feet wide, knees bent. From here you can go in any direction.', dur: 0.4, hold: 2.6, footprints: false, A: o(0, 6, 'splitStep') },
+      { cap: 'Shuffle step 1: lead foot out', txt: 'Step 1: push off the right foot and step the LEFT foot out to the side. Stay low.', dur: 0.7, hold: 1.8, footprints: false, cam: { at: [0, 0.9, 6], d: 5.2, az: 40, el: 14 },
+        A: { x: 0.45, z: 6, pose: 'slideStep1', face: 0 }, marks: [dot(0.45, 6, 'slideStep1', 0, 'L', 1)] },
+      { cap: 'Shuffle step 2: back foot follows', txt: 'Step 2: slide the RIGHT foot in after it, wide again. Feet never cross. Step, slide, step, slide.', dur: 0.6, hold: 2.0, footprints: false,
+        A: { x: 0.9, z: 6, pose: 'slideStep2', face: 0 }, marks: [dot(0.45, 6, 'slideStep1', 0, 'L', 1), dot(0.9, 6, 'slideStep2', 0, 'R', 2)] },
+      { cap: 'Grapevine step 1: cross in front', txt: 'Step 1: face the side and cross your LEFT foot IN FRONT of your right. Arms out.', dur: 0.7, hold: 1.6, footprints: false, A: { x: 0.9, z: 6, pose: 'cariocaF', face: 90 } },
+      { cap: 'Grapevine step 2: step out to the side', txt: 'Step 2: step your RIGHT foot out to the side, wide. Hips stay low.', dur: 0.6, hold: 1.6, footprints: false, A: { x: 0.9, z: 5.4, pose: 'cariocaSide', face: 90 } },
+      { cap: 'Grapevine step 3: cross behind', txt: 'Step 3: cross your LEFT foot BEHIND the right. Then repeat: in front, side, behind, side.', dur: 0.6, hold: 2.0, footprints: false, A: { x: 0.9, z: 4.8, pose: 'cariocaB', face: 90 } },
+      { cap: 'Backpedal: small quick steps', txt: 'Face forward and run backwards with small, quick steps: Step 1, Step 2, Step 3. Stay low and bend your knees. Look where you are going.', dur: 1.6, hold: 1.2, cam: { at: [0, 0.9, 6.5], d: 6.5, az: 70, el: 14 },
+        A: { x: 0, z: 8.0, pose: 'backpedal', face: 0 } },
+      { cap: 'Drop step: open the door', txt: 'Step 1: swing your back foot back and round so your hips turn. Step 2: push off and run the other way. The ball-handler cannot get past you.', dur: 0.8, hold: 2.6, footprints: false, cam: { at: [0, 0.9, 7.5], d: 5.2, az: 120, el: 14 },
+        A: { x: 0, z: 8.0, pose: 'dropStep', face: 150 }, marks: [dot(0, 8.0, 'dropStep', 150, 'R', 1)] },
+      { cap: 'Jab step: Step 1, a short fake', txt: 'With the ball in the triple-threat stance: Step 1: a quick short jab with the RIGHT foot at the hoop, then bring it back. Keep your knees bent.', dur: 0.6, hold: 2.0, footprints: false, cam: { at: [0, 0.9, 5.2], d: 5.0, az: 70, el: 12 },
+        A: o(0, 5.4, 'jabStep', 0, 'two'), marks: [dot(0, 5.4, 'jabStep', 0, 'R', 1)] },
+      { cap: 'Jab step: Step 2, go!', txt: 'Step 2: if the defender leans back, push off the RIGHT foot and take a long step and go with a dribble.', dur: 1.0, hold: 2.4, cam: { at: 'A', d: 7, az: 50, el: 14 },
+        A: o(0.3, 3.9, 'dribbleRun', 0, 'dribR') },
+    ],
+  },
+
+  {
+    id: 'legwork', title: 'Balance and leg strength', cam: { at: [0, 0.9, 6], d: 4.8, az: 40, el: 10 },
+    blurb: 'Stork balance, chair squat, lunge, calf raise, jump and stick, skater hop and picking up the ball with your legs.',
+    actors: pick('A'),
+    init: { A: o(0, 6, 'stand') },
+    steps: [
+      { cap: 'Stork balance', txt: 'Stand on your right leg, lift the left knee to hip height, and open your arms like wings. Hold for 10 seconds, then swap. Eyes on one spot.', dur: 0.8, hold: 3.0, footprints: false, A: o(0, 6, 'stork') },
+      { cap: 'Chair squat: sit back and bend', txt: 'Step 1: feet shoulder-width apart. Step 2: bend your knees and sit back like onto a chair, knees over toes, back straight. Stand up tall.', dur: 0.9, hold: 3.0, footprints: false, A: o(0, 6, 'chairSit') },
+      { cap: 'Lunge step 1: long step forward', txt: 'Step 1: take one long step forward with the right foot. Keep your chest tall.', dur: 0.8, hold: 2.0, cam: { at: [0, 0.9, 5.5], d: 5, az: 80, el: 10 }, A: o(0, 5.5, 'lungeStretch', 0) },
+      { cap: 'Lunge step 2: bend both knees', txt: 'Step 2: bend both knees, back knee almost touching the floor. Push back up and bring the feet together. Repeat with the other leg.', dur: 0.8, hold: 3.0, footprints: false, A: o(0, 5.5, 'lungeStretch', 0) },
+      { cap: 'Calf raise: up on your toes', txt: 'Rise up high on your toes, hold for 2 seconds, then lower slowly. 10 times. Strong calves help you jump.', dur: 0.8, hold: 2.4, footprints: false, A: o(0, 5.5, 'calfRaise') },
+      { cap: 'Jump: bend, then spring up', txt: 'Step 1: bend your knees and swing your arms back. Step 2: spring up with both arms reaching high.', dur: 0.5, hold: 1.4, footprints: false, A: o(0, 5.5, 'jumpUp') },
+      { cap: 'Stick the landing', txt: 'Land on both feet at the same time, knees bent over the toes, arms forward, and freeze for 2 seconds. Quiet landing.', dur: 0.4, hold: 3.0, footprints: false, A: o(0, 5.5, 'landStick') },
+      { cap: 'Skater hop: balance on one leg', txt: 'Hop sideways from your right foot to your left foot. Land on one leg, bend the knee, swing the other leg behind. Stick each landing.', dur: 0.7, hold: 1.8, footprints: false, A: o(-0.4, 5.5, 'skater') },
+      { cap: 'Skater hop: the other side', txt: 'Hop back to the left. Slow and balanced is better than fast and wobbly.', dur: 0.7, hold: 2.2, footprints: false, A: o(0.5, 5.5, 'skaterL') },
+      { cap: 'Pick the ball up with your legs', txt: 'Step 1: stand next to the ball. Step 2: bend your knees and sit low with your back straight, then pick it up and stand. Do not bend over from the waist.', dur: 0.9, hold: 3.0, footprints: false, A: o(0, 5.5, 'pickUp') },
     ],
   },
 

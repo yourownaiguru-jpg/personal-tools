@@ -234,8 +234,23 @@ export function markBox(m) {
   return g;
 }
 
+// a numbered footprint for a standing foot placement: m.n = 1, 2, 3 ...; m.r = true for the right foot (blue), false for the left (orange); m.face turns it
+export function markFoot(m) {
+  const g = new T.Group();
+  const right = !!m.r;
+  const foot = new T.Mesh(new T.CircleGeometry(1, 20), new T.MeshBasicMaterial({ color: right ? '#2f7de1' : '#f08a24', transparent: true, opacity: 0.88, depthWrite: false }));
+  foot.scale.set(0.085, 0.17, 1); foot.rotation.x = -Math.PI / 2; foot.rotation.z = -((m.face ?? 0) + (m.turn || 0)) * Math.PI / 180;
+  foot.position.set(m.x, 0.025, m.z);
+  g.add(foot);
+  if (m.n == null) return g;   // a foot that stays put: no number
+  const lab = makeLabel(String(m.n), { size: 0.3, bg: right ? 'rgba(30,90,170,.92)' : 'rgba(190,100,20,.92)' });
+  lab.position.set(m.x, 0.42, m.z); g.add(lab);
+  return g;
+}
+
 export function buildMark(m) {
   switch (m.t) {
+    case 'foot': return markFoot(m);
     case 'zone': return markZone(m);
     case 'disc': return markDisc(m);
     case 'label': return markLabel(m);

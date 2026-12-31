@@ -264,6 +264,19 @@ export function buildMark(m) {
     case 'arrow': return markArrow(m);
     case 'ring': return markRing(m);
     case 'mini': return buildMini(m.k);
+    case 'foot': {   // one numbered footprint: x, z, foot 'R' (blue) or 'L' (orange), n = the step number, face = degrees (0 = toes toward the net)
+      const g = new T.Group();
+      const right = m.foot !== 'L', fr = (m.face || 0) * Math.PI / 180;
+      const ang = Math.atan2(-Math.sin(fr), -Math.cos(fr));
+      const f = new T.Mesh(new T.CircleGeometry(1, 20), new T.MeshBasicMaterial({ color: right ? '#2f7de1' : '#f08a24', transparent: true, opacity: 0.88, depthWrite: false }));
+      f.scale.set(0.09, 0.18, 1); f.rotation.x = -Math.PI / 2; f.rotation.z = ang + Math.PI; f.position.set(m.x, 0.022, m.z);
+      g.add(f);
+      if (m.n !== undefined) {
+        const l = makeLabel(String(m.n), { size: m.ls || 0.3, bg: right ? 'rgba(30,90,170,.92)' : 'rgba(190,100,20,.92)' });
+        l.position.set(m.x, 0.42, m.z); g.add(l);
+      }
+      return g;
+    }
     case 'wall': {   // a practice wall: x0..x1 along the wall at depth z, height h, with a line at 0.9 m
       const g = new T.Group();
       const w = new T.Mesh(new T.BoxGeometry(m.x1 - m.x0, m.h, 0.2), new T.MeshStandardMaterial({ color: '#d8d2c4', roughness: 0.95 }));

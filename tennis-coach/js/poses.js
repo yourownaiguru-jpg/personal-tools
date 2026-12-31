@@ -345,4 +345,115 @@ export const POSES = {
     ru: [0.7, -0.6, 0.1], rf: [-0.5, -0.7, -0.3], rr: [0, -0.4, -1], rn: [1, 0, 0],
     lu: [-0.7, -0.6, 0.1], lf: [0.5, -0.7, -0.3],
   },
+
+  // ---------------------------------------------------------------- STEPPING AND LEGS (v2)
+  // knees well bent, bottom low, chest up, racket in front: the "sit low" ready
+  kneesBent: {
+    lean: 18, lh: 0.2,
+    rth: [0.3, -0.78, -0.42], rsh: [0.05, -0.8, 0.55], lth: [-0.3, -0.78, -0.42], lsh: [-0.05, -0.8, 0.55],
+    ru: [0.5, -0.65, -0.55], rf: [-0.15, -0.1, -1], rr: [-0.05, 0.75, -0.65], rn: [-1, 0, 0],
+    lu: [-0.6, -0.65, -0.45], lf: [-0.35, 0.05, -0.95],
+  },
+  // landing from the split step: feet wide, knees bent, ready to push off either way
+  splitLand: {
+    lean: 16, lh: 0.2,
+    rth: [0.46, -0.72, -0.34], rsh: [0.06, -0.82, 0.5], lth: [-0.46, -0.72, -0.34], lsh: [-0.06, -0.82, 0.5],
+    ru: [0.5, -0.65, -0.55], rf: [-0.15, -0.1, -1], rr: [-0.05, 0.75, -0.65], rn: [-1, 0, 0],
+    lu: [-0.6, -0.65, -0.45], lf: [-0.35, 0.05, -0.95],
+  },
+  // side shuffle to the player's RIGHT. step 1: right foot reaches out wide
+  shufOut: {
+    lean: 14, lh: 0.2,
+    rth: [0.74, -0.62, -0.12], rsh: [0.12, -0.95, 0.22], lth: [-0.2, -0.85, -0.32], lsh: [-0.03, -0.9, 0.42],
+    ru: [0.5, -0.65, -0.55], rf: [-0.15, -0.1, -1], rr: [-0.05, 0.75, -0.65], rn: [-1, 0, 0],
+    lu: [-0.6, -0.65, -0.45], lf: [-0.35, 0.05, -0.95],
+  },
+  // step 2: the left foot slides in to meet it; feet close but knees stay bent
+  shufClose: {
+    lean: 14, lh: 0.2,
+    rth: [0.32, -0.8, -0.36], rsh: [0.04, -0.85, 0.5], lth: [-0.26, -0.8, -0.4], lsh: [-0.04, -0.85, 0.5],
+    ru: [0.5, -0.65, -0.55], rf: [-0.15, -0.1, -1], rr: [-0.05, 0.75, -0.65], rn: [-1, 0, 0],
+    lu: [-0.6, -0.65, -0.45], lf: [-0.35, 0.05, -0.95],
+  },
+  // the same two steps to the player's LEFT (left foot out first)
+  shufOutL: {
+    lean: 14, lh: 0.2,
+    rth: [0.2, -0.85, -0.32], rsh: [0.03, -0.9, 0.42], lth: [-0.74, -0.62, -0.12], lsh: [-0.12, -0.95, 0.22],
+    ru: [0.5, -0.65, -0.55], rf: [-0.15, -0.1, -1], rr: [-0.05, 0.75, -0.65], rn: [-1, 0, 0],
+    lu: [-0.6, -0.65, -0.45], lf: [-0.35, 0.05, -0.95],
+  },
+  // CROSSOVER to the right. step 1: the left foot crosses over in front of the right
+  crossA: {
+    lean: 14, twist: -22, lh: 0,
+    rth: [0.3, -0.9, 0.3], rsh: [0.0, -0.8, 0.6], lth: [0.55, -0.7, -0.46], lsh: [0.05, -0.9, 0.4],
+    ru: [0.6, -0.55, -0.5], rf: [0.3, -0.1, -0.95], rr: [0.3, 0.3, -0.9], rn: [-1, 0, 0],
+    lu: [-0.5, -0.5, 0.7], lf: [-0.2, -0.4, 0.88],
+  },
+  // step 2: the right foot swings out wide, pointing where you are going
+  crossB: {
+    lean: 14, twist: -22, lh: 0,
+    rth: [0.68, -0.68, -0.28], rsh: [0.1, -0.88, 0.45], lth: [-0.05, -0.95, 0.2], lsh: [0.0, -0.9, 0.4],
+    ru: [0.6, -0.55, -0.5], rf: [0.3, -0.1, -0.95], rr: [0.3, 0.3, -0.9], rn: [-1, 0, 0],
+    lu: [-0.5, -0.5, 0.7], lf: [-0.2, -0.4, 0.88],
+  },
+  // OPEN STANCE forehand: feet wide and square to the net, the body turns above the hips
+  fhTurnOpen: {
+    lean: 12, twist: -62, lh: 0.14,
+    rth: [0.46, -0.76, -0.34], rsh: [0.06, -0.85, 0.46], lth: [-0.46, -0.76, -0.34], lsh: [-0.06, -0.85, 0.46],
+    ru: [0.7, -0.45, 0.1], rf: [0.25, -0.2, 0.9], rr: [0.0, 0.8, 0.6], rn: [-0.5, 0, -0.9],
+    lu: [-0.5, -0.5, -0.6],
+  },
+  fhContactOpen: {
+    lean: 10, twist: 30, tilt: 3, hp: -4,
+    rth: [0.46, -0.78, -0.3], rsh: [0.06, -0.88, 0.4], lth: [-0.44, -0.8, -0.28], lsh: [-0.06, -0.9, 0.35],
+    ru: [0.6, -0.35, -0.72], rf: [0.35, -0.12, -0.93], rr: [0.35, 0.18, -0.92], rn: [0.1, -0.1, -1],
+    lu: [-0.85, -0.2, 0.35], lf: [-0.95, 0.1, 0.3],
+  },
+  // CLOSED STANCE forehand: the front (left) foot steps across, toes toward the right side line
+  fhTurnClosed: {
+    lean: 12, twist: -52, lh: 0.14, lfy: -45,
+    rth: [0.32, -0.88, 0.3], rsh: [0.05, -0.97, 0.22], lth: [0.34, -0.84, -0.42], lsh: [0.05, -0.95, 0.25],
+    ru: [0.7, -0.45, 0.1], rf: [0.25, -0.2, 0.9], rr: [0.0, 0.8, 0.6], rn: [-0.5, 0, -0.9],
+    lu: [-0.5, -0.5, -0.6],
+  },
+  fhContactClosed: {
+    lean: 14, twist: 6, hp: -4, lfy: -45,
+    rth: [0.3, -0.9, 0.2], rsh: [0.05, -0.97, 0.22], lth: [0.3, -0.8, -0.5], lsh: [0.05, -0.92, 0.35],
+    ru: [0.6, -0.35, -0.72], rf: [0.35, -0.12, -0.93], rr: [0.35, 0.18, -0.92], rn: [0.1, -0.1, -1],
+    lu: [-0.85, -0.2, 0.35], lf: [-0.95, 0.1, 0.3],
+  },
+  // SERVE: deep knee bend before the legs push up
+  serveBend: {
+    lean: -4, twist: -40, tilt: 6, hp: 28,
+    rth: [0.3, -0.58, -0.22], rsh: [0.05, -0.7, 0.72], lth: [-0.3, -0.64, -0.46], lsh: [-0.03, -0.74, 0.66],
+    ru: [0.95, 0.1, 0.15], rf: [0.2, 0.95, 0.35], rr: [0.05, 0.7, 0.72], rn: [-1, 0, 0],
+    lu: [-0.25, 0.95, -0.3], lf: [-0.2, 1, -0.2],
+  },
+  // a quick turn on the spot (pivot) to go back for a high ball: side-on, racket up
+  pivotBack: {
+    lean: 8, twist: -40, lh: 0,
+    rth: [0.34, -0.84, 0.28], rsh: [0.05, -0.95, 0.28], lth: [-0.3, -0.84, -0.3], lsh: [-0.04, -0.92, 0.32],
+    ru: [0.9, 0.35, 0.15], rf: [0.3, 0.9, 0.2], rr: [0.05, 0.8, 0.6], rn: [-1, 0, 0],
+    lu: [-0.3, 0.7, -0.65], lf: [-0.2, 0.95, -0.45],
+  },
+  // lunge to the side with the knee over the toes and the back leg straight
+  lungeSide: {
+    lean: 10, tilt: 4, lh: 0.2,
+    rth: [0.85, -0.5, -0.1], rsh: [0.05, -0.8, 0.5], lth: [-0.25, -0.96, 0.05], lsh: [-0.02, -0.99, 0.1],
+    ru: [0.5, -0.65, -0.55], rf: [-0.15, -0.1, -1], rr: [-0.05, 0.75, -0.65], rn: [-1, 0, 0],
+    lu: [-0.6, -0.65, -0.45], lf: [-0.35, 0.05, -0.95],
+  },
+  // squat for leg strength (arms forward for balance)
+  squat: {
+    lean: 24,
+    rth: [0.18, -0.55, -0.8], rsh: [0.03, -0.55, 0.83], lth: [-0.18, -0.55, -0.8], lsh: [-0.03, -0.55, 0.83],
+    ru: [0.2, -0.3, -0.93], rf: [0.1, 0.0, -1], rr: [0, 0.1, -1], rn: [0, 1, 0],
+    lu: [-0.2, -0.3, -0.93], lf: [-0.1, 0.0, -1],
+  },
+  // one-leg balance (right leg lifted, arms out)
+  oneLeg: {
+    rth: [0.1, -0.35, -0.93], rsh: [0.0, -0.99, 0.15], lth: [-0.03, -1, 0], lsh: [0, -1, 0.02],
+    ru: [0.95, 0.1, 0], rf: [1, 0.1, 0], rr: [1, 0.3, 0], rn: [0, 0, -1],
+    lu: [-0.95, 0.1, 0], lf: [-1, 0.1, 0],
+  },
 };

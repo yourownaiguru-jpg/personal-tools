@@ -38,6 +38,14 @@ const cb = (d = 4.2, az = 150, el = 10) => ({ at: 'A', d, az, el });          //
 const PLAN = { at: [0, 0, 3], d: 38, az: 0, el: 78 };
 const lab = (text, x, y, z, s = 0.42) => ({ t: 'label', text, x, y, z, s });
 
+// A numbered footprint for a standing foot placement (right foot = blue, left = orange): root x, z, body facing `face` (deg), ankle offset [lx, lz] in the body frame.
+const fpm = (n, right, x, z, face, lx, lz) => {
+  const r = face * Math.PI / 180, c = Math.cos(r), sn = Math.sin(r);
+  return { t: 'foot', n, r: right, face, x: Math.round((x + lx * c + lz * sn - 0.05 * sn) * 100) / 100, z: Math.round((z - lx * sn + lz * c - 0.05 * c) * 100) / 100 };
+};
+const bf = (n, right, lx, lz, x = -0.35, z = 9.4) => fpm(n, right, x, z, -90, lx, lz);   // the side-on batter: right = back foot, left = front foot
+const fcam = (az = 80, el = 42, d = 3.3) => ({ at: 'A', d, az, el });                    // a close, high camera that shows the feet
+
 const LANE = [{ t: 'zone', x0: 12.6, z0: 0, x1: 15.4, z1: 12, c: '#8d8d8d', o: 0.9 }, { t: 'box', x: 14, z: 12.2, w: 4.4, h: 1.6, d: 0.3, c: '#d8cdb8' }, { t: 'stumps', x: 14, z: 11.95, face: 180 }];
 
 export const LESSONS = [
@@ -94,17 +102,22 @@ export const LESSONS = [
   // ------------------------------------------------------------------ STANCE
   {
     id: 'stance', title: 'Stance and backlift', cam: cb(4.6, 215, 9),
-    blurb: 'Side-on, knees soft, head still and eyes level; then a straight backlift.',
-    actors: pick('AH'), init: { AH: bt('batCarry') },
+    blurb: 'Walk in, set your feet one at a time, bend your knees, head still; then a straight backlift.',
+    actors: pick('AH'), init: { AH: at(-0.35, 6.4, 'batCarry', 180) },
     steps: [
-      { cap: 'Stand side-on', txt: 'Feet about shoulder-width apart, parallel to the crease. Your front shoulder points at the bowler.', dur: 1.0, hold: 3.0, AH: { pose: 'batStance' }, cam: cb(5.0, 215, 14),
+      { cap: 'Walk to the crease: right, left, right...', txt: 'Which foot first: the right foot. Step 1: right foot. Step 2: left foot. Keep stepping, one foot after the other, to your spot just behind the crease. The numbers on the ground show each step: blue = right foot, orange = left foot.', dur: 1.8, hold: 1.0, AH: { pose: 'batCarry', z: 9.0, face: 180 }, cam: { at: [0, 0.6, 8], d: 9, az: 140, el: 34 } },
+      { cap: 'Turn side-on', txt: 'Turn on your toes until your left shoulder points at the bowler. Your chest now faces the side of the pitch, like standing sideways in a doorway.', dur: 0.9, hold: 2.6, AH: { pose: 'batCarry', x: -0.35, z: 9.4, face: -90 }, cam: fcam(215, 18, 4.4),
         marks: [{ t: 'arrow', pts: [[-0.7, 8.4], [-0.7, 7.2]], c: C.gold, y: 0.05, label: 'to the bowler', ly: 0.4 }] },
-      { cap: 'Knees soft, weight balanced', txt: 'Bend the knees a little. Keep your weight evenly on both feet, on the balls of the feet. Ready to move.', dur: 0.7, hold: 3.0, cam: cb(3.6, 270, 8), marks: [lab('Soft knees', -0.9, 0.5, 9.4, 0.34)] },
+      { cap: 'Step 1: back foot', txt: 'Which foot first: the back (right) foot. Step 1: place it parallel to the crease, just behind the line, toes pointing across the pitch. Stand on the ball of the foot, not the heel.', dur: 0.7, hold: 3.0, AH: { pose: 'batCarry' }, cam: fcam(),
+        marks: [bf(1, true, 0.2, 0), { t: 'arrow', pts: [[-0.9, 9.9], [-0.9, 9.0]], c: C.blue, y: 0.04, w: 0.04 }] },
+      { cap: 'Step 2: front foot', txt: 'Step 2: place the front (left) foot about a shoulder-width in front of the back foot, in line with it. Feet shoulder-width apart, toes pointing across.', dur: 0.7, hold: 3.0, AH: { pose: 'batStance' }, cam: fcam(),
+        marks: [bf(1, true, 0.2, 0), bf(2, false, -0.2, 0)] },
+      { cap: 'Bend your knees', txt: 'Bend your knees a little, as if you are about to sit on a high stool. Bottom back, back straight, weight on the balls of both feet, split evenly (half and half). Ready to move.', dur: 0.8, hold: 3.2, AH: { pose: 'batStanceLow' }, cam: cb(3.6, 90, 10), marks: [lab('Soft, bent knees', -0.9, 0.5, 9.4, 0.34), bf(1, true, 0.2, 0), bf(2, false, -0.2, 0)] },
       { cap: 'Head still, eyes level', txt: 'Turn your head to look at the bowler. Keep your chin level and your head still. Both eyes look over the front shoulder.', dur: 0.7, hold: 3.2, cam: { at: 'A', d: 2.4, az: 200, el: 8 }, AH: { pose: 'batStance' }, marks: [lab('Eyes level', -0.9, 1.5, 9.1, 0.34)] },
       { cap: 'Bat resting by your back toe', txt: 'Rest the bat just behind your back foot, or tap it gently. Hands relaxed. This is the "guard" position.', dur: 0.6, hold: 3.0, cam: cb(3.6, 215, 8), marks: [lab('Bat tapping', -0.1, 0.5, 9.9, 0.32)] },
-      { cap: 'The backlift', txt: 'As the bowler runs in, lift the bat back and up, straight towards the stumps behind you. Hands stay close to your body.', dur: 0.9, hold: 3.2, AH: { pose: 'batBacklift' }, cam: cb(4.0, 220, 8),
+      { cap: 'The backlift', txt: 'As the bowler runs in, lift the bat back and up, straight towards the stumps behind you. Hands stay close to your body. Feet do not move.', dur: 0.9, hold: 3.2, AH: { pose: 'batBacklift' }, cam: cb(4.0, 220, 8),
         marks: [{ t: 'arrow', pts: [[-0.3, 9.0], [0.05, 10.0]], c: C.good, y: 1.0, label: 'bat goes back straight', ly: 0.4 }] },
-      { cap: 'Back to the stance, ready again', txt: 'After every ball, walk away, breathe, and take your stance again. Same set-up every ball.', dur: 0.9, hold: 2.6, AH: { pose: 'batStance' }, cam: cb(4.6, 215, 9) },
+      { cap: 'Back to the stance, ready again', txt: 'After every ball, walk away, breathe, and take your stance again: back foot, front foot, bend your knees. Same set-up every ball.', dur: 0.9, hold: 2.6, AH: { pose: 'batStance' }, cam: cb(4.6, 215, 9) },
     ],
   },
 
@@ -127,42 +140,50 @@ export const LESSONS = [
   // ------------------------------------------------------------------ FORWARD DEFENCE
   {
     id: 'fwddef', title: 'Forward defence', cam: cb(4.6, 215, 9),
-    blurb: 'Step to the ball, head over the front knee, soft hands: a dead bat.',
+    blurb: 'Step to the ball with the front foot, bend the front knee, head over it: a dead bat.',
     actors: pick('AH'), init: { AH: bt('batStance') },
     steps: [
-      { cap: 'Stance, eyes on the ball', txt: 'A full ball is pitching close to you. Stay balanced and watch it.', dur: 0.6, hold: 1.8, ball: { from: REL, via: [[0, 0.04, 7.8]], to: [0, 0.35, 8.7], apex: [0.5, 0.12], len: 1.6, trail: TR } },
-      { cap: 'Step to the ball', txt: 'Move your front foot forward, close to where the ball will land. Take the bat up and forward with it.', dur: 0.7, hold: 2.4, AH: { pose: 'defStep', x: -0.4 } },
-      { cap: 'Head over the front knee', txt: 'Your head goes over the ball, over your front knee. Your front shoulder and elbow stay pointed at the bowler.', dur: 0.5, hold: 3.0, AH: { pose: 'defHit', x: -0.45 }, ball: { from: [0, 0.35, 8.7], to: 'AH.bat', apex: 0.05, len: 0.5, trail: TR }, cam: cb(3.8, 215, 8) },
+      { cap: 'Stance, eyes on the ball', txt: 'A full ball is pitching close to you. Stay balanced, knees bent, and watch it.', dur: 0.6, hold: 1.8, ball: { from: REL, via: [[0, 0.04, 7.8]], to: [0, 0.35, 8.7], apex: [0.5, 0.12], len: 1.6, trail: TR }, marks: [bf(1, true, 0.2, 0), bf(2, false, -0.2, 0)] },
+      { cap: 'Step 1: front foot to the ball', txt: 'Which foot first: the front (left) foot. Step 1: move the front foot forward, to where the ball will land, toes pointing at the bowler. The back foot stays where it is.', dur: 0.7, hold: 2.8, AH: { pose: 'defStep' }, cam: fcam(),
+        marks: [bf(null, true, 0.2, 0), bf(1, false, -0.4, -0.05), { t: 'arrow', pts: [[-0.35, 9.2], [-0.35, 8.8]], c: C.blue, y: 0.04, w: 0.05 }] },
+      { cap: 'Step 2: bend the front knee, head over it', txt: 'Step 2: bend your front knee so your head goes over it and over the ball. Your back leg stays long, the back foot stays flat on the ground. Bend your knees, do not lean from the waist alone.', dur: 0.5, hold: 3.0, AH: { pose: 'defHit' }, ball: { from: [0, 0.35, 8.7], to: 'AH.bat', apex: 0.05, len: 0.5, trail: TR }, cam: cb(3.6, 230, 12),
+        marks: [bf(null, true, 0.22, 0), bf(1, false, -0.55, -0.05), lab('Bent front knee', -0.9, 0.6, 8.9, 0.32)] },
       { cap: 'Soft hands: a dead bat', txt: 'Hold the bat lightly so the ball drops down in front of you. Tilt the face slightly down. The bat is next to the front pad, with no gap.', dur: 0.5, hold: 3.2, ball: { from: 'AH.bat', to: [0.1, 0.04, 8.2], apex: 0.04, len: 0.5, trail: TR }, marks: [lab('Ball drops dead', 0.5, 0.8, 8.3, 0.34)] },
-      { cap: 'Hold the finish', txt: 'Stay still for a second, then look up. Check: head still, bat by the pad, balanced.', dur: 0.4, hold: 3.0, marks: [lab('Hold it', -0.5, 1.7, 8.9, 0.4)] },
+      { cap: 'Step 3: back to your stance', txt: 'Hold the finish for a second: head still, bat by the pad. Then Step 3: bring the front foot back to the stance. Same feet, same knees, ready for the next ball.', dur: 0.8, hold: 3.0, AH: { pose: 'batStance' }, cam: fcam(), marks: [bf(2, true, 0.2, 0), bf(1, false, -0.2, 0)] },
     ],
   },
 
   // ------------------------------------------------------------------ BACK-FOOT DEFENCE
   {
     id: 'backdef', title: 'Back-foot defence', cam: cb(4.6, 215, 9),
-    blurb: 'For a shorter ball: go back and across, bat straight in front of the eyes.',
+    blurb: 'For a shorter ball: step back and across with the back foot first, bat straight in front of the eyes.',
     actors: pick('AH'), init: { AH: bt('batStance') },
     steps: [
-      { cap: 'It is a shorter ball', txt: 'The ball bounces further away from you. You cannot reach it with a forward step, so go back.', dur: 0.6, hold: 1.8, ball: { from: REL, via: [[0, 0.04, 5.8]], to: [0, 0.9, 8.6], apex: [0.5, 0.2], len: 1.7, trail: TR } },
-      { cap: 'Go back and across', txt: 'Step back with your back foot towards the stumps, and across a little. Bring the bat up.', dur: 0.7, hold: 2.6, AH: { pose: 'backSet', x: -0.2 } },
-      { cap: 'Bat straight, in front of the eyes', txt: 'Get your eyes behind the ball. Keep the bat straight and the top elbow high.', dur: 0.5, hold: 3.0, AH: { pose: 'backDefHit', x: -0.1 }, ball: { from: [0, 0.9, 8.6], to: 'AH.bat', apex: 0.03, len: 0.4, trail: TR } },
-      { cap: 'Soft hands again', txt: 'Hold lightly so the ball drops close to your feet. Play it under your eyes.', dur: 0.5, hold: 3.0, ball: { from: 'AH.bat', to: [0.1, 0.04, 8.3], apex: 0.2, len: 0.5, trail: TR }, marks: [lab('Ball drops safely', 0.5, 0.8, 8.4, 0.34)] },
+      { cap: 'It is a shorter ball', txt: 'The ball bounces further away from you. You cannot reach it with a forward step, so go back.', dur: 0.6, hold: 1.8, ball: { from: REL, via: [[0, 0.04, 5.8]], to: [0, 0.9, 8.6], apex: [0.5, 0.2], len: 1.7, trail: TR }, marks: [bf(1, true, 0.2, 0), bf(2, false, -0.2, 0)] },
+      { cap: 'Step 1: back foot back and across', txt: 'Which foot first: the back (right) foot. Step 1: move it back and a little across, towards the stumps. Bring the bat up. Keep your knees bent.', dur: 0.7, hold: 2.8, AH: { pose: 'backFirst', z: 9.55 }, cam: fcam(),
+        marks: [bf(1, true, 0.3, 0, -0.35, 9.55), bf(2, false, -0.2, 0, -0.35, 9.55), { t: 'arrow', pts: [[-0.9, 9.6], [-0.9, 9.9]], c: C.blue, y: 0.04, w: 0.05 }] },
+      { cap: 'Step 2: front foot follows', txt: 'Step 2: slide the front (left) foot back a little to keep your balance. Your weight is on the balls of both feet, and your eyes stay level.', dur: 0.5, hold: 2.8, AH: { pose: 'backSet', z: 9.55 }, cam: fcam(),
+        marks: [bf(1, true, 0.3, 0, -0.35, 9.55), bf(2, false, -0.12, 0, -0.35, 9.55)] },
+      { cap: 'Step 3: bat straight, in front of the eyes', txt: 'Get your eyes behind the ball. Keep the bat straight and the top elbow high. Bend your knees a little more to get your head down to the ball.', dur: 0.5, hold: 3.0, AH: { pose: 'backDefHit', z: 9.55 }, ball: { from: [0, 0.9, 8.6], to: 'AH.bat', apex: 0.03, len: 0.4, trail: TR }, cam: cb(3.8, 230, 10) },
+      { cap: 'Soft hands again', txt: 'Hold lightly so the ball drops close to your feet. Play it under your eyes. Then step back to your stance: front foot first, then the back foot.', dur: 0.5, hold: 3.0, ball: { from: 'AH.bat', to: [0.1, 0.04, 8.3], apex: 0.2, len: 0.5, trail: TR }, marks: [lab('Ball drops safely', 0.5, 0.8, 8.4, 0.34)] },
     ],
   },
 
   // ------------------------------------------------------------------ STRAIGHT DRIVE
   {
     id: 'straight', title: 'The straight drive', cam: cb(5, 215, 9),
-    blurb: 'Step, swing the bat straight through the line and finish high. The ball runs along the ground.',
+    blurb: 'Step to the pitch of the ball, bend the front knee, swing straight through and finish high.',
     actors: pick('AH', 'B'), init: { AH: bt('batStance'), B: bw('bowlFollow', -8.6) },
     steps: [
-      { cap: 'A full, straight ball', txt: 'The ball is pitching up, in line with the stumps. This is the one to drive.', dur: 0.6, hold: 1.8, ball: { from: REL, via: [[0, 0.04, 7.6]], to: [0, 0.5, 8.8], apex: [0.5, 0.1], len: 1.6, trail: TR } },
-      { cap: 'Backlift, then step', txt: 'Lift the bat straight back. Step your front foot to the pitch of the ball, pointing at the bowler.', dur: 0.6, hold: 2.2, AH: { pose: 'driveBack', x: -0.4 } },
-      { cap: 'Swing straight through', txt: 'Bring the bat down in a straight line. Hands lead. Your head is over the ball and your eyes stay on it.', dur: 0.5, hold: 3.0, AH: { pose: 'driveHit', x: -0.45 }, ball: { from: [0, 0.5, 8.8], to: 'AH.bat', apex: 0.03, len: 0.5, trail: TR }, cam: cb(3.8, 215, 8) },
+      { cap: 'A full, straight ball', txt: 'The ball is pitching up, in line with the stumps. This is the one to drive.', dur: 0.6, hold: 1.8, ball: { from: REL, via: [[0, 0.04, 7.6]], to: [0, 0.5, 8.8], apex: [0.5, 0.1], len: 1.6, trail: TR }, marks: [bf(1, true, 0.2, 0), bf(2, false, -0.2, 0)] },
+      { cap: 'Backlift, knees bent', txt: 'Bend your knees a little and lift the bat straight back. Your feet are still in their stance.', dur: 0.6, hold: 2.2, AH: { pose: 'driveBack' } },
+      { cap: 'Step 1: front foot to the pitch of the ball', txt: 'Which foot first: the front (left) foot. Step 1: step it to where the ball will bounce, toes pointing at the bowler, head leading.', dur: 0.6, hold: 2.8, AH: { pose: 'driveStep' }, cam: fcam(),
+        marks: [bf(null, true, 0.22, 0), bf(1, false, -0.38, -0.05), { t: 'arrow', pts: [[-0.35, 9.2], [-0.35, 8.7]], c: C.blue, y: 0.04, w: 0.05 }] },
+      { cap: 'Step 2: bend the front knee, swing straight', txt: 'Step 2: bend the front knee so your head is over the ball. Swing the bat down in a straight line. Hands lead. Your back foot stays on the ground.', dur: 0.5, hold: 3.0, AH: { pose: 'driveHit' }, ball: { from: [0, 0.5, 8.8], to: 'AH.bat', apex: 0.03, len: 0.5, trail: TR }, cam: cb(3.8, 230, 10),
+        marks: [bf(null, true, 0.26, 0), bf(1, false, -0.5, -0.05)] },
       { cap: 'Ball goes back past the bowler', txt: 'Hit the ball along the ground, straight back down the pitch. Staying on the ground is safe.', dur: 0.4, hold: 3.0, ball: { from: 'AH.bat', to: [0, 0.05, -6], apex: 0.05, len: 1.2, trail: TR }, cam: { at: [0, 0.5, 2], d: 22, az: 130, el: 18 },
         marks: [{ t: 'arrow', pts: [[0, 8.4], [0, -6]], c: C.good, y: 0.05, w: 0.12, label: 'straight drive', ly: 0.5 }] },
-      { cap: 'Finish high', txt: 'Let the bat swing up over your front shoulder. Hold the finish for a second. Balanced and tall.', dur: 0.6, hold: 3.0, AH: { pose: 'driveFollow', x: -0.45 }, cam: cb(4.2, 215, 8), ball: { hide: true } },
+      { cap: 'Step 3: finish high, balanced', txt: 'Step 3: let the bat swing up over your front shoulder and the back heel lift, toes on the ground. Hold the finish for a second: balanced and tall.', dur: 0.6, hold: 3.0, AH: { pose: 'driveFollow' }, cam: cb(4.2, 215, 8), ball: { hide: true } },
     ],
   },
 
@@ -186,47 +207,54 @@ export const LESSONS = [
   // ------------------------------------------------------------------ PULL
   {
     id: 'pull', title: 'The pull shot', cam: cb(5, 215, 9),
-    blurb: 'For a short ball at body height: rock back, turn, and swing across. Always with a helmet.',
+    blurb: 'For a short ball at body height: back foot back and across, pivot, and swing across. Always with a helmet.',
     actors: pick('AH'), init: { AH: bt('batStance') },
     steps: [
-      { cap: 'Helmet on, ball is short', txt: 'The pull is for a short ball that bounces up to about your waist or chest. Wear a helmet and use a soft ball when learning.', dur: 0.6, hold: 2.2, ball: { from: REL, via: [[0, 0.04, 4.8]], to: [0, 1.0, 8.6], apex: [0.6, 0.3], len: 1.8, trail: TR } },
-      { cap: 'Rock back, bat up', txt: 'Move your back foot back and across. Lift the bat high, with the elbows up.', dur: 0.7, hold: 2.4, AH: { pose: 'pullSet', x: -0.2 } },
-      { cap: 'Turn and swing across', txt: 'Pivot on your back foot so your chest turns towards the leg side. Swing the bat across and a little down, hands through at chest height.', dur: 0.5, hold: 3.0, AH: { pose: 'pullHit', x: -0.2 }, ball: { from: [0, 1.0, 8.6], to: 'AH.bat', apex: 0.02, len: 0.45, trail: TR } },
+      { cap: 'Helmet on, ball is short', txt: 'The pull is for a short ball that bounces up to about your waist or chest. Wear a helmet and use a soft ball when learning.', dur: 0.6, hold: 2.2, ball: { from: REL, via: [[0, 0.04, 4.8]], to: [0, 1.0, 8.6], apex: [0.6, 0.3], len: 1.8, trail: TR }, marks: [bf(1, true, 0.2, 0), bf(2, false, -0.2, 0)] },
+      { cap: 'Step 1: back foot back and across', txt: 'Which foot first: the back (right) foot. Step 1: move it back and across towards the stumps. Bend your knees, lift the bat high with the elbows up.', dur: 0.7, hold: 2.8, AH: { pose: 'pullSet', z: 9.55 }, cam: fcam(),
+        marks: [bf(1, true, 0.34, 0.05, -0.35, 9.55), bf(2, false, -0.1, 0, -0.35, 9.55)] },
+      { cap: 'Step 2: pivot on the back foot and turn', txt: 'Step 2: spin on the ball of the back foot, like turning a key, so your chest and front foot turn towards the leg side. Knees stay bent. Swing the bat across and a little down, hands through at chest height.', dur: 0.5, hold: 3.0, AH: { pose: 'pullHit', z: 9.55 }, ball: { from: [0, 1.0, 8.6], to: 'AH.bat', apex: 0.02, len: 0.45, trail: TR }, cam: fcam(120, 40, 3.6),
+        marks: [bf(1, true, 0.3, 0.08, -0.35, 9.55)] },
       { cap: 'Keep it on the ground', txt: 'Roll the wrists over the ball so it goes down along the ground to the leg side. A ball hit in the air can be caught.', dur: 0.4, hold: 2.8, ball: { from: 'AH.bat', to: [-8, 0.05, 7], apex: 0.1, len: 1.0, trail: TR }, cam: { at: [0, 0.5, 6], d: 24, az: 60, el: 25 },
         marks: [{ t: 'arrow', pts: [[-0.4, 8.8], [-8, 7]], c: C.gold, w: 0.12, label: 'pull', ly: 0.5 }] },
-      { cap: 'Finish and look', txt: 'The bat finishes across your body. Keep your eyes on the ball until it has gone.', dur: 0.6, hold: 3.0, AH: { pose: 'pullFollow', x: -0.2 }, cam: cb(4.4, 215, 8), ball: { hide: true } },
+      { cap: 'Step 3: finish and look', txt: 'The bat finishes across your body. Step 3: stay balanced on the back foot with the knees bent. Keep your eyes on the ball until it has gone.', dur: 0.6, hold: 3.0, AH: { pose: 'pullFollow', z: 9.55 }, cam: cb(4.4, 215, 8), ball: { hide: true } },
     ],
   },
 
   // ------------------------------------------------------------------ CUT
   {
     id: 'cut', title: 'The cut shot', cam: cb(5, 215, 9),
-    blurb: 'For a short ball that is wide outside off stump: go back, then cut it away square.',
+    blurb: 'For a short ball that is wide outside off stump: back foot back, then cut it away square.',
     actors: pick('AH'), init: { AH: bt('batStance') },
     steps: [
-      { cap: 'Short and wide', txt: 'This ball is short and well outside the off stump. You cannot defend it easily, so cut it. Start this shot at Intermediate level.', dur: 0.6, hold: 2.2, ball: { from: REL, via: [[1.2, 0.04, 5.0]], to: [1.2, 0.9, 8.6], apex: [0.5, 0.25], len: 1.8, trail: TR } },
-      { cap: 'Back and across, bat high', txt: 'Go back and a little across. Lift the bat high, wrists cocked, so you can bring it down on the ball.', dur: 0.7, hold: 2.4, AH: { pose: 'cutSet', x: -0.2 } },
-      { cap: 'Swing down and across', txt: 'Let the ball come close, then swing the bat down and across at the ball, with the arms extended. Hit it with the middle of the bat, late.', dur: 0.5, hold: 3.0, AH: { pose: 'cutHit', x: -0.2 }, ball: { from: [1.2, 0.9, 8.6], to: 'AH.bat', apex: 0.02, len: 0.45, trail: TR } },
+      { cap: 'Short and wide', txt: 'This ball is short and well outside the off stump. You cannot defend it easily, so cut it. Start this shot at Intermediate level.', dur: 0.6, hold: 2.2, ball: { from: REL, via: [[1.2, 0.04, 5.0]], to: [1.2, 0.9, 8.6], apex: [0.5, 0.25], len: 1.8, trail: TR }, marks: [bf(1, true, 0.2, 0), bf(2, false, -0.2, 0)] },
+      { cap: 'Step 1: back foot back, bat high', txt: 'Which foot first: the back (right) foot. Step 1: go back and a little across. Bend your knees, lift the bat high, wrists cocked, so you can bring it down on the ball.', dur: 0.7, hold: 2.8, AH: { pose: 'cutSet', z: 9.55 }, cam: fcam(),
+        marks: [bf(1, true, 0.34, 0, -0.35, 9.55), bf(2, false, -0.1, 0, -0.35, 9.55)] },
+      { cap: 'Step 2: stay still, then swing', txt: 'Step 2: wait with your weight on the back foot and the knees bent. Let the ball come close, then swing the bat down and across at it, arms extended. Hit it late with the middle of the bat.', dur: 0.5, hold: 3.0, AH: { pose: 'cutHit', z: 9.55 }, ball: { from: [1.2, 0.9, 8.6], to: 'AH.bat', apex: 0.02, len: 0.45, trail: TR }, cam: cb(3.8, 215, 10) },
       { cap: 'Ball goes square on the off side', txt: 'The ball goes out to the off side, behind point. Hit down so it stays on the ground.', dur: 0.4, hold: 2.8, ball: { from: 'AH.bat', to: [8, 0.05, 9.4], apex: 0.1, len: 1.0, trail: TR }, cam: { at: [0, 0.5, 6], d: 24, az: 20, el: 30 },
         marks: [{ t: 'arrow', pts: [[0.3, 8.8], [8, 9.4]], c: C.blue, w: 0.12, label: 'cut', ly: 0.5 }] },
-      { cap: 'Finish balanced', txt: 'Your bat finishes low on the off side. Stay balanced and look up to see where the ball went.', dur: 0.6, hold: 3.0, AH: { pose: 'cutFollow', x: -0.2 }, cam: cb(4.4, 215, 8), ball: { hide: true } },
+      { cap: 'Step 3: finish balanced', txt: 'Step 3: the bat finishes low on the off side. Keep your knees bent and stay balanced, then look up to see where the ball went.', dur: 0.6, hold: 3.0, AH: { pose: 'cutFollow', z: 9.55 }, cam: cb(4.4, 215, 8), ball: { hide: true } },
     ],
   },
 
   // ------------------------------------------------------------------ RUNNING BETWEEN THE WICKETS
   {
     id: 'running', title: 'Running between the wickets', cam: { at: [0, 0.5, 0], d: 24, az: 100, el: 24 },
-    blurb: 'Call "Yes", "No" or "Wait". Run with the bat in your hand, and slide it in at the crease.',
+    blurb: 'Call "Yes", "No" or "Wait". Start low, run with the bat in your hand, brake, and slide it in.',
     actors: pick('AH', 'A2H', 'B'), init: { AH: bt('batStance'), A2H: at(0.9, -9.3, 'nonStriker', 0), B: bw('bowlFollow', -8.4) },
     steps: [
       { cap: 'Two batters, two ends', txt: 'One batter faces the ball (the striker). The other waits at the bowler\'s end (the non-striker). They swap ends to score a run.', dur: 0.8, hold: 2.8, marks: [lab('Striker', -0.35, 2.4, 9.4, 0.36), lab('Non-striker', 0.9, 2.4, -9.8, 0.36)] },
-      { cap: 'Hit it and call', txt: 'If the ball goes into a gap, the batter who can see the ball makes the call: "Yes!", "No!" or "Wait!". Call loudly and early.', dur: 0.6, hold: 2.6, AH: { pose: 'defHit', x: -0.45 }, ball: { from: REL, to: [-4, 0.05, 6], apex: 0.2, len: 1.2, trail: TR }, A2H: { pose: 'nonStriker', hy: 0 },
+      { cap: 'Hit it and call', txt: 'If the ball goes into a gap, the batter who can see the ball makes the call: "Yes!", "No!" or "Wait!". Call loudly and early.', dur: 0.6, hold: 2.6, AH: { pose: 'defHit' }, ball: { from: REL, to: [-4, 0.05, 6], apex: 0.2, len: 1.2, trail: TR }, A2H: { pose: 'nonStriker', hy: 0 },
         marks: [lab('"Yes!"', -0.6, 2.2, 9.4, 0.5)] },
-      { cap: 'Run, bat in hand', txt: 'Both batters run. Carry the bat in the hand nearest the wicket, pointing forward. Do not drag it.', dur: 1.8, hold: 1.4, AH: { pose: 'runBatA', x: 0.6, z: 0, face: 0 }, A2H: { pose: 'runBatB', x: 1.4, z: 0, face: 180 }, B: { x: 5, z: -5, pose: 'fieldReady', face: 90 },
+      { cap: 'Get low and lean: ready to go', txt: 'Step 1: turn your front foot towards the other end and bend your knees. Lean your chest forward, with the bat in your hand nearest the stumps. Ready, like a sprinter.', dur: 0.8, hold: 2.8, AH: { pose: 'runBatReady', x: -0.2, z: 9.2, face: 0 }, A2H: { pose: 'runBatReady', x: 0.9, z: -9.3, face: 180 }, cam: fcam(60, 36, 4),
+        footprints: false, marks: [fpm(1, false, -0.2, 9.2, 0, -0.12, -0.12), fpm(2, true, -0.2, 9.2, 0, 0.12, 0.1)] },
+      { cap: 'Push off: short, quick first steps', txt: 'Which foot first: the back (right) foot pushes off. Step 1, Step 2, Step 3: take short, quick steps and stay low for the first three, then stand tall and run. Pump your arms.', dur: 1.0, hold: 0.6, AH: { pose: 'runBatA', x: 0.1, z: 7.2, face: 0 }, A2H: { pose: 'runBatB', x: 0.9, z: -7.3, face: 180 }, cam: { at: [0.3, 0.5, 5], d: 12, az: 80, el: 30 } },
+      { cap: 'Run, bat in hand', txt: 'Both batters run in a straight line. Carry the bat in the hand nearest the wicket, pointing forward. Do not drag it. Take long, smooth strides: right, left, right, left. The numbers show every step.', dur: 1.8, hold: 1.4, AH: { pose: 'runBatB', x: 0.6, z: -4, face: 0 }, A2H: { pose: 'runBatA', x: 1.4, z: 4, face: 180 }, B: { x: 5, z: -5, pose: 'fieldReady', face: 90 }, cam: { at: [0, 0.5, 0], d: 24, az: 100, el: 24 },
         marks: [{ t: 'arrow', pts: [[0.8, 8.6], [0.8, -8.4]], c: C.good, w: 0.1, y: 0.05 }, { t: 'arrow', pts: [[1.5, -8.4], [1.5, 8.6]], c: C.blue, w: 0.1, y: 0.05 }] },
-      { cap: 'Pass on the same side, eyes on the ball', txt: 'The two batters pass each other on different sides so they do not bump. Keep an eye on where the ball is.', dur: 1.2, hold: 1.6, AH: { pose: 'runBatB', x: 0.6, z: -8, face: 0 }, A2H: { pose: 'runBatA', x: 1.4, z: 8, face: 180 } },
-      { cap: 'Slide the bat in', txt: 'Reach the crease with the bat. Put the bat down over the line and slide it in along the ground, as you make the last stride. Run the bat in, do not jump.', dur: 0.8, hold: 3.0, AH: { pose: 'slideBat', x: 0.6, z: -9.5 }, A2H: { pose: 'slideBat', x: 1.4, z: 9.0, face: 180 }, cam: { at: [0.6, 0.3, -9.5], d: 5, az: 40, el: 15 } },
-      { cap: 'Turn, look, and go again?', txt: 'Turn to face the ball. Call again if you can run another one. If the ball is close to the stumps, stay in.', dur: 0.8, hold: 3.0, AH: { pose: 'nonStriker', x: 0.6, z: -9.5, face: 0 }, A2H: { pose: 'nonStriker', x: 1.4, z: 9.0, face: 180 }, cam: { at: [0, 0.5, 0], d: 28, az: 100, el: 30 } },
+      { cap: 'Pass on the same side, eyes on the ball', txt: 'The two batters pass each other on different sides so they do not bump. Keep an eye on where the ball is. Keep your steps quick and your head up.', dur: 1.2, hold: 1.6, AH: { pose: 'runBatA', x: 0.6, z: -8, face: 0 }, A2H: { pose: 'runBatB', x: 1.4, z: 8, face: 180 } },
+      { cap: 'Brake: shorten your last steps', txt: 'Step 1: shorten the second-last step. Step 2: shorten the last step and sink your hips. Bend your knees and lean back a little, so you can stop without falling over.', dur: 0.7, hold: 2.6, AH: { pose: 'brakeStep', x: 0.6, z: -9.0, face: 0 }, A2H: { pose: 'brakeStep', x: 1.4, z: 8.6, face: 180 }, cam: { at: [0.6, 0.3, -9], d: 6, az: 70, el: 20 }, footprints: false },
+      { cap: 'Slide the bat in', txt: 'Reach the crease with the bat. Put the bat down over the line and slide it in along the ground, as you make the last stride. Run the bat in, do not jump.', dur: 0.8, hold: 3.0, AH: { pose: 'slideBat', x: 0.6, z: -9.5 }, A2H: { pose: 'slideBat', x: 1.4, z: 9.0, face: 180 }, footprints: false, cam: { at: [0.6, 0.3, -9.5], d: 5, az: 40, el: 15 } },
+      { cap: 'Turn, look, and go again?', txt: 'Step 1: plant the foot nearest the crease and turn towards the ball. Step 2: bend your knees and decide. Call again if you can run another one. If the ball is close to the stumps, stay in.', dur: 0.8, hold: 3.0, AH: { pose: 'nonStriker', x: 0.6, z: -9.5, face: 0 }, A2H: { pose: 'nonStriker', x: 1.4, z: 9.0, face: 180 }, cam: { at: [0, 0.5, 0], d: 28, az: 100, el: 30 } },
     ],
   },
 
@@ -246,15 +274,17 @@ export const LESSONS = [
   // ------------------------------------------------------------------ RUN-UP AND ACTION
   {
     id: 'runup', title: 'Run-up and bowling action', cam: { at: 'B', d: 8, az: 90, el: 10 },
-    blurb: 'A smooth run-up, a jump, a side-on action with a high arm, and a safe follow-through.',
-    actors: pick('B'), init: { B: bw('runBallA', -15) },
+    blurb: 'A smooth run-up with counted steps, then jump, load, deliver, and a safe follow-through.',
+    actors: pick('B'), init: { B: bw('runBallA', -14.6) },
     steps: [
-      { cap: 'Start with a short, smooth run', txt: 'Use 3 to 5 steps at first. Run in tall, relaxed and in a straight line, with the ball held in both hands in front of the chest.', dur: 1.2, hold: 0.9, B: { pose: 'runBallB', z: -13.2 }, cam: { at: 'B', d: 8, az: 90, el: 10 } },
-      { cap: 'Keep the rhythm', txt: 'Run at a speed you can control. The same steps every ball, so your last foot lands in the same place.', dur: 1.0, hold: 0.9, B: { pose: 'runBallA', z: -11.6 } },
-      { cap: 'Jump and turn side-on', txt: 'Take a little bound off your left foot. Turn so your left shoulder points at the batter (side-on) or, if front-on is natural, stay chest-forward.', dur: 0.7, hold: 1.4, B: { pose: 'bowlBound', z: -10.9 } },
-      { cap: 'Land loaded, left arm high', txt: 'Land with your back foot pointing across and your left arm reaching up at the target. Eyes on the batter.', dur: 0.4, hold: 2.4, B: { pose: 'bowlLoad', z: -10.4 }, marks: [lab('Left arm high, eyes up', 0, 2.8, -10.4, 0.36)] },
-      { cap: 'High arm, firm front leg', txt: 'Plant the front foot, and swing the bowling arm up past the ear, as straight and as high as you can. Pull the left arm into your side.', dur: 0.4, hold: 2.8, B: { pose: 'bowlDeliver', z: -9.8 }, ball: { from: REL, to: [0, 1.4, -6], apex: 0.2, len: 0.9, trail: TR }, marks: [lab('High arm', 0.5, 2.9, -9.8, 0.36)] },
-      { cap: 'Follow through, off the pitch', txt: 'Keep running after you let go, a few steps, and move off to the side. Never run down the middle of the pitch, as the batter\'s area must stay smooth.', dur: 0.6, hold: 3.0, B: { pose: 'bowlFollow', z: -8.6, x: 1.9 }, ball: { hide: true }, marks: [{ t: 'arrow', pts: [[0.2, -9.6], [2.2, -7.5]], c: C.out, y: 0.05, label: 'run off to the side', ly: 0.5 }] },
+      { cap: 'Start tall, ball in both hands', txt: 'Stand at the start of your run-up, tall and relaxed, with the ball held in both hands in front of your chest. Knees soft. Look at the batter.', dur: 0.8, hold: 1.8, B: { pose: 'runBallA', z: -14.6 }, cam: { at: 'B', d: 8, az: 90, el: 10 } },
+      { cap: 'Run in: 4 steps', txt: 'Which foot first: the right foot. Step 1 (right), Step 2 (left), Step 3 (right), Step 4 (left). Short, smooth steps in a straight line. The numbers on the ground are your steps; Step 4 is the left foot, the take-off foot. Do the same 4 steps every ball.', dur: 1.7, hold: 1.2, B: { pose: 'runBallB', z: -12.4 }, cam: { at: [0, 0.8, -13], d: 9, az: 90, el: 22 } },
+      { cap: 'Jump: push off the left foot', txt: 'Step 5: take a small bound off the left foot (footprint 4). Bend your knee as you push up, so both feet leave the ground for a moment. Turn your chest so your left shoulder points at the batter, and bring both arms up.', dur: 0.7, hold: 1.8, B: { pose: 'bowlBound', z: -11.6 }, footprints: false, cam: { at: [0, 0.9, -11.8], d: 5, az: 90, el: 10 } },
+      { cap: 'Land loaded on the right foot', txt: 'Step 6: land on your right (back) foot first, toes pointing across, knee bent. Your left arm reaches up at the target. Eyes on the batter. Say it: jump, load.', dur: 0.4, hold: 2.6, B: { pose: 'bowlLoad', z: -11.1 }, footprints: false, cam: { at: [0, 0.2, -11.1], d: 4.0, az: 62, el: 38 },
+        marks: [fpm(5, true, 0, -11.1, 180, 0.18, 0.06), lab('Left arm high, eyes up', 0, 2.8, -11.1, 0.36)] },
+      { cap: 'Deliver: front foot plants, high arm', txt: 'Step 7: plant the front (left) foot firmly, leg strong. At the same time, swing the bowling arm up past the ear, as straight and as high as you can. Pull the left arm into your side. Jump, load, deliver.', dur: 0.4, hold: 2.8, B: { pose: 'bowlDeliver', z: -10.4 }, footprints: false, ball: { from: REL, to: [0, 1.4, -6], apex: 0.2, len: 0.9, trail: TR }, cam: { at: [0, 0.5, -10.4], d: 4.2, az: 62, el: 38 },
+        marks: [fpm(5, true, 0, -11.1, 180, 0.18, 0.06), fpm(6, false, 0, -10.4, 180, -0.1, -0.42), lab('High arm', 0.5, 2.9, -10.4, 0.36)] },
+      { cap: 'Follow through: 3 more steps, off the pitch', txt: 'Keep running after you let go: Step 1, Step 2, Step 3 (numbers on the ground), and move off to the side. Never run down the middle of the pitch, as the batter\'s area must stay smooth.', dur: 1.2, hold: 2.4, B: { pose: 'bowlFollow', z: -8.6, x: 1.9 }, ball: { hide: true }, cam: { at: [0, 0.8, -9.8], d: 9, az: 100, el: 24 }, marks: [{ t: 'arrow', pts: [[0.2, -10.2], [2.2, -7.9]], c: C.out, y: 0.05, label: 'run off to the side', ly: 0.5 }] },
     ],
   },
 
@@ -277,14 +307,17 @@ export const LESSONS = [
   // ------------------------------------------------------------------ FIELDING: READY, PICK UP
   {
     id: 'fieldready', title: 'Fielding: ready and pick-up', cam: { at: [0, 0.9, 4], d: 9.5, az: 78, el: 10 },
-    blurb: 'Ready position, watch the batter, move to the ball and pick it up cleanly.',
+    blurb: 'Ready position, a small hop, quick steps to the ball, and a clean pick-up.',
     actors: pick('A', 'P'), init: { A: at(0, 6, 'fieldWalk', 0), P: at(0, 2, 'feedUnder', 180) },
     steps: [
-      { cap: 'Ready position', txt: 'Feet wide, knees bent, weight forward on the balls of the feet, hands low and ready. Watch the batter.', dur: 0.8, hold: 3.0, A: { pose: 'fieldReady' }, marks: [lab('Ready!', 0.8, 1.6, 6, 0.4)] },
-      { cap: 'The ball is hit your way', txt: 'As soon as the ball is hit, take a step in. Run to meet it. Keep your eyes on it.', dur: 0.8, hold: 1.6, A: { pose: 'fieldWalk', z: 4.6 }, P: { pose: 'feedUnder' }, ball: { from: 'P.hand', to: [0, 0.05, 4.2], apex: 0.1, len: 1.0, trail: TR } },
-      { cap: 'Get in line behind the ball', txt: 'Move so the ball is in line with your body. Then if it takes a bad bounce, your body is behind it as a second stop.', dur: 0.6, hold: 2.8, A: { pose: 'pickUp', z: 4.0 }, marks: [lab('Body behind the ball', 0.9, 1.3, 4.0, 0.34)] },
-      { cap: 'Scoop with both hands', txt: 'Bend down, hands together with the little fingers touching, and gather the ball in front of your left foot. Head down and still.', dur: 0.5, hold: 3.0, A: { pose: 'pickUp', z: 4.0 }, ball: { from: [0, 0.05, 4.2], to: 'A.hand', apex: 0, len: 0.4, trail: false } },
-      { cap: 'Up and ready to throw', txt: 'Stand up in one smooth move with the ball in your throwing hand, and look at where the throw is going.', dur: 0.7, hold: 2.8, A: { pose: 'pickUpRise', z: 4.0 }, ball: { hide: true } },
+      { cap: 'Ready position: feet and knees', txt: 'Step 1: put your feet wider than your shoulders, toes pointing forward. Step 2: bend your knees and sit your hips back a little. Step 3: lean forward so your weight is on the balls of your feet. Hands low and ready. Watch the batter.', dur: 0.8, hold: 3.0, A: { pose: 'fieldReady' }, cam: fcam(60, 38, 3.6),
+        marks: [fpm(1, true, 0, 6, 0, 0.22, 0), fpm(2, false, 0, 6, 0, -0.22, 0), lab('Ready!', 0.9, 1.6, 6, 0.4)] },
+      { cap: 'Split step: a tiny hop as the ball is hit', txt: 'As the batter hits the ball, do a split step: a tiny hop, and land on both feet at the same time, with your knees bent. This wakes your legs up, so you can go in any direction.', dur: 0.35, hold: 0.7, A: { pose: 'splitStep' }, cam: { at: [0, 0.9, 6], d: 4.2, az: 70, el: 12 } },
+      { cap: 'Land and go', txt: 'Land on both feet at once, knees bent and wide. Then push off whichever foot is closest to the ball.', dur: 0.3, hold: 1.8, A: { pose: 'splitLand' } },
+      { cap: 'The ball is hit your way: quick steps', txt: 'Which foot first: the foot on the side of the ball pushes off. Step 1, Step 2, Step 3: take quick steps in, and keep your eyes on the ball. Stay low, do not stand up tall.', dur: 0.9, hold: 1.2, A: { pose: 'fieldWalk', z: 4.6 }, P: { pose: 'feedUnder' }, ball: { from: 'P.hand', to: [0, 0.05, 4.2], apex: 0.1, len: 1.0, trail: TR }, cam: { at: [0, 0.9, 5], d: 7, az: 78, el: 24 } },
+      { cap: 'Get in line behind the ball', txt: 'Step 1: take two small steps to get your body in line with the ball. Step 2: bend your knees to get down. Then if the ball takes a bad bounce, your body is behind it as a second stop.', dur: 0.6, hold: 2.8, A: { pose: 'pickUp', z: 4.0 }, marks: [lab('Body behind the ball', 0.9, 1.3, 4.0, 0.34)] },
+      { cap: 'Scoop with both hands', txt: 'Bend your knees and hips (not just your back), hands together with the little fingers touching, and gather the ball in front of your left foot. Head down and still.', dur: 0.5, hold: 3.0, A: { pose: 'pickUp', z: 4.0 }, ball: { from: [0, 0.05, 4.2], to: 'A.hand', apex: 0, len: 0.4, trail: false } },
+      { cap: 'Up and ready to throw', txt: 'Push up through your legs in one smooth move, with the ball in your throwing hand. Take a step with the right foot, turn side-on, and look at where the throw is going.', dur: 0.7, hold: 2.8, A: { pose: 'pickUpRise', z: 4.0 }, ball: { hide: true } },
       { cap: 'Safe version: the long barrier', txt: 'When the ball is rolling quickly and there is no time, go down with your right knee behind the left foot, so your body makes a wall. Use it when the coach has taught it, and not on a hard surface.', dur: 0.8, hold: 3.2, A: { pose: 'longBarrier', z: 4.0 }, marks: [lab('Long barrier', 0.8, 1.0, 4.0, 0.34)] },
     ],
   },
@@ -292,14 +325,18 @@ export const LESSONS = [
   // ------------------------------------------------------------------ CATCHING
   {
     id: 'catching', title: 'Catching', cam: { at: [0, 0.9, 3.5], d: 9.5, az: 78, el: 10 },
-    blurb: 'High catches fingers up, low catches fingers down, soft hands, eyes on the ball.',
+    blurb: 'Get your feet to the ball first, then high catches fingers up, low catches fingers down, soft hands.',
     actors: pick('A', 'P'), init: { A: at(0, 6, 'fieldReady', 0), P: at(0, 1, 'feedUnder', 180) },
     steps: [
-      { cap: 'Eyes on the ball', txt: 'Always watch the ball all the way into your hands. Stay on your toes, hands out in front.', dur: 0.8, hold: 2.4, A: { pose: 'fieldReady' }, P: { pose: 'feedUnder' } },
-      { cap: 'High catch: fingers up', txt: 'For a ball above your chest, make a cup with both hands, thumbs together and fingers pointing up. Reach for the ball and watch it in.', dur: 0.7, hold: 1.8, A: { pose: 'catchHigh' }, ball: { from: 'P.hand', to: 'A.hand', apex: 3.0, len: 1.6, trail: TR } },
-      { cap: 'Give with the ball', txt: 'As the ball lands in your hands, let your hands give back and bring them in towards your body. This is "soft hands".', dur: 0.6, hold: 2.6, A: { pose: 'catchSoft' }, ball: { hide: true } },
-      { cap: 'Low catch: fingers down', txt: 'For a ball below your waist, point your fingers down, and make a cup with the little fingers touching. Watch it in with your head over it.', dur: 0.7, hold: 1.6, A: { pose: 'catchLow' }, ball: { from: [0, 0.2, 2], to: 'A.hand', apex: 0.8, len: 1.2, trail: TR } },
-      { cap: 'Catch it to the side', txt: 'For a ball that goes to your side, move your feet first so your body is behind it. If you cannot, reach with both hands.', dur: 0.7, hold: 2.8, A: { pose: 'catchReach', x: 0.4 }, ball: { from: [0.8, 1.0, 1], to: 'A.hand', apex: 0.5, len: 1.0, trail: TR } },
+      { cap: 'Eyes on the ball, bent knees', txt: 'Always watch the ball all the way into your hands. Stay on your toes with your knees bent, hands out in front.', dur: 0.8, hold: 2.4, A: { pose: 'fieldReady' }, P: { pose: 'feedUnder' } },
+      { cap: 'High catch: fingers up', txt: 'For a ball above your chest, make a cup with both hands, thumbs together and fingers pointing up. Rise onto your toes, reach for the ball and watch it in.', dur: 0.7, hold: 1.8, A: { pose: 'catchHigh' }, ball: { from: 'P.hand', to: 'A.hand', apex: 3.0, len: 1.6, trail: TR } },
+      { cap: 'Give with the ball', txt: 'As the ball lands in your hands, let your hands give back and bend your knees a little, bringing your hands in towards your body. This is "soft hands".', dur: 0.6, hold: 2.6, A: { pose: 'catchSoft' }, ball: { hide: true } },
+      { cap: 'Low catch: fingers down', txt: 'For a ball below your waist, bend your knees, point your fingers down, and make a cup with the little fingers touching. Watch it in with your head over it.', dur: 0.7, hold: 1.6, A: { pose: 'catchLow' }, ball: { from: [0, 0.2, 2], to: 'A.hand', apex: 0.8, len: 1.2, trail: TR } },
+      { cap: 'Ball to the side: Step 1', txt: 'For a ball that goes to your right, move your feet first so your body is behind it. Which foot first: the right foot. Step 1: step out sideways with the right foot, toes still pointing forward.', dur: 0.6, hold: 2.4, A: { pose: 'sideWide', x: 0.3, z: 6 }, cam: fcam(70, 40, 3.6), ball: { hide: true },
+        marks: [fpm(1, true, 0.3, 6, 0, 0.34, 0), fpm(2, false, 0.3, 6, 0, -0.1, 0)] },
+      { cap: 'Ball to the side: Step 2', txt: 'Step 2: bring the left foot across to meet it, feet apart again, knees bent. Never cross your feet. Now your body is behind the ball, ready to catch.', dur: 0.6, hold: 2.6, A: { pose: 'sideClose', x: 0.6, z: 6 }, cam: fcam(70, 40, 3.6),
+        marks: [fpm(1, true, 0.3, 6, 0, 0.34, 0), fpm(2, false, 0.6, 6, 0, -0.3, 0)] },
+      { cap: 'Catch it to the side', txt: 'If you cannot get your body behind it, reach with both hands. The feet move first, then the hands catch.', dur: 0.7, hold: 2.8, A: { pose: 'catchReach', x: 0.6, z: 6 }, ball: { from: [1.4, 1.0, 5], to: 'A.hand', apex: 0.5, len: 1.0, trail: TR }, cam: { at: [0, 0.9, 3.5], d: 9.5, az: 78, el: 10 } },
       { cap: 'Never catch with fingers pointing at the ball', txt: 'With a hard ball, wrong finger positions cause injuries. Use soft balls for learning, and keep the fingers pointing up or down, never straight at the ball.', dur: 0.8, hold: 3.2, A: { pose: 'catchSoft' }, ball: { hide: true }, marks: [lab('Soft ball for learning', 0.9, 1.8, 6, 0.36)] },
     ],
   },
@@ -307,26 +344,29 @@ export const LESSONS = [
   // ------------------------------------------------------------------ THROWING
   {
     id: 'throwing', title: 'Throwing', cam: { at: [0, 0.9, 1.5], d: 9, az: 70, el: 10 },
-    blurb: 'Side-on, point at the target, step, and throw over the shoulder with a follow-through.',
+    blurb: 'Turn side-on, point, step towards the target, turn the hips and throw, then finish with the back leg.',
     actors: pick('A', 'K'), init: { A: at(0, 4, 'fieldReady', 0), K: at(0, -2, 'keeperTake', 180) },
     steps: [
-      { cap: 'Turn side-on and point', txt: 'Stand side-on. Point your front (left) hand at the target. The ball hand goes back, with the arm straight.', dur: 0.8, hold: 2.8, A: { pose: 'throwSet' }, marks: [lab('Point at the target', -0.5, 1.8, 4, 0.34)] },
-      { cap: 'Step and turn the chest', txt: 'Step towards the target with your front foot. Turn your chest to face it. The throwing arm comes up with the elbow high.', dur: 0.5, hold: 2.4, A: { pose: 'throwRelease' } },
-      { cap: 'Release over the shoulder', txt: 'Throw over your shoulder with a fast arm. Aim at the keeper\'s gloves or at the stumps. Use a flat, fast throw.', dur: 0.3, hold: 2.4, ball: { from: 'A.hand', to: [0, 1.0, -1.7], apex: 0.4, len: 0.9, trail: TR }, K: { pose: 'keeperTake' } },
-      { cap: 'Follow through', txt: 'Let your arm finish down across the body. Do not stop mid-throw. This protects the shoulder.', dur: 0.6, hold: 2.8, A: { pose: 'throwFollow' }, ball: { hide: true } },
-      { cap: 'Warm up first', txt: 'Always warm up the shoulder before throwing, and build up throws slowly. Do not throw hard if your child is tired or the arm hurts.', dur: 0.8, hold: 3.0, A: { pose: 'armsSide' }, marks: [lab('Warm up the shoulder', 0.9, 1.8, 4, 0.36)] },
+      { cap: 'Step 1: turn side-on and point', txt: 'Step 1: turn your feet and body side-on, with your back foot across the line to the target (the right foot). Point your front (left) hand at the target. The ball hand goes back, with the arm straight. Bend your knees a little.', dur: 0.8, hold: 2.8, A: { pose: 'throwSet' }, cam: fcam(60, 36, 3.8),
+        marks: [fpm(1, true, 0, 4, 0, 0.22, 0.05), fpm(2, false, 0, 4, 0, -0.2, -0.2), lab('Point at the target', -1.0, 1.9, 4, 0.3)] },
+      { cap: 'Step 2: stride towards the target', txt: 'Which foot first: the front (left) foot. Step 2: take a stride towards the target with the front foot, landing on the heel, toes pointing at the target. Your back foot stays on the ground.', dur: 0.5, hold: 2.6, A: { pose: 'throwStride' }, cam: fcam(60, 36, 3.8),
+        marks: [fpm(1, true, 0, 4, 0, 0.24, 0.08), fpm(2, false, 0, 4, 0, -0.1, -0.5)] },
+      { cap: 'Step 3: turn the hips and chest, throw', txt: 'Step 3: turn your hips and chest to face the target, and bend the front knee a little. The throwing arm comes up with the elbow high. Throw over your shoulder with a fast arm. Aim at the keeper\'s gloves or the stumps. Flat and fast.', dur: 0.3, hold: 2.4, A: { pose: 'throwRelease' }, ball: { from: 'A.hand', to: [0, 1.0, -1.7], apex: 0.4, len: 0.9, trail: TR }, K: { pose: 'keeperTake' } },
+      { cap: 'Step 4: swing the back leg through', txt: 'Step 4: let the back foot swing forward and step through, as your arm finishes down across the body. Do not stop mid-throw. This protects the shoulder.', dur: 0.6, hold: 2.8, A: { pose: 'throwFollow' }, ball: { hide: true }, cam: fcam(60, 36, 3.8) },
+      { cap: 'Warm up first', txt: 'Always warm up the shoulder before throwing, and build up throws slowly. Do not throw hard if your child is tired or the arm hurts.', dur: 0.8, hold: 3.0, A: { pose: 'armsSide' }, cam: { at: [0, 0.9, 1.5], d: 9, az: 70, el: 10 }, marks: [lab('Warm up the shoulder', 0.9, 1.8, 4, 0.36)] },
     ],
   },
 
   // ------------------------------------------------------------------ BACKING UP
   {
     id: 'backup', title: 'Backing up', cam: { at: [0, 0.5, 11], d: 26, az: 100, el: 40 },
-    blurb: 'When a throw comes in to the stumps, a second fielder stands behind them to stop overthrows.',
+    blurb: 'When a throw comes in to the stumps, a second fielder runs and stops behind them to stop overthrows.',
     actors: pick('A', 'A2', 'K'), init: { A: at(-8, 3, 'fieldReady', 90), A2: at(0.6, 14, 'fieldReady', 0), K: at(0, 12, 'keeperTake', 0) },
     steps: [
       { cap: 'The ball is hit to a fielder', txt: 'The fielder picks it up and throws to the stumps. The throw will go over the keeper\'s head if it is missed.', dur: 0.8, hold: 2.4, A: { pose: 'pickUpRise' }, marks: [lab('Thrower', -8, 1.9, 3, 0.36)] },
-      { cap: 'Move behind the stumps', txt: 'Another fielder runs to stand behind the stumps, in line with the throw, about 8 to 10 metres back. This is backing up.', dur: 1.0, hold: 2.4, A2: { pose: 'backUp', x: 0.5, z: 17, face: 0 }, marks: [lab('Backing up', 0.5, 2.0, 17, 0.4), { t: 'arrow', pts: [[-8, 3.5], [0, 9.6]], c: C.blue, y: 0.05, w: 0.08 }] },
-      { cap: 'Throw to the stumps', txt: 'The fielder throws hard and low at the top of the stumps. The keeper takes it, or lets it pass.', dur: 0.4, hold: 2.0, A: { pose: 'throwRelease' }, ball: { from: 'A.hand', to: [0, 1.0, 12.8], apex: 0.8, len: 1.6, trail: TR } },
+      { cap: 'Move behind the stumps', txt: 'Step 1: the moment the ball is thrown, turn and run. Step 2: take quick steps (numbers on the ground) to stand behind the stumps, in line with the throw, about 8 to 10 metres back. This is backing up.', dur: 1.2, hold: 2.4, A2: { pose: 'backUp', x: 0.5, z: 17, face: 0 }, marks: [lab('Backing up', 0.5, 2.0, 17, 0.4), { t: 'arrow', pts: [[-8, 3.5], [0, 9.6]], c: C.blue, y: 0.05, w: 0.08 }] },
+      { cap: 'Stop and get low', txt: 'Step 3: slow down on your last two steps. Step 4: bend your knees and put your hands out, ready, like the fielding ready position. Never stand tall and flat-footed.', dur: 0.6, hold: 2.4, A2: { pose: 'kneesBent', x: 0.5, z: 17, face: 0 }, cam: { at: [0.5, 0.6, 17], d: 3.8, az: 70, el: 36 }, marks: [fpm(1, true, 0.5, 17, 0, 0.14, 0), fpm(2, false, 0.5, 17, 0, -0.14, 0)] },
+      { cap: 'Throw to the stumps', txt: 'The fielder throws hard and low at the top of the stumps. The keeper takes it, or lets it pass.', dur: 0.4, hold: 2.0, A: { pose: 'throwRelease' }, ball: { from: 'A.hand', to: [0, 1.0, 12.8], apex: 0.8, len: 1.6, trail: TR }, cam: { at: [0, 0.5, 11], d: 26, az: 100, el: 40 } },
       { cap: 'Stop the overthrow', txt: 'If it goes past the keeper, the back-up fielder is waiting to stop it, so the batters cannot take extra runs.', dur: 0.6, hold: 2.6, K: { pose: 'catchReach', x: 1.2 }, ball: { from: [0, 1.0, 12.8], to: 'A2.hand', apex: 0.2, len: 0.8, trail: TR }, A2: { pose: 'catchLow', x: 0.5, z: 17 } },
     ],
   },
@@ -334,13 +374,16 @@ export const LESSONS = [
   // ------------------------------------------------------------------ WICKETKEEPING
   {
     id: 'keeper', title: 'Wicketkeeping basics', cam: { at: [0, 0.6, 12.2], d: 7, az: 165, el: 10 },
-    blurb: 'Stay low, watch the ball into the gloves, give with it, and whip the bails off.',
+    blurb: 'Crouch low, rise with the ball, give with it, move your feet sideways, and whip the bails off.',
     actors: pick('K', 'AH', 'B'), init: { K: at(0, 11.6, 'keeperStance', 0), AH: bt('batStance'), B: bw('bowlFollow', -8.6) },
     steps: [
-      { cap: 'The keeper\'s stance', txt: 'Crouch low, feet about shoulder-width apart, behind the stumps. Gloves between the knees. Watch the ball from the bowler\'s hand. Use gloves and, for a hard ball, a helmet when you stand up to the stumps.', dur: 0.8, hold: 3.2, K: { pose: 'keeperStance' }, marks: [lab('Low and still', 0.9, 1.2, 11.6, 0.36)] },
-      { cap: 'Rise with the ball', txt: 'As the ball bounces, rise a little with it, so the gloves meet it at a comfortable height. Keep your head still.', dur: 0.8, hold: 1.2, K: { pose: 'keeperTake' }, ball: { from: REL, via: [[0, 0.04, 6.4]], to: 'K.hand', apex: [0.4, 0.15], len: 1.9, trail: TR }, AH: { pose: 'batStance' } },
-      { cap: 'Soft hands, give with the ball', txt: 'Take it in front of your body, and let the gloves give back a little. Fingers point down for balls below the waist.', dur: 0.5, hold: 3.0, K: { pose: 'keeperTake' }, ball: { hide: true } },
-      { cap: 'Stumping: gather and whip', txt: 'If the batter steps out and misses, take the ball and whip the bails off with the ball in your glove, one smooth movement. The batter must be out of the crease.', dur: 0.7, hold: 3.0, K: { pose: 'keeperStump' }, marks: [lab('Whip the bails off', 0.9, 1.1, 11.6, 0.36)] },
+      { cap: 'Step 1: feet apart', txt: 'Step 1: stand behind the stumps with your feet about shoulder-width apart, toes pointing forward. Watch the ball from the bowler\'s hand.', dur: 0.7, hold: 2.2, K: { pose: 'kneesBent' }, cam: fcam(70, 36, 3.8), marks: [fpm(1, true, 0, 11.6, 0, 0.14, 0), fpm(2, false, 0, 11.6, 0, -0.14, 0)] },
+      { cap: 'Step 2: sink down and bend your knees', txt: 'Step 2: bend your knees deeply and sink down into a crouch, with your bottom close to your heels. Gloves between the knees. Use gloves and, for a hard ball, a helmet when you stand up to the stumps.', dur: 0.8, hold: 3.0, K: { pose: 'keeperStance' }, cam: { at: [0, 0.6, 12.2], d: 7, az: 165, el: 10 }, marks: [lab('Low and still', 0.9, 1.2, 11.6, 0.36)] },
+      { cap: 'Rise with the ball', txt: 'As the ball bounces, push up through your legs and rise a little with it, so the gloves meet it at a comfortable height. Keep your head still and your feet where they are.', dur: 0.8, hold: 1.2, K: { pose: 'keeperTake' }, ball: { from: REL, via: [[0, 0.04, 6.4]], to: 'K.hand', apex: [0.4, 0.15], len: 1.9, trail: TR }, AH: { pose: 'batStance' } },
+      { cap: 'Soft hands, give with the ball', txt: 'Take it in front of your body, and let the gloves give back a little as your knees bend again. Fingers point down for balls below the waist.', dur: 0.5, hold: 3.0, K: { pose: 'keeperTake' }, ball: { hide: true } },
+      { cap: 'Move sideways: Step 1', txt: 'For a ball down the leg side, move your feet, do not just reach. Which foot first: the foot nearest the ball. Step 1: push off the far foot and step sideways with the near foot, staying low.', dur: 0.6, hold: 2.4, K: { pose: 'sideWide', x: -0.3, z: 11.6 }, cam: fcam(70, 36, 3.8), marks: [fpm(1, false, -0.3, 11.6, 0, -0.34, 0), fpm(2, true, -0.3, 11.6, 0, 0.1, 0)] },
+      { cap: 'Move sideways: Step 2', txt: 'Step 2: bring the other foot across to meet it. Feet apart again, knees still bent. Never cross your feet. Now take the ball with your head over it.', dur: 0.6, hold: 2.6, K: { pose: 'sideClose', x: -0.6, z: 11.6 }, cam: fcam(70, 36, 3.8), marks: [fpm(1, false, -0.6, 11.6, 0, -0.3, 0), fpm(2, true, -0.6, 11.6, 0, 0.12, 0)] },
+      { cap: 'Stumping: gather and whip', txt: 'If the batter steps out and misses, take the ball and whip the bails off with the ball in your glove, one smooth movement. The batter must be out of the crease.', dur: 0.7, hold: 3.0, K: { pose: 'keeperStump', x: 0, z: 11.6 }, footprints: false, cam: { at: [0, 0.6, 12.2], d: 7, az: 165, el: 10 }, marks: [lab('Whip the bails off', 0.9, 1.1, 11.6, 0.36)] },
     ],
   },
 
@@ -415,15 +458,22 @@ export const LESSONS = [
   // ------------------------------------------------------------------ WARM-UP
   {
     id: 'warmup', title: 'Warm-up moves', cam: { at: 'A', d: 5.2, az: 160, el: 9 },
-    blurb: 'Jog, skip, arm circles, lunges and stretches to get ready for cricket.',
+    blurb: 'Jog, skip, hop, shuffle, squat, lunge and stretch: clear leg and foot moves to get ready for cricket.',
     actors: pick('A'), init: { A: at(0, 6, 'relaxed', 0) },
     steps: [
-      { cap: 'High knees', txt: 'Jog on the spot, bringing your knees up high. 20 seconds. Light and bouncy.', dur: 0.4, hold: 0.45, A: { pose: 'highKnee' } },
-      { cap: 'High knees (other leg)', txt: 'Swing the arms and keep landing softly.', dur: 0.4, hold: 0.5, A: { pose: 'highKneeL' } },
-      { cap: 'Jumping jacks', txt: 'Jump the feet out and arms up. 15 jumps.', dur: 0.5, hold: 1.4, A: { pose: 'jackOpen' } },
+      { cap: 'High knees', txt: 'Jog on the spot, bringing your knees up high. Step 1: lift the right knee to your hip. Step 2: lift the left knee. 20 seconds. Light and bouncy.', dur: 0.4, hold: 0.45, A: { pose: 'highKnee' } },
+      { cap: 'High knees (other leg)', txt: 'Swing the arms opposite to the legs and keep landing softly on the balls of your feet.', dur: 0.4, hold: 0.5, A: { pose: 'highKneeL' } },
+      { cap: 'Jumping jacks', txt: 'Jump the feet out and arms up, then jump the feet back together and arms down. 15 jumps. Land with soft, bent knees.', dur: 0.5, hold: 1.4, A: { pose: 'jackOpen' } },
       { cap: 'Arm circles', txt: 'Big slow circles with both arms, forward then backward. This warms the shoulders for throwing and bowling.', dur: 0.7, hold: 1.8, A: { pose: 'armCircle' } },
-      { cap: 'Lunge walk', txt: 'Step into a big lunge and reach tall. Knee over the foot. 5 on each leg.', dur: 0.8, hold: 2.0, A: { pose: 'lungeWalk' } },
-      { cap: 'Hip and trunk twist', txt: 'Arms out and gently twist the chest left and right. Do it slowly.', dur: 0.8, hold: 2.0, A: { pose: 'twistStretch' } },
+      { cap: 'Squat: sit down, stand up', txt: 'Step 1: feet shoulder-width apart. Step 2: bend your knees and sit your bottom back, as if sitting on a chair. Knees over your toes, back straight. Step 3: push through your heels to stand. 10 slow squats.', dur: 0.9, hold: 1.6, A: { pose: 'squatDeep' }, cam: { at: 'A', d: 4.6, az: 110, el: 12 } },
+      { cap: 'Side shuffle: step, together, step', txt: 'Stay low with bent knees. Step 1: step the right foot out sideways. Step 2: bring the left foot in next to it. Never cross your feet. 5 shuffles each way.', dur: 0.6, hold: 1.2, A: { pose: 'sideWide', x: 0.3, z: 6 }, cam: fcam(70, 34, 3.8),
+        marks: [fpm(1, true, 0.3, 6, 0, 0.34, 0), fpm(2, false, 0.3, 6, 0, -0.1, 0)] },
+      { cap: 'Side shuffle: feet together', txt: 'Step 2: bring the left foot next to the right. Keep your knees bent and your head level, then do it again.', dur: 0.6, hold: 1.2, A: { pose: 'sideClose', x: 0.6, z: 6 }, cam: fcam(70, 34, 3.8),
+        marks: [fpm(1, true, 0.3, 6, 0, 0.34, 0), fpm(2, false, 0.6, 6, 0, -0.3, 0)] },
+      { cap: 'Balance on one leg', txt: 'Stand tall, lift your left knee a little and hold for 10 seconds. Arms out wide to help you balance. Then swap legs. This is the balance you need in batting and bowling.', dur: 0.8, hold: 1.8, A: { pose: 'oneLegBalance', x: 0.6, z: 6 }, cam: { at: 'A', d: 5.2, az: 160, el: 9 } },
+      { cap: 'Calf raises', txt: 'Stand tall with feet hip-width apart. Step 1: rise up high on your toes. Step 2: lower your heels slowly. 12 times. Strong calves help you sprint and bowl.', dur: 0.6, hold: 1.2, A: { pose: 'calfRaise', x: 0.6, z: 6 } },
+      { cap: 'Lunge walk', txt: 'Step 1: step forward with the right foot into a big stride. Step 2: bend both knees, back knee towards the floor, front knee over the foot. Step 3: push up and bring the back foot through. 5 on each leg.', dur: 0.8, hold: 2.0, A: { pose: 'lungeWalk' }, cam: { at: 'A', d: 5, az: 110, el: 12 } },
+      { cap: 'Hip and trunk twist', txt: 'Arms out and gently twist the chest left and right. Feet stay still, knees soft. Do it slowly.', dur: 0.8, hold: 2.0, A: { pose: 'twistStretch' }, cam: { at: 'A', d: 5.2, az: 160, el: 9 } },
       { cap: 'Quad stretch, then cool down', txt: 'After a session, hold each stretch for 20 seconds: front of the thigh, back of the thigh, calf, shoulder. Breathe out slowly.', dur: 0.8, hold: 3.0, A: { pose: 'quadStretch' } },
     ],
   },
