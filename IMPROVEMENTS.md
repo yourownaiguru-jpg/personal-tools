@@ -62,3 +62,8 @@ Drums 39/0, Keyboard 42/0, Tabla 44/0). In Chrome, badminton's 15-minute start o
 - A forced close-up camera on the opener was tried and reverted: it did not take effect in badminton and cricket and gave a gray screen in football. The right fix is to shorten the camera distance in each opener lesson's own `cam`.
 - Badminton (clear) and cricket (straight drive) open on wide shots with a small child; the others were not re-checked. Headless Chrome renders some football lessons as sky, so judge openers in a real browser.
 - Football and karate showed a permanent "Loading the 3D lesson…" banner (a bug from the quick wins); fixed.
+
+## Status after the last round
+- Done: items 2 (Drums fixed), 4 (openers), 5 (drum sweep: all 21 lessons size correctly), item 2 of the last list (forearm and pick), and the drums and guitar smoke tests.
+- Open: item 1 (polish flagship tools), item 3 (hand and finger detail across coaches). Both are large design jobs; each needs a decision on scope.
+- Worktrees: about 22 old worktrees remain under /Users/mahadev/Desktop/Claude/. Their branches have commits that are not ancestors of main (squash merges), so they were not removed automatically.
