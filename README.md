@@ -52,7 +52,7 @@ repeatable task. See [`skills/README.md`](./skills/README.md) for the list and i
 - GitHub Pages serves `expense-tracker`'s build at the site's root (that
   URL is already shared publicly, so it stays put) and every other tool at
   its own subpath — `lipikala` lives at `/lipikala/`, Vidya Shakti at `/vidya-shakti/`,
-  Growing Citizens at `/growing-citizens/`, Colour Studio at `/colour-studio/`, Chess Practice at `/chess-practice/`, Chess Coach at `/chess-coach/` and First Principles to AI at `/first-principles-ai/`. A single combined workflow
+  Growing Citizens at `/growing-citizens/`, Colour Studio at `/colour-studio/`, Chess Practice at `/chess-practice/`, Chess Coach at `/chess-coach/`, Badminton Coach at `/badminton-coach/` and First Principles to AI at `/first-principles-ai/`. A single combined workflow
   (`.github/workflows/deploy.yml`) builds or copies every tool and publishes
   them together as one Pages artifact; each tool's own `ci.yml` only
   validates pull requests and is scoped to that tool's subfolder via
