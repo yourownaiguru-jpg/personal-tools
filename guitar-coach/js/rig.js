@@ -188,7 +188,8 @@ export function createActor(o = {}) {
 
   // arms in torso space: short sleeve over a skin arm, round shoulder, elbow and hand
   const mk = (rd, rp, m) => limbMesh(rd, m, rp);
-  const rUp = mk(0.037, 0.043, mSkin), rFo = mk(0.031, 0.037, mSkin), lUp = mk(0.037, 0.043, mSkin), lFo = mk(0.031, 0.037, mSkin);
+  // slimmer arms for a child: forearm was 6-7 cm across, now about 5 cm
+  const rUp = mk(0.033, 0.039, mSkin), rFo = mk(0.025, 0.031, mSkin), lUp = mk(0.033, 0.039, mSkin), lFo = mk(0.025, 0.031, mSkin);
   const rSl = mk(0.052, 0.056, mShirt), lSl = mk(0.052, 0.056, mShirt);
   const rSh = ball(0.062, mShirt, 14, 10), lSh = ball(0.062, mShirt, 14, 10);
   const rElb = ball(0.038, mSkin, 12, 10), lElb = ball(0.038, mSkin, 12, 10);
