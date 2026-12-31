@@ -37,6 +37,7 @@ let currentLesson = null;
 function ensureViewer() {
   if (viewer) return viewer;
   try {
+    stageEl.querySelectorAll('.stage-wait').forEach((n) => n.remove());
     viewer = new Viewer(stageEl, { belt: BELT[state.level || weekOf(state.week).level] });
   } catch (e) {
     stageEl.append(h('p', { class: 'card', text: 'Your browser could not start 3D graphics. The plan and the rules still work.' }));

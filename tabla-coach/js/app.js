@@ -442,5 +442,7 @@ renderLevels();
 }
 render();
 const qs = new URLSearchParams(location.search);
-showLesson(qs.get('lesson') || (weekOf(state.week) && weekOf(state.week).scene) || 'meet', { play: false });
+// Quick win: first-time visitors open on the key stroke (Na), not the intro lesson.
+const first = qs.get('lesson') || (!state.level && LESSON_BY_ID.na && 'na') || (weekOf(state.week) && weekOf(state.week).scene) || 'meet';
+showLesson(first, { play: false });
 if (qs.has('debug')) window.__tc = { get viewer() { return viewer; }, tipWorld, solveStroke, state, LESSONS, WEEKS, DRILLS, audio, showLesson, go };
