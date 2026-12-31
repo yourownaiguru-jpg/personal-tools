@@ -1,0 +1,136 @@
+// Rules and parent guidance, written in plain language. Based on the MCC Laws of Cricket, simplified for children.
+// Where kids' formats differ from the full game, we say so. If a detail is not here, leave it out and ask a coach or the umpire.
+export const RULES = [
+  { id: 'game', title: 'The game in one minute', scene: 'ground', items: [
+    'Two teams take turns. One team bats and tries to score runs. The other team bowls and fields and tries to get the batters out.',
+    'A full match has 11 players a side. Kids usually play with fewer (6-a-side or even smaller).',
+    'Each side bats in an "innings". An innings ends when the batting side is all out, or its overs are finished, or it reaches the target.',
+    'The team with more runs at the end wins.',
+    'The pitch is 22 yards (20.12 m) long, with a wicket (three stumps and two bails) at each end. For younger children the pitch is shorter. Check your local cricket board.',
+  ] },
+  { id: 'overs', title: 'Overs and balls', scene: 'overs', items: [
+    'A legal delivery is one ball. Six legal balls make an over.',
+    'After an over, a different bowler bowls from the other end. The same bowler cannot bowl two overs in a row.',
+    'In limited-overs matches there is a fixed number of overs for each side. In kids\' matches this might be 4, 5 or 8.',
+    'A wide or a no-ball does not count as one of the six, so it is bowled again.',
+    'Many kids\' competitions ask every player to bowl an over. Check the rules of your match before you start.',
+  ] },
+  { id: 'runs', title: 'Scoring runs', scene: 'overs', items: [
+    'If the batters run to the other end and both get there, that is 1 run. Back and forth is 2 runs.',
+    'If the ball crosses the boundary after touching the ground (rolling or bouncing), that is 4 runs.',
+    'If the ball crosses the boundary without touching the ground first, that is 6 runs.',
+    'Runs from a wide, a no-ball, a bye or a leg bye are called extras. They count for the team, but not for the batter.',
+    'If the batter hits the ball and runs, the runs go to the batter (apart from byes and leg byes).',
+  ] },
+  { id: 'extras', title: 'Extras', scene: 'overs', items: [
+    'Wide: the ball is too wide for the batter to reach with a normal shot. The batting side gets 1 extra run, and the ball is bowled again.',
+    'No-ball: for example, the bowler\'s front foot lands over the popping crease, or a full-pitched ball reaches the batter above waist height. The batting side gets 1 extra run, and the ball is bowled again.',
+    'Bye: the ball goes past the batter and keeper without touching the bat or the batter, and the batters run. Those runs are byes.',
+    'Leg bye: the ball hits the batter\'s body (not the bat or the glove holding the bat) and the batters run. Those runs are leg byes, if the batter was trying to play it or avoid it.',
+    'In some kids\' games, extras are simplified. Agree it before the game.',
+  ] },
+  { id: 'outs', title: 'Ways of getting out', scene: 'outs', items: [
+    'Bowled: the ball hits the stumps and the bails come off.',
+    'Caught: a fielder (or the keeper) catches the ball after the bat hits it and before it touches the ground.',
+    'LBW (leg before wicket), simplified: if the ball hits the batter\'s leg or pad without touching the bat first, and the umpire thinks it would have hit the stumps, the batter can be out. There are extra conditions (for example where the ball pitched), so the umpire decides.',
+    'Run out: while the batters are running, a fielder breaks the wicket with the ball while the batter is not yet back (no part of the bat or body grounded behind the popping crease).',
+    'Stumped: the batter steps out of the crease to play, misses the ball, and the keeper breaks the wicket with the ball before the batter gets back.',
+    'Hit wicket: the batter knocks the wicket with the bat or body while playing the ball.',
+    'There are a few rarer ways (for example, hitting the ball twice, or timed out). Ask the umpire if it comes up.',
+  ] },
+  { id: 'order', title: 'Batting order and bowling order', scene: 'overs', items: [
+    'Two batters are in at a time. The captain chooses who goes in and in what order.',
+    'When a batter is out, the next one comes in. In many kids\' games, nobody sits out, and batters rotate after a set number of balls or after a wicket.',
+    'The captain of the fielding side chooses who bowls and where the fielders stand.',
+    'Each bowler bowls one over at a time, from alternate ends. Coaches limit the number of overs for young bowlers.',
+  ] },
+  { id: 'umpire', title: 'Umpire signals', scene: 'umpire', items: [
+    'Out: one arm raised, finger up.',
+    'Four: wave an arm across the chest, from side to side.',
+    'Six: both arms raised above the head.',
+    'Wide: both arms stretched out sideways.',
+    'No-ball: one arm stretched out sideways.',
+    'Bye: one arm raised with an open hand. Leg bye: tap the raised knee with the hand.',
+    'Dead ball: cross the wrists below the waist, and cross them again.',
+  ] },
+  { id: 'kids', title: 'Kids\' cricket formats', scene: 'overs', items: [
+    'Kwik cricket or softball cricket: a soft ball, plastic bat and light stumps. Small teams, quick games, everyone plays.',
+    '6-a-side: fewer players, every player bats and bowls. This makes sure everyone is involved.',
+    '"Every player bats and bowls": each child bats for a set number of balls and bowls an over (or a few balls).',
+    'Limited overs: each side has a fixed number of overs (for example 5 or 6 per side). The match fits in an hour.',
+    'Pairs cricket: players bat in pairs for a set number of overs. Both start with the same score (for example 200), and each time a batter is out, runs are taken off the score. Pairs learn to run and call together.',
+    'Rules for the youngest: use a soft ball, shorter pitches, and little or no "out" for the very young so they can keep batting.',
+  ] },
+  { id: 'manners', title: 'Fair play', scene: null, items: [
+    'Cricket has a "spirit": play fairly, respect the umpire and your opponents, and accept decisions.',
+    'Applaud good play from both teams. Shake hands at the end of the game.',
+    'Never argue with the umpire. If you disagree, talk to the captain or the coach later.',
+    'Look after the equipment and the ground. Put the gear away and tidy up.',
+  ] },
+];
+
+export const COMPARE = [
+  ['', 'Full match', 'Kids\' soft-ball game'],
+  ['Players', '11 a side', '6 a side or fewer'],
+  ['Pitch', '22 yards (20.12 m)', 'Shorter for younger players'],
+  ['Ball', 'Hard leather ball, full gear', 'Soft or tennis ball, light gear'],
+  ['Overs', 'Long or limited overs', 'Short, 4 to 8 overs per side'],
+  ['Batting', 'Out means you leave', 'Often everyone bats, with rotations'],
+  ['Bowling', 'Chosen by the captain', 'Every player bowls an over'],
+  ['Skills to stress', 'Technique, tactics, patience', 'Fun, catching, hitting and running'],
+];
+
+export const SETUP = [
+  { title: 'The ground at home or in your society', items: [
+    'A lane, driveway or courtyard about 10 to 12 metres long and 2 to 3 metres wide is enough. A small park or sports ground is even better.',
+    'No stumps? Draw three stumps on a wall with chalk, or use a bin or a cone. A wall wicket never falls over.',
+    'Mark the creases and a bowler\'s mark with chalk or tape. Cones are good for markers and fielders.',
+    'Always play with a soft ball (a tennis ball is perfect) in tight spaces. Check for windows, cars, glass, stairs and traffic.',
+    'Agree a stop word like "stop!" so anyone can pause the game.',
+    'If you have a net or a fence at the back, use it. Cheap practice nets or a wall stop the ball from flying away.',
+  ] },
+  { title: 'Equipment', items: [
+    'Bat: a junior bat, light enough for the child to hold in the stance without strain. A bat that is too heavy ruins the technique. If it is too long, the child cannot reach the ground properly.',
+    'Balls: tennis ball, rubber ball or Kwik cricket ball for young players and all small spaces. A hard leather ball only with proper gear and a coach.',
+    'Stumps: plastic or wooden stumps, or chalk on a wall. A set of cones for markers and a few hula hoops or towels as targets.',
+    'Shoes: trainers with good grip. Spikes only on grass and only if the coach says so.',
+    'Water bottle, a towel, a sun hat and a small snack.',
+    'Optional: a bucket of balls, a stopwatch or phone timer, a scorebook.',
+  ] },
+  { title: 'Protective gear (by age and ball)', items: [
+    'Soft ball, under-10s: a helmet is not essential for most drills, but it is a good habit if the child is facing quick throws. Make sure pads and gloves fit well.',
+    'Hard ball (leather or hard plastic): a helmet with a face guard, pads, batting gloves and a guard (box). Use a helmet for the wicketkeeper standing up to the stumps.',
+    'Fielders close to the bat (for example, slip, short leg) need a helmet if the ball is hard. Use soft balls when learning catching.',
+    'Check the gear fits. Loose helmets, big pads and gloves can cause injuries.',
+    'Do not use hard balls with children until a qualified coach says they are ready.',
+  ] },
+  { title: 'Bowling workload and rest', items: [
+    'Young bowlers can hurt shoulders, elbows and backs if they bowl too much. Most cricket boards set limits on overs per spell, per match and per week, and ask for rest days. The limits are lower for younger children.',
+    'Follow your local cricket board\'s guidance. It changes by country, age and format. We do not give exact numbers because they differ.',
+    'At home, keep to short spells (for example, 6 balls at a time with a rest) and a small total per session.',
+    'Stop if an arm, shoulder, elbow or back is sore. Rest, and see a doctor or a physiotherapist if it continues.',
+    'Mix bowling with other sports and rest days.',
+    'This tool gives general coaching guidance, not medical advice.',
+  ] },
+  { title: 'Sun, heat and water', items: [
+    'Wear a sun hat when fielding, and use sun cream. Play in the shade or early/late in hot weather.',
+    'Drink water before, during and after a session. Have a drink break every 15 to 20 minutes.',
+    'If the child feels dizzy, sick or very tired, stop and rest in the shade.',
+    'Bright sun makes high catches hard. Teach children to shade the eyes and watch the ball.',
+    'Wind can blow a ball off line. Play across the wind in a small space.',
+  ] },
+  { title: 'How to be a good home coach', items: [
+    'Keep it short: one or two tips per session. Praise effort first, then give one simple fix.',
+    'Use the same words each time (for example "step, swing, hold"). Repeat them often.',
+    'Feed the ball at the same spot and speed, slowly, so the child can succeed. Make it harder only after 7 or 8 out of 10.',
+    'Let the child win sometimes. Use handicaps so games stay close.',
+    'Stop while it is still fun. A session that ends with a smile gets the child back next time.',
+    'Right-handed children use the plans as written. For left-handed children, simply mirror left and right.',
+  ] },
+  { title: 'Ages and how to adapt', items: [
+    'Ages 6 to 8: shorter drills (3 to 5 minutes each), more games, a soft ball, a smaller pitch and bigger targets. Skip the harder skills: pull, cut, spin, standing up to the stumps.',
+    'Ages 9 to 11: follow the plan as written. Add the "harder" tips when the "easier" version feels comfortable.',
+    'Ages 12 and up: add the "harder" tips freely, play full-length matches, and bring in the Advanced skills.',
+    'If your child is behind the plan, that is fine. Repeat a week. If ahead, jump to the next level using "Start at your level".',
+  ] },
+];
