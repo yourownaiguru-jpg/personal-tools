@@ -1,5 +1,6 @@
 // The court: ground, tennis lines, net, windscreens, lights, plus helpers for labels, zones, arrows and the ball.
 /* global THREE */
+import { procTextures, makeTrees, scatter, makeGrass, makeSkyline, makeFence, makeHallDetails, mergeGeos, placed, boxGeo } from './scenery.js';
 const T = THREE;
 
 // Court geometry in metres (ITF). x runs across the court (right of the near player = +x); z runs along it, net at z = 0.
@@ -53,22 +54,64 @@ function netTexture() {
   return t;
 }
 
-export function buildHall(scene) {
-  const group = new T.Group();
-  scene.add(group);
-  const SX = COURT.halfW + 3.66, SZ = COURT.halfL + 6.4; // run-off areas
-  const ground = new T.Mesh(new T.PlaneGeometry(240, 240), new T.MeshStandardMaterial({ color: '#58915a', roughness: 1, polygonOffset: true, polygonOffsetFactor: 4, polygonOffsetUnits: 4 }));
-  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
-  group.add(ground);
-  const surround = new T.Mesh(new T.PlaneGeometry(SX * 2, SZ * 2), new T.MeshStandardMaterial({ color: '#3f8a5c', roughness: 0.85, polygonOffset: true, polygonOffsetFactor: 3, polygonOffsetUnits: 3 }));
-  surround.rotation.x = -Math.PI / 2; surround.position.y = 0.002; surround.receiveShadow = true;
-  group.add(surround);
-  const mat = new T.Mesh(new T.PlaneGeometry(COURT.halfW * 2, COURT.halfL * 2), new T.MeshStandardMaterial({ color: '#3b78b8', roughness: 0.8, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 }));
-  mat.rotation.x = -Math.PI / 2; mat.position.y = 0.004; mat.receiveShadow = true;
-  group.add(mat);
+// a soft kit bag lying along z (capsule-like), w x h across and l long
+function bagGeo(w, h, l) {
+  const parts = [];
+  const body = new T.CylinderGeometry(h / 2, h / 2, l, 14); body.rotateZ(Math.PI / 2); body.rotateY(Math.PI / 2); body.scale(w / h, 1, 1); parts.push(body);
+  for (const s of [-1, 1]) { const cap = new T.SphereGeometry(h / 2, 14, 8); cap.scale(w / h, 1, 1); cap.translate(0, 0, s * l / 2); parts.push(cap); }
+  return mergeGeos(parts.map((g) => { if (!g.attributes.normal) g.computeVertexNormals(); return g; }));
+}
 
-  // lines
-  const lineMat = new T.MeshBasicMaterial({ color: '#ffffff', polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+// Look presets for the two venues (merged over the defaults in fx.js): sun, sky, exposure and grade tuned for a blue hard court.
+export const VENUE_LOOK = {
+  outdoor: {
+    sky: { top: '#2c6cc0', horizon: '#c4dcf0', sunDir: [0.5, 0.52, -0.69], sunColor: '#fff1d6', clouds: 0.6, turbidity: 2.2 },
+    exposure: 0.88, envIntensity: 0.5,
+    grade: { saturation: 1.22, contrast: 1.1, vignette: 0.26, bloom: { strength: 0.28, threshold: 1.0, radius: 0.7 } },
+    godrays: { sun: true, strength: 0.6 },
+    reflectFloor: { strength: 0.3, roughness: 0.5 },
+    sun: { intensity: 1.0 }, hemi: 0.55,
+  },
+  indoor: {
+    sky: { top: '#4f79b0', horizon: '#c9dce6', sunDir: [0.37, 0.81, 0.51], sunColor: '#fff0d2', clouds: 0.5, turbidity: 2.5 },
+    exposure: 0.9, envIntensity: 0.34,
+    shafts: [],
+    reflectFloor: { strength: 0.6, roughness: 0.38 },
+    sun: { intensity: 0.7 }, hemi: 0.5,
+  },
+};
+
+const FENCE_Z = COURT.halfL + 6.4, FENCE_X = COURT.halfW + 3.66; // run-off areas: the fence stands on their edge
+
+// Build the venue. kind: 'outdoor' (hard court, fence, grass, trees, sky; default) or 'indoor' (club hall).
+// opts.quality 0.1..1 scales trees, grass blades, flowers and pebbles (phones use less).
+// Returns { group, floor, floors, lights, stats }: floor (+ floors, the other reflective surfaces) is for the reflection pass, lights are fixture positions for light shafts.
+export function buildHall(scene, kind = 'outdoor', opts = {}) {
+  const q = Math.max(0.1, Math.min(1, opts.quality ?? 1));
+  const group = new T.Group();
+  group.name = 'venue-' + kind;
+  scene.add(group);
+  const tex = procTextures();
+  const pbr = (t, rx, ry, extra = {}) => {
+    for (const k of [t.map, t.roughnessMap, t.normalMap]) k.repeat.set(rx, ry);
+    return new T.MeshStandardMaterial({ map: t.map, roughnessMap: t.roughnessMap, normalMap: t.normalMap, roughness: 1, ...extra });
+  };
+  const plane = (w, h, mat, x, y, z, rx = 0, ry = 0) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), mat); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); m.receiveShadow = true; group.add(m); return m; };
+  const flat = (w, d, mat, y, x = 0, z = 0) => plane(w, d, mat, x, y, z, -Math.PI / 2);
+  const W = COURT.halfW, L = COURT.halfL, S = COURT.singlesHalfW, V = COURT.svc;
+  const SX = FENCE_X, SZ = FENCE_Z;
+  const update = [];
+  const lights = [];
+  const po = (f) => ({ polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: f });
+  let floor, floors = [], fenceSides = null;
+
+  // ---- playing surfaces (acrylic hard court: blue court, green run-off), shared by both venues
+  const runoff = flat(SX * 2, SZ * 2, pbr(tex.court({ size: 256, color: [40, 100, 66], rough: 0.62 }), SX * 2 / 1.5, SZ * 2 / 1.5, { normalScale: new T.Vector2(0.5, 0.5), ...po(3) }), 0.002);
+  const courtM = flat(W * 2, L * 2, pbr(tex.court({ size: 256, color: [38, 90, 164], rough: 0.5 }), W * 2 / 1.5, L * 2 / 1.5, { normalScale: new T.Vector2(0.5, 0.5), ...po(2) }), 0.004);
+  floor = courtM; floors = [runoff];
+
+  // ---- lines (unchanged geometry)
+  const lineMat = new T.MeshStandardMaterial({ color: '#f4f4ee', roughness: 0.55, emissive: '#ffffff', emissiveIntensity: 0.12, ...po(1) });
   const lw = 0.06;
   const lines = new T.Group(); group.add(lines);
   const line = (x0, z0, x1, z1) => {
@@ -77,9 +120,9 @@ export function buildHall(scene) {
     const alongX = Math.abs(x1 - x0) > Math.abs(z1 - z0);
     m.rotation.set(-Math.PI / 2, 0, alongX ? Math.PI / 2 : 0);
     m.position.set((x0 + x1) / 2, 0.007, (z0 + z1) / 2);
+    m.receiveShadow = true;
     lines.add(m);
   };
-  const W = COURT.halfW, L = COURT.halfL, S = COURT.singlesHalfW, V = COURT.svc;
   line(-W, -L, W, -L); line(-W, L, W, L);          // baselines
   line(-W, -L, -W, L); line(W, -L, W, L);          // doubles side lines
   line(-S, -L, -S, L); line(S, -L, S, L);          // singles side lines
@@ -87,13 +130,14 @@ export function buildHall(scene) {
   line(0, -V, 0, V);                                // centre service line
   line(0, -L, 0, -L + 0.2); line(0, L, 0, L - 0.2); // centre marks
 
-  // net: posts, mesh that dips to 0.914 m in the middle, white tape
+  // ---- net: posts, mesh that dips to 0.914 m in the middle, white tape, centre strap
   const net = new T.Group(); group.add(net);
   const PX = COURT.postX;
-  const postM = new T.MeshStandardMaterial({ color: '#27323a', roughness: 0.5, metalness: 0.4 });
+  const postM = new T.MeshStandardMaterial({ color: '#2a343b', roughness: 0.4, metalness: 0.6 });
   for (const sg of [-1, 1]) {
     const post = new T.Mesh(new T.CylinderGeometry(0.05, 0.055, COURT.postH, 12), postM);
     post.position.set(sg * PX, COURT.postH / 2, 0); post.castShadow = true; net.add(post);
+    const crank = new T.Mesh(new T.CylinderGeometry(0.035, 0.035, 0.06, 10), postM); crank.rotation.z = Math.PI / 2; crank.position.set(sg * (PX + 0.06), 0.55, 0); net.add(crank);
   }
   const NS = 48;
   const topY = (x) => COURT.netH + (COURT.postH - COURT.netH) * Math.pow(Math.abs(x) / PX, 2.4);
@@ -106,17 +150,163 @@ export function buildHall(scene) {
   for (let i = 0; i <= NS; i++) { const x = -PX + (2 * PX * i) / NS; tapePts.push(new T.Vector3(x, topY(x) + 0.0, 0)); }
   const tape = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(tapePts), NS * 2, 0.022, 6, false), new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.6 }));
   tape.castShadow = true; net.add(tape);
+  const strap = new T.Mesh(new T.BoxGeometry(0.05, COURT.netH - 0.01, 0.012), new T.MeshStandardMaterial({ color: '#f3f3ee', roughness: 0.7 }));
+  strap.position.set(0, (COURT.netH - 0.01) / 2, 0); net.add(strap);
 
-  // windscreens (low, dark green) so the court feels like a real one; single-sided, so the camera can always see through from outside
-  const wallM = new T.MeshStandardMaterial({ color: '#2f5d46', roughness: 1 });
-  for (const zz of [-SZ, SZ]) {
-    const w = new T.Mesh(new T.PlaneGeometry(SX * 2, 3), wallM); w.position.set(0, 1.5, zz); w.rotation.y = zz < 0 ? 0 : Math.PI; group.add(w);
+  // ---- court furniture shared by both venues: umpire chair, benches with bags and bottles, ball hopper, cones, loose balls
+  const steel = new T.MeshStandardMaterial({ color: '#59636a', roughness: 0.42, metalness: 0.8 });
+  const addMesh = (geos, mat, cast = true) => { if (!geos.length) return null; const m = new T.Mesh(mergeGeos(geos), mat); m.castShadow = cast; m.receiveShadow = true; group.add(m); return m; };
+  const benchWood = (() => { const t = tex.wood({ size: 256, planks: 4, len: 2, color: [158, 112, 72], seed: 21 }); for (const k of [t.map, t.roughnessMap, t.normalMap]) k.repeat.set(1, 1); return new T.MeshStandardMaterial({ map: t.map, roughnessMap: t.roughnessMap, normalMap: t.normalMap, roughness: 1 }); })();
+  {
+    // umpire chair beside the net post
+    const cx = -7.7, parts = [];
+    for (const [dx, dz] of [[-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]]) parts.push(placed(boxGeo(0.06, 2.0, 0.06), cx + dx, 1.0, dz));
+    for (const yy of [0.5, 1.0, 1.5]) for (const dz of [-0.3, 0.3]) parts.push(placed(boxGeo(0.6, 0.04, 0.04), cx, yy, dz));
+    parts.push(placed(boxGeo(0.64, 0.05, 0.62), cx, 2.0, 0)); parts.push(placed(boxGeo(0.64, 0.5, 0.05), cx, 2.28, -0.3));
+    parts.push(placed(boxGeo(0.05, 0.05, 0.64), cx - 0.35, 2.3, 0)); parts.push(placed(boxGeo(0.05, 0.05, 0.64), cx + 0.35, 2.3, 0));
+    addMesh(parts, new T.MeshStandardMaterial({ color: '#2f3f4a', roughness: 0.5, metalness: 0.5 }));
+    const seat = new T.Mesh(boxGeo(0.56, 0.05, 0.52), new T.MeshStandardMaterial({ color: '#d9dde0', roughness: 0.6 })); seat.position.set(cx, 2.05, 0); seat.castShadow = true; group.add(seat);
   }
-  for (const xx of [-SX, SX]) {
-    const w = new T.Mesh(new T.PlaneGeometry(SZ * 2, 3), wallM); w.position.set(xx, 1.5, 0); w.rotation.y = xx < 0 ? Math.PI / 2 : -Math.PI / 2; group.add(w);
+  {
+    const benchPos = [[7.7, -3.2, Math.PI / 2], [-7.7, -4.6, -Math.PI / 2]];
+    const slats = [], legs = [];
+    for (const [x, z, ry] of benchPos) {
+      const c = Math.cos(ry), s = Math.sin(ry), at = (lx, ly, lz) => [x + lx * c + lz * s, ly, z - lx * s + lz * c];
+      for (let k = 0; k < 3; k++) slats.push(placed(boxGeo(0.14, 0.04, 1.8, 1.8), ...at(-0.17 + k * 0.17, 0.46, 0), 0, ry, 0));
+      for (const lz of [-0.78, 0.78]) legs.push(placed(boxGeo(0.05, 0.46, 0.4), ...at(0, 0.23, lz), 0, ry, 0));
+    }
+    for (const m of [addMesh(slats, benchWood), addMesh(legs, steel)]) if (m) m.castShadow = true;
+    const cols = ['#e2572b', '#1d5fa8'], fab = tex.rubber({ size: 128, color: [255, 255, 255], rough: 0.8 });
+    benchPos.forEach(([x, z, ry], i) => {
+      const c = Math.cos(ry), s = Math.sin(ry), at = (lx, ly, lz) => [x + lx * c + lz * s, ly, z - lx * s + lz * c];
+      // racket bag
+      const bag = new T.Mesh(bagGeo(0.3, 0.26, 0.78), new T.MeshStandardMaterial({ color: cols[i], map: fab.map, normalMap: fab.normalMap, roughnessMap: fab.roughnessMap, roughness: 1 }));
+      bag.position.set(...at(0, 0.48 + 0.13, -0.35)); bag.rotation.y = ry + 0.15 * (i ? -1 : 1); bag.castShadow = true; bag.receiveShadow = true; group.add(bag);
+      // towel and water bottle
+      const towel = new T.Mesh(new T.BoxGeometry(0.34, 0.025, 0.5), new T.MeshStandardMaterial({ color: i ? '#f2f2f2' : '#ffd23f', roughness: 0.95 }));
+      towel.position.set(...at(0, 0.495, 0.5)); towel.rotation.y = ry + 0.2; towel.castShadow = true; group.add(towel);
+      const bt = new T.Mesh(new T.CylinderGeometry(0.036, 0.036, 0.22, 12), new T.MeshStandardMaterial({ color: ['#7cc7e8', '#9be0a0'][i], roughness: 0.12, transparent: true, opacity: 0.82 }));
+      bt.position.set(...at(0.1, 0.6, 0.0)); bt.castShadow = true; group.add(bt);
+      const cap = new T.Mesh(new T.CylinderGeometry(0.02, 0.026, 0.045, 10), new T.MeshStandardMaterial({ color: '#202428', roughness: 0.5 })); cap.position.set(bt.position.x, bt.position.y + 0.13, bt.position.z); group.add(cap);
+    });
   }
-  return group;
+  {
+    // ball hopper (wire basket full of balls) and a few cones behind the far baseline corner
+    const hx = 6.9, hz = 14.2;
+    const wire = new T.MeshStandardMaterial({ color: '#c7ccd0', roughness: 0.35, metalness: 0.85 });
+    const rings = [], posts = [];
+    for (let k = 0; k < 4; k++) { const r = new T.TorusGeometry(0.17, 0.006, 5, 18); r.rotateX(Math.PI / 2); rings.push(placed(r, hx, 0.62 + k * 0.1, hz)); }
+    for (let k = 0; k < 10; k++) { const a = (k / 10) * TAU_; posts.push(placed(new T.CylinderGeometry(0.005, 0.005, 0.36, 4), hx + Math.cos(a) * 0.17, 0.78, hz + Math.sin(a) * 0.17)); }
+    for (const [dx, dz] of [[-0.12, -0.12], [0.12, -0.12], [-0.12, 0.12], [0.12, 0.12]]) posts.push(placed(new T.CylinderGeometry(0.007, 0.007, 0.62, 4), hx + dx, 0.31, hz + dz));
+    addMesh(rings.concat(posts), wire);
+    const bl = new T.SphereGeometry(0.0335, 10, 8);
+    const ballM = new T.MeshStandardMaterial({ color: '#d4e63a', roughness: 0.9 });
+    const ballsIn = new T.InstancedMesh(bl, ballM, 26); const m4 = new T.Matrix4();
+    for (let i = 0; i < 26; i++) { const a = i * 2.4, rr = 0.1 * Math.sqrt((i % 9) / 9) + (i % 3) * 0.02; m4.makeTranslation(hx + Math.cos(a) * rr, 0.86 + (i % 4) * 0.02 + Math.floor(i / 13) * 0.045, hz + Math.sin(a) * rr); ballsIn.setMatrixAt(i, m4); }
+    ballsIn.castShadow = true; group.add(ballsIn);
+    // cones
+    const cone = new T.ConeGeometry(0.1, 0.24, 14, 1, true); cone.translate(0, 0.12, 0); const base = new T.BoxGeometry(0.24, 0.015, 0.24); base.translate(0, 0.008, 0);
+    const cones = [];
+    for (const [x, z] of [[-7.2, 14.0], [-6.2, 14.0], [-5.2, 14.0], [-4.2, 14.0]]) { cones.push(placed(cone, x, 0, z)); cones.push(placed(base, x, 0, z)); }
+    for (const g of cones) if (!g.attributes.normal) g.computeVertexNormals();
+    const cm = addMesh(cones, new T.MeshStandardMaterial({ color: '#ff7a1a', roughness: 0.55, side: T.DoubleSide }));
+    // loose balls lying about the run-off
+    const looseM = new T.MeshStandardMaterial({ color: '#d4e63a', roughness: 0.9 });
+    const loose = scatter({ geometry: bl, material: looseM, count: Math.max(3, Math.round(9 * q)), area: { x0: -SX + 0.6, x1: SX - 0.6, z0: -SZ + 0.6, z1: SZ - 0.6 }, exclude: [{ x0: -W - 0.3, x1: W + 0.3, z0: -L - 0.3, z1: L + 0.3 }], seed: 17, scale: [1, 1], y: 0.0335, colorJitter: 0.25, castShadow: true });
+    group.add(loose);
+  }
+
+  if (kind === 'indoor') {
+    const HW = 16, HD = 27, HH = 12; // roomy enough that every camera preset stands inside the hall
+    // plaster walls, a dark green band, roof deck
+    const wallMat = (w, h) => pbr(tex.concrete({ size: 256, color: [224, 222, 214], joints: 0 }), w / 8, h / 8, { normalScale: new T.Vector2(0.15, 0.15) });
+    for (const zz of [-HD, HD]) plane(HW * 2, HH, wallMat(HW * 2, HH), 0, HH / 2, zz, 0, zz < 0 ? 0 : Math.PI);
+    for (const xx of [-HW, HW]) plane(HD * 2, HH, wallMat(HD * 2, HH), xx, HH / 2, 0, 0, xx < 0 ? Math.PI / 2 : -Math.PI / 2);
+    plane(HW * 2, HD * 2, pbr(tex.concrete({ size: 256, color: [120, 124, 128], joints: 4 }), HW * 2 / 4, HD * 2 / 4), 0, HH, 0, Math.PI / 2);
+    // concrete slab outside the green run-off, so the hall floor is not bare
+    const slab = flat(HW * 2, HD * 2, pbr(tex.concrete({ size: 256, color: [150, 152, 148], joints: 3 }), HW * 2 / 4, HD * 2 / 4, po(5)), 0);
+    slab.userData.slab = true;
+    floors.push(slab);
+    const panels = [], trims = [], pil = [];
+    const side = (cx, cz, ry, len) => { const n = Math.round(len / 1.25), pw = len / n; for (let i = 0; i < n; i++) { const o = -len / 2 + (i + 0.5) * pw, c = Math.cos(ry), s = Math.sin(ry); panels.push(placed(boxGeo(pw - 0.04, 2.6, 0.07, 1.5), cx + o * c, 1.3, cz - o * s, 0, ry, 0)); } };
+    side(0, -HD + 0.04, 0, HW * 2); side(0, HD - 0.04, 0, HW * 2); side(-HW + 0.04, 0, Math.PI / 2, HD * 2); side(HW - 0.04, 0, Math.PI / 2, HD * 2);
+    for (const [cx, cz, ry, len] of [[0, -HD + 0.07, 0, HW * 2], [0, HD - 0.07, 0, HW * 2], [-HW + 0.07, 0, Math.PI / 2, HD * 2], [HW - 0.07, 0, Math.PI / 2, HD * 2]]) {
+      trims.push(placed(boxGeo(len, 0.08, 0.12, 1.5), cx, 2.64, cz, 0, ry, 0));
+      trims.push(placed(boxGeo(len, 0.16, 0.1, 1.5), cx, 0.08, cz, 0, ry, 0));
+    }
+    for (let i = 0; i <= 5; i++) for (const zz of [-HD, HD]) pil.push(placed(boxGeo(0.45, HH, 0.3, 3), -HW + 0.5 + i * (HW * 2 - 1) / 5, HH / 2, zz + (zz < 0 ? 0.15 : -0.15)));
+    for (let i = 0; i <= 11; i++) for (const xx of [-HW, HW]) pil.push(placed(boxGeo(0.3, HH, 0.45, 3), xx + (xx < 0 ? 0.15 : -0.15), HH / 2, -HD + 0.5 + i * (HD * 2 - 1) / 11));
+    const padTex = tex.rubber({ size: 128, color: [255, 255, 255], rough: 0.7 });
+    for (const k of [padTex.map, padTex.roughnessMap, padTex.normalMap]) k.repeat.set(1, 1);
+    const padM = new T.Mesh(mergeGeos(panels), new T.MeshStandardMaterial({ color: '#1f5d4b', map: padTex.map, roughnessMap: padTex.roughnessMap, normalMap: padTex.normalMap, roughness: 1 }));
+    padM.receiveShadow = true; group.add(padM);
+    const trimM = new T.Mesh(mergeGeos(trims), new T.MeshStandardMaterial({ color: '#c9a36b', roughness: 0.45 })); trimM.receiveShadow = true; group.add(trimM);
+    const pilM = new T.Mesh(mergeGeos(pil), new T.MeshStandardMaterial({ color: '#c9cbc5', roughness: 0.9 })); pilM.receiveShadow = true; group.add(pilM);
+    // door, exit signs, scoreboard, sponsor banner
+    const dm = new T.Mesh(mergeGeos([placed(boxGeo(2.4, 2.5, 0.08, 1), -6.5, 1.25, -HD + 0.14), placed(boxGeo(2.4, 2.5, 0.08, 1), 6.5, 1.25, HD - 0.14)]), new T.MeshStandardMaterial({ color: '#8f989c', roughness: 0.4, metalness: 0.5 })); group.add(dm);
+    const exitM = new T.MeshBasicMaterial({ color: new T.Color(0.2, 1.6, 0.5) });
+    const ex1 = new T.Mesh(new T.BoxGeometry(0.7, 0.22, 0.06), exitM); ex1.position.set(-6.5, 2.9, -HD + 0.16); group.add(ex1);
+    const ex2 = ex1.clone(); ex2.position.set(6.5, 2.9, HD - 0.16); group.add(ex2);
+    const sb = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 96; const x = c.getContext('2d'); x.fillStyle = '#101418'; x.fillRect(0, 0, 256, 96); x.fillStyle = '#ffb341'; x.font = '700 56px monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('40 : 30', 128, 52); return new T.CanvasTexture(c); })();
+    const board = new T.Mesh(new T.PlaneGeometry(2.6, 0.98), new T.MeshBasicMaterial({ map: sb, color: new T.Color(1.3, 1.3, 1.3) })); board.position.set(0, 5.4, -HD + 0.05); group.add(board);
+    const bnr = new T.Mesh(new T.PlaneGeometry(7, 1.5), new T.MeshStandardMaterial({ color: '#1f5d73', roughness: 0.9, side: T.DoubleSide })); bnr.position.set(0, 4.2, HD - 0.05); bnr.rotation.y = Math.PI; group.add(bnr);
+    // indoor net-light: the hall details (trusses, ducts, lamps, windows) come from scenery.js
+    const det = makeHallDetails({ width: HW * 2, depth: HD * 2, height: HH, kind: 'indoor', seed: 4, bleachers: false, props: false });
+    group.add(det);
+    for (const p of det.userData.lights) lights.push(p);
+    group.userData.windows = det.userData.windowPositions;
+  } else {
+    // ---- outdoor: concrete path round the fence, grass with tufts / flowers / pebbles, wire fence + windscreen, trees, hedges, floodlight poles, hills and city on the horizon
+    const hz = scene.background && scene.background.isColor ? '#' + scene.background.getHexString() : '#c4dcf0';
+    const keep = { x0: -SX - 1.3, x1: SX + 1.3, z0: -SZ - 1.3, z1: SZ + 1.3 };
+    const path = flat(SX * 2 + 2.6, SZ * 2 + 2.6, pbr(tex.concrete({ size: 256, color: [168, 166, 158], joints: 2 }), (SX * 2 + 2.6) / 4, (SZ * 2 + 2.6) / 4, po(4)), 0.001);
+    path.receiveShadow = true;
+    const grass = makeGrass({ exclude: keep, area: { x0: -34, x1: 34, z0: -46, z1: 46 }, seed: 3, tufts: 3000, flowers: 240, pebbles: 280, quality: q });
+    Object.assign(grass.userData.ground.material, po(6)); // the lowest layer: path, run-off, court and lines all sit in front of it
+    group.add(grass); update.push(grass.userData.update);
+    const fence = makeFence({ w: SX * 2, d: SZ * 2, h: 3.6 }); group.add(fence); fenceSides = fence.userData.sides;
+    // windscreen: dark green fabric on the inside of the fence, lower 2 m (single-sided, so the camera outside still sees in)
+    const fab = tex.rubber({ size: 128, color: [255, 255, 255], rough: 0.9 });
+    const wsM = new T.MeshStandardMaterial({ color: '#2c5a46', map: fab.map, normalMap: fab.normalMap, roughnessMap: fab.roughnessMap, roughness: 1, side: T.FrontSide });
+    for (const zz of [-SZ, SZ]) { const w = plane(SX * 2, 2.1, wsM, 0, 1.1, zz + (zz < 0 ? 0.05 : -0.05), 0, zz < 0 ? 0 : Math.PI); w.receiveShadow = false; }
+    for (const xx of [-SX, SX]) { const w = plane(SZ * 2, 2.1, wsM, xx + (xx < 0 ? 0.05 : -0.05), 1.1, 0, 0, xx < 0 ? Math.PI / 2 : -Math.PI / 2); w.receiveShadow = false; }
+    // trees only where no camera preset sits (beyond 18 m sideways, 32 m lengthways); one draw per species variant
+    const area = { x0: -42, x1: 42, z0: -54, z1: 54 }, noTree = [{ x0: -18, x1: 18, z0: -32, z1: 32 }];
+    const cnt = (n) => Math.max(2, Math.round(n * q));
+    for (const [sp, n, sd, h] of [['broadleaf', 20, 11, [8, 12]], ['conifer', 11, 21, [9, 13]], ['palm', 4, 31, [7, 9]]]) {
+      const tg = makeTrees({ species: sp, count: cnt(n), area, exclude: noTree, seed: sd, height: h, spacing: 4.5 });
+      group.add(tg); update.push(tg.userData.update);
+    }
+    // shrubs and hedge clumps hugging the outside of the fence
+    const bush = new T.IcosahedronGeometry(1, 2);
+    for (let i = 0; i < bush.attributes.position.count; i++) { const p = bush.attributes.position, k = 0.85 + 0.3 * Math.abs(Math.sin(p.getX(i) * 7 + p.getZ(i) * 5)); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * 0.8, p.getZ(i) * k); }
+    bush.computeVertexNormals();
+    const gt = tex.grass({ size: 256 });
+    const bm = scatter({ geometry: bush, material: new T.MeshStandardMaterial({ map: gt.map, normalMap: gt.normalMap, roughnessMap: gt.roughnessMap, color: '#7a9a60', roughness: 1 }), count: Math.max(8, Math.round(34 * q)), area: { x0: -17, x1: 17, z0: -26, z1: 26 }, exclude: [{ x0: -SX - 1.6, x1: SX + 1.6, z0: -SZ - 1.6, z1: SZ + 1.6 }, { x0: -3.5, x1: 3.5, z0: -40, z1: -22 }], seed: 9, scale: [0.45, 1.1], y: 0.3, colorJitter: 0.4, castShadow: true });
+    group.add(bm);
+    // fallen leaves on the path and run-off
+    const leafG = new T.CircleGeometry(0.05, 6); leafG.rotateX(-Math.PI / 2);
+    const leafM = new T.MeshStandardMaterial({ color: '#b98a3c', roughness: 0.9, side: T.DoubleSide });
+    const leaves = scatter({ geometry: leafG, material: leafM, count: Math.round(60 * q), area: { x0: -SX - 1.2, x1: SX + 1.2, z0: -SZ - 1.2, z1: SZ + 1.2 }, exclude: [{ x0: -W - 0.1, x1: W + 0.1, z0: -L - 0.1, z1: L + 0.1 }], seed: 13, scale: [0.6, 1.4], y: 0.012, colorJitter: 0.55 });
+    leaves.receiveShadow = false; group.add(leaves);
+    // floodlight poles at the four fence corners (switched off in daylight)
+    const poleG = [], headG = [];
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const x = sx * (SX + 0.9), z = sz * (SZ + 0.9);
+      const p = new T.CylinderGeometry(0.1, 0.17, 9.5, 10); poleG.push(placed(p, x, 4.75, z));
+      headG.push(placed(boxGeo(1.4, 0.55, 0.28, 1), x, 9.6, z, 0, Math.atan2(-sx, -sz), 0));
+    }
+    addMesh(poleG, new T.MeshStandardMaterial({ color: '#7d878d', roughness: 0.45, metalness: 0.7 }));
+    addMesh(headG, new T.MeshStandardMaterial({ color: '#d4d9db', roughness: 0.3, metalness: 0.5, emissive: '#fff4d8', emissiveIntensity: 0.08 }));
+    group.add(makeSkyline({ haze: hz, radius: 120, seed: 5 }));
+    // the sun's god-rays are a screen-space effect (fx.js); no fixture shafts outdoors
+  }
+
+  group.userData.update = (t) => { for (const f of update) f(t); };
+  return { group, floor, floors, lights, kind, fenceSides };
 }
+
+const TAU_ = Math.PI * 2;
 
 // Kids' tennis (Tennis10s) courts drawn on top of the full court: red (about 11 m x 5.5 m) and orange (about 18 m x 6.4 m).
 export function buildMini(kind) {
