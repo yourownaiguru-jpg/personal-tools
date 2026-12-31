@@ -338,7 +338,7 @@ export class Viewer {
     applyState(a, st);
     const tips = L.tips.map((q) => P(q.x, q.y, q.z));
     const step = this.lesson.steps[this.stepAt(Math.max(0, t))];
-    poseHand(this.handL, { wrist: armL.wrist, ey: eyL, n: nL, tips, dist: dL, thumbTip: thumb, labelDir: zG, thumbLabelDir: zG.clone().multiplyScalar(-1), showLabels: this.labels && step.fn !== false });
+    poseHand(this.handL, { wrist: armL.wrist, ey: eyL, n: nL, tips, dist: dL, thumbTip: thumb, labelDir: zG, thumbLabelDir: zG.clone().multiplyScalar(-1), showThumb: this.lesson.id === 'hand', showLabels: this.labels && step.fn !== false });
     // right hand: thumb and index hold the pick, the others curl
     const tR = new T.Vector3().crossVectors(eyR, nR).normalize();
     const thumbR = armR.wrist.clone().addScaledVector(eyR, 0.066).addScaledVector(tR, 0.004).addScaledVector(nR, -0.002);

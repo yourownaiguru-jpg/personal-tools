@@ -192,3 +192,10 @@ table.cmp thead th { background: #eaf3ef; }
 .chord .cell.top { height: 18px; border-bottom: 2px solid #3b2a1a; }
 .chord .cell.dot { color: #fff; background: #b8532a; border-radius: 50%; width: 18px; height: 18px; margin: 2px auto; border-bottom: 0; }
 .chord-strings { font-size: 11px; color: #6b5b4b; margin-top: 4px; }
+
+/* Microphone tuner */
+.mic-note { font-size: 26px; font-weight: 800; margin: 10px 0 4px; min-height: 34px; }
+.mic-note[data-state="ok"] { color: #1f7a4d; }
+.mic-note[data-state="flat"], .mic-note[data-state="sharp"] { color: #b8532a; }
+.mic-meter { position: relative; height: 14px; border-radius: 8px; background: linear-gradient(90deg, #e9c9b8 0 45%, #bfe3cf 45% 55%, #e9c9b8 55% 100%); margin: 6px 0 8px; max-width: 360px; }
+.mic-needle { position: absolute; top: -4px; left: 50%; width: 4px; height: 22px; margin-left: -2px; background: #3b2a1a; border-radius: 2px; transition: left 0.12s linear; }
