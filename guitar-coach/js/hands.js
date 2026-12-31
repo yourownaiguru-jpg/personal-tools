@@ -127,7 +127,8 @@ export function poseHand(rig, H) {
   setLimb(th.segs[0], th.p[0], th.p[1]); setLimb(th.segs[1], th.p[1], th.p[2]);
   th.joints[0].position.copy(th.p[0]); th.joints[1].position.copy(th.p[1]); th.tip.position.copy(th.p[2]);
   if (rig.labels && rig.labels[4]) {
-    const lab = rig.labels[4]; lab.visible = !!H.showLabels && !!H.thumbTip;
+    // The thumb sits behind the neck, so its badge is shown only where the thumb is the topic (the fretting-hand lesson).
+    const lab = rig.labels[4]; lab.visible = !!H.showLabels && !!H.thumbTip && H.showThumb !== false;
     if (lab.visible) lab.position.copy(th.p[2]).addScaledVector(H.thumbLabelDir || pole, 0.024);
   }
   rig.err = err;

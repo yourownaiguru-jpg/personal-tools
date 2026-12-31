@@ -33,3 +33,6 @@ node --experimental-websocket tests/run.mjs http://127.0.0.1:8932/tests/sync.htm
 ```
 
 `tests/lab.html?lesson=em&cols=3` renders a contact sheet of a lesson for visual review.
+
+## Microphone tuner
+On the Gear and care tab, "Listen to my guitar" uses the microphone to name the nearest string and say how many cents flat or sharp it is. The pitch is worked out on the device with the YIN method (`js/pitch.js`); no audio is recorded, stored or sent, and the microphone stops when you press stop or hide the page. `node tests/pitch.mjs` checks the detector on synthetic notes (all six strings within 1 cent, off-pitch notes, noise and silence). The tuner was tested end to end in Chrome with a synthetic tone; it has not been tried with a real guitar and room noise.

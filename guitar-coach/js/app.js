@@ -5,6 +5,7 @@ import { DRILLS } from './drills.js';
 import { WEEKS, PHASES, LEVELS, CHECKUPS, levelOfWeek, levelStartWeek, sessionMinutes, shortVersion, dailyMinutes } from './curriculum.js';
 import { PARENT, SIZES, CARE, SAFETY, ROUTINE, TEACHER_NOTE } from './guide.js';
 import { CHORDS } from './chords.js';
+import { yin, nearestString, advice } from './pitch.js';
 
 // ------------------------------------------------------------------ tiny DOM helper (text only, no innerHTML)
 function h(tag, attrs, ...kids) {
@@ -377,6 +378,47 @@ function renderParent(p) {
   PARENT.forEach((g) => p.append(guideCard(g)));
 }
 
+
+// ---- microphone tuner: pitch is worked out on this device; no audio is recorded, stored or sent
+let micStop = null;
+function micTuner() {
+  const status = h('p', { class: 'muted', 'aria-live': 'polite', text: 'Press the button, allow the microphone, then pluck one string.' });
+  const big = h('div', { class: 'mic-note', text: '–' });
+  const meter = h('div', { class: 'mic-meter', role: 'img', 'aria-label': 'Tuning needle' }, h('i', { class: 'mic-needle' }));
+  const btn = h('button', { class: 'btn primary' }, '🎤 Listen to my guitar');
+  const stop = () => { if (micStop) { micStop(); micStop = null; } btn.textContent = '🎤 Listen to my guitar'; big.textContent = '–'; meter.firstChild.style.left = '50%'; };
+  btn.addEventListener('click', async () => {
+    if (micStop) { stop(); status.textContent = 'Stopped. The microphone is off.'; return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { status.textContent = 'This browser cannot use the microphone. Use the reference tones above.'; return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      const AC = window.AudioContext || window.webkitAudioContext, ctx = new AC();
+      if (ctx.state === 'suspended') await ctx.resume().catch(() => {});
+      const src = ctx.createMediaStreamSource(stream), an = ctx.createAnalyser(); an.fftSize = 4096; src.connect(an);
+      const buf = new Float32Array(an.fftSize); let timer = null, last = 0;
+      const tick = () => {
+        an.getFloatTimeDomainData(buf);
+        const r = yin(buf, ctx.sampleRate);
+        if (r && r.clarity > 0.85) {
+          const n = nearestString(r.freq), a = advice(n.cents);
+          big.textContent = `${n.string.note} (string ${n.string.n})`; big.dataset.state = a.state;
+          meter.firstChild.style.left = `${50 + Math.max(-50, Math.min(50, n.cents)) * 0.9}%`;
+          status.textContent = `${a.text}. Heard ${r.freq.toFixed(1)} Hz.`; last = performance.now();
+        } else if (performance.now() - last > 1500) { big.textContent = '–'; big.dataset.state = ''; status.textContent = 'Listening… pluck one string and let it ring.'; meter.firstChild.style.left = '50%'; }
+      };
+      timer = setInterval(tick, 120);
+      micStop = () => { clearInterval(timer); stream.getTracks().forEach((t) => t.stop()); ctx.close().catch(() => {}); };
+      btn.textContent = '■ Stop listening'; status.textContent = 'Listening… pluck one string and let it ring.';
+    } catch (e) {
+      status.textContent = e && e.name === 'NotAllowedError' ? 'The microphone is blocked. You can allow it in the browser settings, or use the reference tones above.' : 'Could not start the microphone. Use the reference tones above.';
+    }
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && micStop) { stop(); status.textContent = 'Stopped because the page was hidden. The microphone is off.'; } });
+  return h('div', { class: 'card' }, h('h2', { text: 'Tuner: listen to my guitar' }),
+    h('p', { class: 'muted', text: 'The microphone is used only to hear the pitch. Nothing is recorded or sent anywhere, and it switches off when you press stop.' }),
+    h('div', { class: 'row' }, btn), big, meter, status);
+}
+
 // ------------------------------------------------------------------ GEAR, CARE, TUNER AND SAFETY
 const TUNE = [[6, 'E', 40, 'Low E (6)'], [5, 'A', 45, 'A (5)'], [4, 'D', 50, 'D (4)'], [3, 'G', 55, 'G (3)'], [2, 'B', 59, 'B (2)'], [1, 'E', 64, 'High E (1)']];
 function renderGear(p) {
@@ -384,7 +426,7 @@ function renderGear(p) {
     h('p', { class: 'muted', text: 'Tap a string to hear its note. Pluck your string and turn the peg until it sounds like the same note. No microphone is used. Tune from the thickest to the thinnest.' }),
     h('div', { class: 'tuner' }, TUNE.map(([s, n, m, label]) => h('button', { class: 'btn tone', 'aria-label': `Play ${label}, ${Math.round(midiToFreq(m))} hertz`, onclick: () => { startSound(); synth.tone(m, synth.now + 0.03, 3.2); } }, h('b', { text: n }), h('span', { text: label }), h('small', { text: Math.round(midiToFreq(m)) + ' Hz' })))),
     h('div', { class: 'row', style: 'margin-top:8px' }, link('tune', '▶ Tuning in 3D')));
-  p.append(tuner);
+  p.append(tuner, micTuner());
   p.append(h('div', { class: 'card' }, h('h2', { text: SIZES.title }),
     h('div', { style: 'overflow-x:auto' }, h('table', { class: 'cmp' }, h('thead', null, h('tr', null, h('th', { text: 'Your child' }), h('th', { text: 'Guitar size' }))), h('tbody', null, SIZES.items.map(([a, b]) => h('tr', null, h('th', { text: a }), h('td', { text: b })))))),
     h('ul', { style: 'margin-top:8px' }, SIZES.notes.map((t) => h('li', { text: t })))));

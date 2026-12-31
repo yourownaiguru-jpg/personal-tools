@@ -29,21 +29,23 @@ Drums 39/0, Keyboard 42/0, Tabla 44/0). In Chrome, badminton's 15-minute start o
 6. **Guitar: chord diagrams.** Done for the seven chords taught (Em, Am, D, A, E, C, G) from the lesson shapes:
    a fretboard with x (not played), o (open) and finger numbers, shown under the caption on chord steps.
    Still to do: a song sheet for each tune.
-7. **Guitar: hand fix.** In the C-chord step the fretting hand floats off the neck, the numbered badges
+7. **Guitar: hand fix.** Partly done: the floating "T" thumb badge, which made it look as if the thumb was on the fretboard, now shows only in the fretting-hand lesson. The fingertips already land on the strings; the forearm and pick sizes still look thick.
+   Original note:  In the C-chord step the fretting hand floats off the neck, the numbered badges
    hover above the strings, and the thumb badge shows on the wrong side of the neck. Fix the rig's hand
    pose and keep the thumb behind the neck.
 8. **Guitar: tab strip and sound.** Done: on a chord step the strip now shows the chord as tab (0 open, x not played),
    and the first tap anywhere turns sound on unless the player muted it.
-9. **Guitar: microphone tuner (optional).** Analyse the pitch on the phone; nothing uploaded. This is
-   the most useful single addition for guitar.
-10. **Keyboard: stool poses.** "Too low" and "too high" look alike. Parent point and thumbs-up barely
+9. **Guitar: microphone tuner.** Done (Gear and care tab). YIN pitch detection on the device, tested on synthetic notes (node tests/pitch.mjs) and end to end in Chrome with a synthetic tone. Not yet tried with a real guitar or a noisy room.
+10. **Keyboard: stool poses.** Checked in a real browser: they read clearly (too low shows knees up and arms reaching; too high shows feet in the air with a label). The earlier note came from small headless renders. No change needed.
+    Original note:  "Too low" and "too high" look alike. Parent point and thumbs-up barely
     show from the parent camera.
 11. **Drums: foot taps are not in the sync test.** Measure them too. Some camera angles clip scenery,
     such as the bed in the small-room pad lesson.
 12. **Tabla: parent hand poses** for clapping and waving, and the kneel and half-lotus poses, need a
     proper look.
 13. **Hand and finger detail.** The hands are simple blocks and the finger curl is crude in most coaches.
-14. **Mobile layout.** Phone widths were not checked for Guitar, Keyboard, Tabla or Guitar's sound panel.
+14. **Mobile layout.** Checked at 390 px wide for Guitar, Keyboard, Drums, Tabla, Badminton and Basketball: no sideways scroll. Not checked: every tab on every coach.
+    Original note:  Phone widths were not checked for Guitar, Keyboard, Tabla or Guitar's sound panel.
 15. **Real-device checks** of audio timing and speed on a phone are still untested.
 16. **Real content review.** A teacher or coach should review the drill lists (108 guitar, 100 tabla,
     92 keyboard, 89 drums) and the tabla stroke choices, which differ between schools.
