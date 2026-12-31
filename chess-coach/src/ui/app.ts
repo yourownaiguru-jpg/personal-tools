@@ -52,7 +52,7 @@ export class App {
     root.innerHTML = `<div class="wrap">
       <header><div><div class="eyebrow">Play a friendly coach</div><h1>Chess Coach</h1></div><nav aria-label="Pages"><button type="button" class="linkbtn" id="nav-stats">My stats</button></nav></header>
       <main id="screen"></main>
-      <p class="foot">No login. No ads. Everything stays on this device.<br>Colours: Colour Studio combination No. 268 · <a href="../chess-practice/">Chess Practice</a> · <a href="../tools/">More free tools</a></p>
+      <p class="foot">No login. No ads. Everything stays on this device.<br>Colours: Colour Studio combination No. 268 · <a href="../chess-practice/">Chess Practice</a> · <a href="../tools/">More free tools</a> · <a href="https://www.instagram.com/yourownaiguru/" target="_blank" rel="noopener">Instagram</a></p>
     </div>`
     this.main = root.querySelector('#screen') as HTMLElement
     ;(root.querySelector('#nav-stats') as HTMLElement).onclick = () => this.showStats()
