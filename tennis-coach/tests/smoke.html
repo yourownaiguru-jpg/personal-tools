@@ -1,0 +1,59 @@
+<!doctype html><meta charset="utf-8"><title>smoke</title><pre id="out">running</pre>
+<iframe id="f" width="1200" height="900" src="../index.html?debug"></iframe>
+<script>
+const out=[]; const ok=(n,c)=>out.push((c?'PASS ':'FAIL ')+n);
+const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
+f.addEventListener('load', async()=>{
+  try{
+  await wait(1500);
+  const w=f.contentWindow, d=f.contentDocument, bd=w.__bd;
+  ok('app booted', !!bd && !!bd.viewer);
+  ok('stage canvas present', !!d.querySelector('canvas.stage-canvas'));
+  ok('week 1 shows 2 sessions', d.querySelectorAll('.session').length===2);
+  ok('5 blocks per session', d.querySelectorAll('#sess-1a .blocks > li').length===5);
+  // expand a drill
+  d.querySelector('#sess-1a details summary').click(); await wait(50);
+  ok('drill body present', d.querySelector('#sess-1a details[open] .dbody')?.textContent.includes('How to do it'));
+  // level buttons
+  d.querySelector('.lvl[data-l="intermediate"]').click(); await wait(100);
+  ok('intermediate jumps to week 14', d.querySelector('.wk-title').textContent.includes('Orange court'));
+  d.querySelector('.lvl[data-l="advanced"]').click(); await wait(100);
+  ok('advanced jumps to week 40', d.querySelector('.badge.advanced')!==null && d.querySelector('.wk-title').textContent==='Serve plan');
+  // short plan toggle
+  const cb=[...d.querySelectorAll('.card .row input[type=checkbox]')].find(x=>x.parentElement.textContent.includes('Short on time'));
+  cb.click(); await wait(100);
+  ok('short plan has fewer blocks', d.querySelectorAll('#sess-40a .blocks > li').length===4);
+  [...d.querySelectorAll('.card .row input[type=checkbox]')].find(x=>x.parentElement.textContent.includes('Short on time')).click(); await wait(50);
+  // mark done persists
+  d.querySelector('#sess-40a .done input').click(); await wait(50);
+  ok('done saved', JSON.parse(w.localStorage.getItem('tennis-coach.v1')).done['40a']===true);
+  // tabs
+  for (const t of ['year','learn','rules','setup','week']) { d.querySelector(`.tab[data-tab="${t}"]`).click(); await wait(120);
+    ok('tab '+t+' renders', d.querySelector('#panel').children.length>0); }
+  d.querySelector('.tab[data-tab="year"]').click(); await wait(100);
+  ok('year: 52 week chips', d.querySelectorAll('.wchip').length===52);
+  ok('year: progress 1 of 104', d.querySelector('#panel').textContent.includes('1 of 104'));
+  d.querySelector('.tab[data-tab="learn"]').click(); await wait(100);
+  ok('learn: 22 lessons', d.querySelectorAll('.lcard').length===22);
+  // play every lesson and step through it without errors
+  let errs=[]; w.addEventListener('error',e=>errs.push(e.message));
+  for (const l of bd.LESSONS){ bd.showLesson(l.id,{play:false}); const v=bd.viewer; for(let i=0;i<l.steps.length;i++){ v.seekStep(i);} v.setTime(v.total*0.5); v.play(); v.setTime(v.total); }
+  ok('all lessons run without errors', errs.length===0);
+  ok('caption updates', d.querySelector('#cap-title').textContent.length>0);
+  // session runner
+  d.querySelector('.tab[data-tab="week"]').click(); await wait(100);
+  [...d.querySelectorAll('.btn')].find(b=>b.textContent.includes('Start session')).click(); await wait(100);
+  ok('runner opens', !d.querySelector('#run').hidden && d.querySelector('#rt').textContent.includes(':'));
+  [...d.querySelectorAll('#run .btn')].find(b=>b.textContent.includes('Pause')).click(); await wait(50);
+  ok('runner pause toggles', [...d.querySelectorAll('#run .btn')].some(b=>b.textContent.includes('Resume')));
+  for(let i=0;i<8;i++){ const n=[...d.querySelectorAll('#run .btn')].find(b=>/Next|Finish/.test(b.textContent)); if(n) n.click(); await wait(30); }
+  ok('runner reaches done', d.querySelector('#run').textContent.includes('Session complete'));
+  [...d.querySelectorAll('#run .btn')].find(b=>b.textContent.includes('Mark session done')).click(); await wait(80);
+  ok('runner marks done and closes', d.querySelector('#run').hidden);
+  // privacy: no network calls beyond same-origin
+  const ext=performance.getEntriesByType('resource').map(r=>r.name).filter(n=>!n.startsWith(location.origin));
+  ok('no external requests', ext.length===0);
+  }catch(e){ ok('exception '+e.message,false); }
+  document.getElementById('out').textContent=out.join('\n')+'\nDONE';
+});
+</script>
