@@ -10,7 +10,7 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
-    paths: ['expense-tracker/**', 'lipikala/**', 'growing-citizens/**', 'vidya-shakti/**', 'colour-studio/**', 'chess-practice/**', 'chess-coach/**', 'cricket-game/**', 'share-safe-photo/**', 'photo-palette/**', 'document-scanner/**', 'background-remover/**', 'badminton-coach/**', 'tennis-coach/**', 'football-coach/**', 'basketball-coach/**', 'cricket-coach/**', 'first-principles-ai/**', 'tools/**', 'work-with-me/**', '.github/workflows/deploy.yml']
+    paths: ['expense-tracker/**', 'lipikala/**', 'growing-citizens/**', 'vidya-shakti/**', 'colour-studio/**', 'chess-practice/**', 'chess-coach/**', 'cricket-game/**', 'share-safe-photo/**', 'photo-palette/**', 'document-scanner/**', 'background-remover/**', 'badminton-coach/**', 'tennis-coach/**', 'football-coach/**', 'basketball-coach/**', 'cricket-coach/**', 'sketchboard/**', 'first-principles-ai/**', 'tools/**', 'work-with-me/**', '.github/workflows/deploy.yml']
   workflow_dispatch:
 
 permissions:
@@ -96,6 +96,8 @@ jobs:
           cp -r basketball-coach/. _site/basketball-coach/
           mkdir -p _site/cricket-coach
           cp -r cricket-coach/. _site/cricket-coach/
+          mkdir -p _site/sketchboard
+          cp -r sketchboard/. _site/sketchboard/
           mkdir -p _site/first-principles-ai
           cp -r first-principles-ai/. _site/first-principles-ai/
           mkdir -p _site/tools _site/work-with-me
