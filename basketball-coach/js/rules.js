@@ -1,0 +1,136 @@
+// Rules and parent guidance, written in plain language. Rules follow the FIBA (international) basketball rules, with notes for children.
+// Where children's leagues differ, the text says so. If your league has its own rules, follow them.
+export const RULES = [
+  { id: 'game', title: 'The game', scene: 'court', items: [
+    'Two teams try to score more points than the other by shooting the ball through the opponent\'s hoop.',
+    'In full 5v5 basketball each team has 5 players on the court. A game is four quarters of 10 minutes. Children play shorter games, and you can shorten them further.',
+    'The court is 28 m long and 15 m wide. The hoop (ring) is 3.05 m high. Children often use a lower hoop (2.4 to 2.6 m) and a smaller ball (size 5).',
+    'Most home practice uses one hoop and half the court, which is also how 3x3 is played.',
+  ] },
+  { id: 'scoring', title: 'Scoring', scene: 'scoring', items: [
+    'A basket from a free throw is 1 point.',
+    'A basket from inside the three-point line is 2 points.',
+    'A basket from behind the three-point line is 3 points. Both feet must be behind the line (not touching it) when the shot starts.',
+    'A shot with a foot on the line counts as 2 points.',
+    'A ball that goes into your own hoop counts as 2 points for the other team.',
+    'In 3x3: a basket inside the arc is 1 point and a basket from behind the arc is 2 points.',
+  ] },
+  { id: 'start', title: 'Starting the game and who gets the ball', scene: 'possession', items: [
+    'The game starts with a jump ball at the centre circle. The referee tosses the ball up between two opposing players, and each tries to tap it to a team-mate.',
+    'After that, a "possession arrow" decides who gets the ball when both teams hold it at once (a "held ball"). The arrow points to the team that gets the next throw-in, and then it flips to the other team.',
+    'After a made basket, the other team puts the ball back in play from behind the end line, under the hoop.',
+    'The ball is out of bounds when it touches the floor on or outside a line, or touches a player who is out of bounds. The team that did not touch it last throws it in.',
+    'On a throw-in the thrower has 5 seconds to pass the ball and must not step on to the court first.',
+  ] },
+  { id: 'moving', title: 'Moving with the ball', scene: 'violations', items: [
+    'You may move around while you dribble (bounce the ball with one hand at a time). You may use either hand.',
+    'When you stop dribbling and hold the ball, you must pass or shoot. You may not dribble again. That is a "double dribble".',
+    'Travelling: taking more steps than the rules allow while holding the ball. After you catch the ball you may take two steps. If you drag or lift your pivot foot, that is travelling too.',
+    'Pivot: when you stop with the ball, one foot is your "pivot foot". It must stay on the spot while you turn with the other foot.',
+    '"Carrying": turning the ball over with the hand under the ball while dribbling is not allowed (this is for older players, and referees are relaxed with young children).',
+    'All of these are violations, not fouls. The other team gets the ball.',
+  ] },
+  { id: 'time', title: 'Time rules', scene: 'possession', items: [
+    'A shot clock gives a team 24 seconds to take a shot in 5v5, and 12 seconds in 3x3. Many children\'s games do not use a shot clock.',
+    '3 seconds: an attacker may not stay in the key (the painted box) for more than 3 seconds in a row while their team has the ball.',
+    '5 seconds: a player who is closely guarded and holding the ball must pass, shoot or dribble within 5 seconds.',
+    '8 seconds: a team has 8 seconds to bring the ball past the half-way line. Once the ball is in the front half, the team may not take it back over the line. Children\'s leagues often relax this.',
+    'Free throw: the shooter has 5 seconds.',
+  ] },
+  { id: 'fouls', title: 'Fouls', scene: 'fouls', items: [
+    'A foul is illegal contact, or unsporting behaviour. The usual fouls are pushing, holding, hitting, tripping, charging into a defender who is set, and blocking by moving into someone.',
+    'A little contact is normal in basketball. A foul is when the contact gives one team an unfair advantage.',
+    'Fouled while shooting and the shot misses: 2 free throws for a 2-point shot, 3 for a 3-point shot. If the shot goes in, the basket counts and the shooter gets 1 free throw.',
+    'Fouled but not shooting: the other team throws the ball in, unless the team is in the "bonus" (see below).',
+    'A team\'s 5th foul in a quarter means every foul after that gives the other team 2 free throws. This is called the bonus.',
+    'In FIBA basketball a player who has 5 fouls must leave the game. Some children\'s leagues use a smaller number: check yours.',
+    'Fouls to avoid: reaching, pushing the player with the ball, holding a shirt, and hitting the arm of the shooter. Use your feet.',
+  ] },
+  { id: 'freethrow', title: 'Free throws', scene: 'freethrow', items: [
+    'The shooter stands behind the free-throw line and has 5 seconds to shoot. The shooter may not step over the line until the ball hits the ring.',
+    'Other players line up beside the key, and may not move into the key until the ball leaves the shooter\'s hands.',
+    'Each free throw that goes in is 1 point. Nobody may touch the shooter or distract them.',
+  ] },
+  { id: '3x3', title: '3x3 basketball', scene: 'threebythree', items: [
+    'Three players on each team (and one substitute), on a half court with one hoop.',
+    'The game ends when a team reaches 21 points, or at the end of 10 minutes, whichever comes first. The team with more points wins. A tie goes to overtime: the first team to score 2 points wins.',
+    'A basket inside the arc is 1 point. A basket outside the arc is 2 points.',
+    'Shot clock: 12 seconds. A coin toss decides who has the ball first.',
+    'Every possession starts with a "check": the defender and the attacker exchange the ball at the top of the arc.',
+    'After a made basket, a player of the other team gets the ball from under the hoop. After a defensive rebound or a steal, the ball must be taken behind the arc, by dribbling or passing, before the team may attack.',
+    'Players are allowed to take the ball behind the arc themselves, and the game is played with a size 6 ball. Children can use a smaller ball and a lower hoop.',
+  ] },
+  { id: 'kids', title: 'Children\'s basketball and mini-basketball', scene: 'court', items: [
+    'Mini-basketball is the form for children under about 12. It uses a lower hoop (2.60 m), a smaller ball (size 5), and shorter games.',
+    'Children\'s rules vary. Common ones: more substitutions, everyone plays, a man-to-man defence only (no zone), a smaller court, shorter quarters, and fewer rules about time.',
+    'If you play a league, ask for its rules. At home, use the simplest version: no score for young children, or a simple count of "baskets for our team".',
+    '3x3 is great for children: fewer players mean more touches of the ball and more fun.',
+  ] },
+  { id: 'manners', title: 'Good manners', scene: null, items: [
+    'Shake hands with the other team at the end of the game and say "good game".',
+    'Help a player up if they fall. Say sorry after a foul.',
+    'Accept the referee\'s decision, even when you do not agree.',
+    'Cheer for team-mates. Never blame them for a miss.',
+    'Pass the ball back if it rolls into another game. Thank the person who helps you.',
+  ] },
+];
+
+export const COMPARE = [
+  ['', '5v5 (FIBA)', '3x3', 'Mini-basketball (kids)'],
+  ['Players on court', '5 against 5', '3 against 3', '5 against 5 (or 4v4, 3v3)'],
+  ['Hoops used', 'Both ends', 'One, half court', 'Often one, or both'],
+  ['Hoop height', '3.05 m', '3.05 m', '2.60 m (2.4 m for the smallest)'],
+  ['Ball', 'Size 7 (men), size 6 (women)', 'Size 6 ball', 'Size 5 (about 12 and under)'],
+  ['Scoring', '1 free throw, 2 inside, 3 outside', '1 inside, 2 outside', '1, 2 and 3 (check your league)'],
+  ['Game time', '4 x 10 minutes', '10 minutes or first to 21', 'Shorter; your league decides'],
+  ['Shot clock', '24 seconds', '12 seconds', 'Often none'],
+  ['Good for', 'Team play and positions', 'More touches, fast and simple', 'Learning skills and having fun'],
+];
+
+export const SETUP = [
+  { title: 'The court at home or in your society', items: [
+    'A full court is 28 m by 15 m, but you do not need it. A half court with one hoop is perfect, and a driveway with a single hoop works well.',
+    'Look for a flat, clean surface with no stones, sand or oil. Smooth concrete or asphalt is fine for dribbling, but it is hard on joints: keep sessions short on it and check the shoes.',
+    'No lines? Use chalk (outdoors) or tape (indoors) to mark a free-throw line (4.6 m from the backboard), a key, and a three-point line.',
+    'No hoop? Use a laundry basket or bin on a chair for shooting practice, or a hoop on a wall. A lower hoop (2.4 to 2.6 m) is better for ages 6 to 8.',
+    'Make sure the hoop and pole are stable and cannot tip over. Use weights or anchors for portable hoops, and check them every month.',
+  ] },
+  { id: 'space', title: 'Small spaces and apartment blocks', items: [
+    'Ball handling needs only 2 m by 2 m. Dribble in place, do figure 8s and ball slaps, and practise wall passes against a wall.',
+    'A foam ball or a low-bounce ball is quiet. A rug or yoga mat cuts the noise for stationary dribbling. Avoid loud bouncing at night or near neighbours.',
+    'A mini hoop on a door or a bucket on a chair is enough for form shooting. Use a soft ball inside.',
+    'Use cones, bottles or shoes as "defenders" and mark spots with tape or chalk.',
+    'In a car park or society ground, agree on a time with neighbours and keep away from cars, windows and glass. Look behind you before you shoot or pass.',
+  ] },
+  { id: 'equip', title: 'Equipment', items: [
+    'Ball: a size 5 ball (about 69 cm round) for ages 6 to 11. A smaller, lighter ball (size 4) can help the smallest. Older players move up to size 6 or 7. A rubber ball is best for outdoor courts, and a leather or composite ball is best indoors.',
+    'Shoes: a pair of basketball or court shoes that fit well and give good ankle and grip support. Keep the laces tied. Avoid sandals and slippers.',
+    'Clothing: light, loose clothes. A water bottle, a towel and a small snack. A cap for the sun.',
+    'Optional: 6 cones or bottles, chalk or tape, a stopwatch or phone timer, a whistle for games, a lower hoop, and a small mat for floor stretches.',
+  ] },
+  { id: 'safety', title: 'Safety, heat and ankles', items: [
+    'Always warm up. Cold muscles are more likely to be injured. Include ankles and a few jumps.',
+    'Ankles are the most commonly injured place in basketball. Good shoes, a flat surface and soft landings keep them safe. If an ankle rolls and hurts, stop, rest and see a doctor if it swells or hurts to walk.',
+    'Never hang on the rim or the net. A hoop can tip or break. Never push a player in the air.',
+    'Fingers: do not try to catch hard passes with stiff fingers. Jammed fingers are common. Keep nails short.',
+    'Heat: avoid playing outdoors in the hottest part of the day. Drink water before, during and after. Take breaks in the shade. Stop if the child feels dizzy, sick or has a headache.',
+    'Rest days matter. Two sessions a week is a good balance with school and play. Growing children need sleep.',
+    'Under-10s: keep jumping practice light and focus on landing. No heavy weights. Strength comes from body-weight work.',
+    'Stop a drill if it hurts. This tool is not medical advice. For any health concern, check with a doctor or a qualified coach.',
+  ] },
+  { id: 'coach', title: 'How to be a good home coach', items: [
+    'Keep it short: one or two tips per session. Praise effort first, then give one simple fix.',
+    'Use the same words each time (for example "BEEF" for shooting, "right, left, up" for layups, "low and wide" for defence).',
+    'Make drills easy first, so the child succeeds. Make them harder only after 7 or 8 out of 10.',
+    'Let the child win sometimes. Use handicaps (for example, the parent uses the weak hand) so games stay close.',
+    'Do not worry about being a great player. Demonstrate slowly, or use the 3D lessons here to show the idea.',
+    'Stop while it is still fun. A session that ends with a smile gets the child back next time.',
+    'Right-handed children use the plans as written. For left-handed children, simply mirror left and right.',
+  ] },
+  { id: 'ages', title: 'Ages and how to adapt', items: [
+    'Ages 6 to 8: shorter drills (3 to 5 minutes each), lots of games, a lower hoop, a smaller ball and no scoring pressure. Skip the hardest moves: behind the back, between the legs, jump shots.',
+    'Ages 9 to 11: follow the plan as written. Add the "harder" tips when the "easier" version feels comfortable.',
+    'Ages 12 and up: add the "harder" tips freely, play full-length games, and use the Advanced level sooner.',
+    'If your child is behind the plan, that is fine. Repeat a week. If ahead, jump to the next level with "Start at your level".',
+  ] },
+];
