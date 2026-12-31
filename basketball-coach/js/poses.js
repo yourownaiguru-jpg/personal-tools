@@ -210,6 +210,55 @@ const RAW = {
   // referee: hands out flat = no basket / "safe"
   refSafe: { ru: [0.7, -0.4, -0.1], rf: [0.9, -0.2, -0.3], lu: [-0.7, -0.4, -0.1], lf: [-0.9, -0.2, -0.3] },
 
+
+  // ---------------------------------------------------------------- V2: clear stepping poses
+  // layup step 2: the LEFT foot has just landed ahead, the right foot trails and is about to swing up
+  layupPlant: { lean: 12, hp: 20, ...stance(0.56, [0.12, 0.34], [-0.12, -0.16]), ...ballTwo(0.1, 0.26, -0.3) },
+  // jump stop in the air: both feet off the floor, knees bent, ball held in two hands
+  jumpStopAir: { lean: 10, hp: 10, lift: 0.16, rA: [0.2, -0.44, -0.04], lA: [-0.2, -0.44, 0.04], rK: [0.2, 0.1, -1], lK: [-0.2, 0.1, -1], ...ballTwo(0.0, 0.2, -0.32, OUT_R, OUT_L) },
+  // stride (one-two) stop: left foot lands first, ahead
+  strideA: { lean: 14, hp: 10, ...stance(0.6, [0.12, 0.3], [-0.12, -0.3]), ...ballTwo(0.0, 0.2, -0.32, OUT_R, OUT_L) },
+  // stride stop: right foot lands second, both now planted (left is the pivot foot)
+  strideB: { lean: 14, hp: 10, ...stance(0.52, [0.22, -0.12], [-0.2, -0.04]), ...ballTwo(0.0, 0.16, -0.3, OUT_R, OUT_L) },
+  // split step: a tiny hop so both feet land at the same time, wide, knees bent, ready to push off either way
+  splitStep: { lean: 14, hp: 10, lift: 0.07, rA: [0.26, -0.5, -0.04], lA: [-0.26, -0.5, 0.04], rK: [0.3, 0.1, -1], lK: [-0.3, 0.1, -1], rH: [0.3, 0.15, -0.42], rE: [1, -0.5, 0.4], lH: [-0.3, 0.15, -0.42], lE: [-1, -0.5, 0.4] },
+  // slide, step 1: lead (left) foot out to the side, back foot still
+  slideStep1: { lean: 16, hp: 12, ...stance(0.5, [0.1, 0.0], [-0.55, 0.0]), rH: [0.55, 0.26, -0.28], rE: [1, -0.5, 0.4], lH: [-0.55, 0.26, -0.28], lE: [-1, -0.5, 0.4] },
+  // slide, step 2: the other foot follows, back to a wide stance
+  slideStep2: { lean: 16, hp: 12, ...stance(0.5, [0.3, 0.0], [-0.3, 0.0]), rH: [0.55, 0.26, -0.28], rE: [1, -0.5, 0.4], lH: [-0.55, 0.26, -0.28], lE: [-1, -0.5, 0.4] },
+  // closeout chop steps: tiny quick steps, one hand high (A and B are the two feet)
+  chopA: { lean: 12, hp: 14, ...stance(0.5, [0.28, -0.12], [-0.28, 0.1]), rH: [0.18, 0.92, -0.14], rE: [1, 0.3, 0.3], lH: [-0.5, 0.2, -0.34], lE: [-1, -0.5, 0.3] },
+  chopB: { lean: 12, hp: 14, ...stance(0.5, [0.28, 0.1], [-0.28, -0.12]), rH: [0.18, 0.92, -0.14], rE: [1, 0.3, 0.3], lH: [-0.5, 0.2, -0.34], lE: [-1, -0.5, 0.3] },
+  // carioca / grapevine: step 1 = left foot crosses IN FRONT of the right
+  cariocaF: { twist: 20, lean: 6, ...stance(0.58, [0.14, 0.04], [0.2, -0.3]), ...{ ru: [1, 0.05, 0], rf: [1, 0.05, 0], lu: [-1, 0.05, 0], lf: [-1, 0.05, 0] } },
+  // carioca: step 3 = left foot crosses BEHIND the right
+  cariocaB: { twist: -20, lean: 6, ...stance(0.58, [0.14, -0.04], [0.2, 0.3]), ...{ ru: [1, 0.05, 0], rf: [1, 0.05, 0], lu: [-1, 0.05, 0], lf: [-1, 0.05, 0] } },
+  // carioca: step 2 = the right foot steps out to the side
+  cariocaSide: { twist: 0, lean: 6, ...stance(0.58, [0.45, 0.0], [0.05, 0.0]), ...{ ru: [1, 0.05, 0], rf: [1, 0.05, 0], lu: [-1, 0.05, 0], lf: [-1, 0.05, 0] } },
+  // backpedal: facing forward, small quick steps backwards, low
+  backpedal: { lean: 10, hp: 10, ...stance(0.55, [0.16, 0.34], [-0.16, -0.14]), rH: [0.35, 0.2, -0.4], rE: [1, -0.5, 0.4], lH: [-0.35, 0.2, -0.4], lE: [-1, -0.5, 0.4] },
+  // drop step: the back foot swings back and round, hips turn, ready to run the other way
+  dropStep: { twist: 28, lean: 14, hp: 8, ...stance(0.52, [0.4, 0.36], [-0.2, -0.16]), rH: [0.55, 0.2, -0.2], rE: [1, -0.5, 0.4], lH: [-0.4, 0.3, -0.4], lE: [-1, -0.5, 0.4] },
+  // jab step: a short, quick step of the right foot towards the hoop (ball by the hip)
+  jabStep: { lean: 12, hp: 10, ...stance(0.54, [0.12, -0.46], [-0.16, 0.14]), ...ballTwo(0.08, 0.12, -0.36, OUT_R, OUT_L) },
+  // one-leg balance (stork): left knee up, arms out
+  stork: { lean: 0, hp: 6, rth: [0.05, -1, 0], rsh: [0, -1, 0.02], lth: [-0.05, -0.05, -1], lsh: [-0.05, -1, 0.1], ru: [1, 0.05, 0], rf: [1, 0.05, 0], lu: [-1, 0.05, 0], lf: [-1, 0.05, 0] },
+  // rise onto the toes (calf raise), arms up
+  calfRaise: { lift: 0.09, ru: [0.3, 1, 0], rf: [0.1, 1, 0], lu: [-0.3, 1, 0], lf: [-0.1, 1, 0] },
+  // jump and stick the landing: both feet, knees over toes, arms forward, hold still
+  landStick: { lean: 20, hp: 8, ...stance(0.46, [0.22, -0.02], [-0.22, 0.02], [0.3, 0.1, -1], [-0.3, 0.1, -1]), rH: [0.28, 0.3, -0.5], rE: [1, -0.5, 0.2], lH: [-0.28, 0.3, -0.5], lE: [-1, -0.5, 0.2] },
+  // jump: explode up with arms up
+  jumpUp: { lean: -2, hp: 18, lift: 0.3, rA: [0.12, -0.5, 0.02], lA: [-0.12, -0.5, 0.02], rK: [0.2, 0.1, -1], lK: [-0.2, 0.1, -1], ru: [0.2, 1, 0], rf: [0.1, 1, 0], lu: [-0.2, 1, 0], lf: [-0.1, 1, 0] },
+  // skater hop: weight on the right leg, left leg swept behind, body leaning over the knee
+  skater: { tilt: 8, lean: 22, hp: 8, rA: [0.14, -0.5, -0.04], lA: [0.12, -0.3, 0.5], rK: [0.2, 0.1, -1], lK: [-0.2, -0.4, -0.4], rH: [-0.2, 0.0, -0.4], rE: [0.2, -1, 0.3], lH: [0.35, 0.1, -0.25], lE: [-0.6, -1, 0.1] },
+  skaterL: { tilt: -8, lean: 22, hp: 8, lA: [-0.14, -0.5, -0.04], rA: [-0.12, -0.3, 0.5], lK: [-0.2, 0.1, -1], rK: [0.2, -0.4, -0.4], lH: [0.2, 0.0, -0.4], lE: [-0.2, -1, 0.3], rH: [-0.35, 0.1, -0.25], rE: [0.6, -1, 0.1] },
+  // pick the ball up from the floor with a squat (back straight), not by bending the back
+  pickUp: { lean: 30, hp: 14, ...stance(0.34, [0.26, -0.12], [-0.26, -0.12], [0.4, 0.1, -1], [-0.4, 0.1, -1]), rH: [0.12, -0.5, -0.46], rE: [1, -0.5, 0.3], lH: [-0.12, -0.5, -0.46], lE: [-1, -0.5, 0.3] },
+  // wall sit / chair squat: thighs flat, back straight, hands on knees
+  chairSit: { lean: 2, hp: 6, ...stance(0.3, [0.18, -0.34], [-0.18, -0.34], [0.2, 0.1, -1], [-0.2, 0.1, -1]), rH: [0.14, 0.0, -0.4], rE: [1, -0.3, 0.3], lH: [-0.14, 0.0, -0.4], lE: [-1, -0.3, 0.3] },
+  // box-out turn: after the pivot, back to the attacker, wide base
+  boxTurn: { lean: 12, hp: 8, twist: 25, ...stance(0.52, [0.34, 0.1], [-0.3, -0.08]), rH: [0.5, 0.3, -0.2], rE: [1, 0, 0.4], lH: [-0.4, 0.1, -0.4], lE: [-1, -0.4, 0.4] },
+
   // ---------------------------------------------------------------- warm-up moves and general
   highKnee: { lean: -2, lift: 0.02, rth: [0.05, -0.15, -0.99], rsh: [0, -0.99, 0.05], lth: [-0.05, -0.99, 0.02], lsh: [0, -1, 0.02], ru: [0.3, -0.5, 0.8], rf: [0.05, 0.1, -1], lu: [-0.3, -0.5, -0.8], lf: [-0.05, 0.2, -1] },
   highKneeL: { lean: -2, lift: 0.02, lth: [-0.05, -0.15, -0.99], lsh: [0, -0.99, 0.05], rth: [0.05, -0.99, 0.02], rsh: [0, -1, 0.02], lu: [-0.3, -0.5, 0.8], lf: [-0.05, 0.1, -1], ru: [0.3, -0.5, -0.8], rf: [0.05, 0.2, -1] },
