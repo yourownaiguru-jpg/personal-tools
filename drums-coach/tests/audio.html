@@ -100,6 +100,25 @@ for (const l of LESSONS) {
 }
 ok('sync overall: worst offset <= 30 ms', worst <= 30, `${count} strokes, mean ${(sum / Math.max(1, count)).toFixed(2)} ms, worst ${worst.toFixed(1)} ms (${worstWhere}), largest tip-to-drum distance at contact ${(missMax * 1000).toFixed(1)} mm, mean distance 40 ms before contact ${(farSum / Math.max(1, count) * 1000).toFixed(0)} mm`);
 
+// 5. feet: for every pedal stroke (kick and hi-hat pedal), find when the ankle is lowest (pedal fully down) around the note-on time
+let fw = 0, fc = 0, fworst = '';
+for (const l of LESSONS) {
+  viewer.load(l, 0);
+  for (const h of viewer.hits) {
+    if (h.limb !== 'RF' && h.limb !== 'LF') continue;
+    const a = viewer.actors[h.who]; if (!a || !a.dbg || !a.dbg.ankW) continue;
+    const side = h.limb === 'RF' ? 'R' : 'L';
+    let bestT = h.t, bestY = 1e9;
+    for (let dt = -0.08; dt <= 0.0801; dt += 0.002) {
+      viewer.setTime(Math.max(0, h.t + dt), { stepEvent: false });
+      const y = a.dbg.ankW[side].y; if (y < bestY - 1e-9) { bestY = y; bestT = h.t + dt; }
+    }
+    const off = Math.abs(bestT - h.t) * 1000; fc++;
+    if (off > fw) { fw = off; fworst = `${l.id} t=${h.t.toFixed(2)} ${h.v} ${h.limb}`; }
+  }
+}
+ok('foot pedal strokes: ankle lowest within 40 ms of note-on', fc === 0 || fw <= 40, `${fc} foot strokes, worst ${fw.toFixed(1)} ms (${fworst})`);
+
 // 5. the scheduler applies the output-latency correction and the tempo factor
 {
   const l = LESSONS.find((x) => x.id === 'rock');

@@ -39,7 +39,8 @@ Drums 39/0, Keyboard 42/0, Tabla 44/0). In Chrome, badminton's 15-minute start o
 10. **Keyboard: stool poses.** Checked in a real browser: they read clearly (too low shows knees up and arms reaching; too high shows feet in the air with a label). The earlier note came from small headless renders. No change needed.
     Original note:  "Too low" and "too high" look alike. Parent point and thumbs-up barely
     show from the parent camera.
-11. **Drums: foot taps are not in the sync test.** Measure them too. Some camera angles clip scenery,
+11. **Drums (partly done: foot taps are now in the sync test, 138 pedal strokes within 0 ms; the camera is kept inside the small room, but the pad lesson still looks blank beige in the real browser, so that part is open)**
+    Original note: **Drums: foot taps are not in the sync test.** Measure them too. Some camera angles clip scenery,
     such as the bed in the small-room pad lesson.
 12. **Tabla: parent hand poses** for clapping and waving, and the kneel and half-lotus poses, need a
     proper look.

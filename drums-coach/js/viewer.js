@@ -29,7 +29,7 @@ export const CAMS = {
   feet: { at: [0.0, 0.14, -0.32], d: 1.3, az: -62, el: 26 },
   feetTop: { at: [0.0, 0.1, -0.35], d: 1.3, az: 0, el: 80 },
   stool: { at: [0.0, 0.5, -0.1], d: 2.4, az: -90, el: 4 },
-  small: { at: [0, 0.65, 0.1], d: 3.0, az: 35, el: 20 },
+  small: { at: [0, 0.65, 0.1], d: 2.3, az: 30, el: 20 },   // the small room is only 3.4 m wide: keep the camera well inside its walls
   both: { at: [0.55, 0.75, -0.1], d: 3.0, az: 22, el: 22 },     // child and parent together
 };
 
@@ -455,6 +455,12 @@ export class Viewer {
     const c = this.cam;
     const az = c.az * D2R, el = c.el * D2R;
     this.camera.position.set(c.at[0] + c.d * Math.sin(az) * Math.cos(el), c.at[1] + c.d * Math.sin(el), c.at[2] + c.d * Math.cos(az) * Math.cos(el));
+    if (this.roomKind === 'small') {
+      // The small room is only 3.4 m wide: a side camera at 2.6 m would sit outside the wall and show a blank wall. Keep it inside.
+      const p = this.camera.position;
+      p.x = Math.max(-1.45, Math.min(1.45, p.x)); p.z = Math.max(-1.3, Math.min(2.4, p.z));
+      if (c.el <= 50) p.y = Math.max(0.15, Math.min(2.3, p.y));
+    }
     if (c.el > 80) this.camera.up.set(0, 0, -1); else this.camera.up.set(0, 1, 0);
     this.camera.lookAt(c.at[0], c.at[1], c.at[2]);
     this._cutaway(c.el > 50);
