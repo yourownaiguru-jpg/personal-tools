@@ -1,7 +1,7 @@
 // The 3D stage: renders a lesson (a list of steps) with players, shuttle, marks and a camera you can drag.
 /* global THREE */
-import { createActor, applyState, fullPose, racketHeadWorld } from './rig.js';
-import { NCH, buildTrack, unpackPose } from './timeline.js';
+import { createActor, applyState, fullPose, racketHeadWorld, NUM_KEYS, VEC_KEYS } from './rig.js';
+import { NCH, buildTrack, unpackPose, packState } from './timeline.js';
 import { buildHall, buildLights, makeShuttle, buildMark, makeLabel, tubeFor } from './world.js';
 import { POSES } from './poses.js';
 import { Look, PRESETS } from './fx.js';
@@ -20,6 +20,8 @@ export const CAMS = {
   net: { at: [0, 0.9, 2.2], d: 9, az: 180, el: 14 },
 };
 
+const SWING_PRE = 0.13, SWING_POST = 0.13; // seconds of wrist snap before and after the contact instant
+const POP_LEAD = 0.3;   // seconds before a hit that a new shuttle appears at the contact point
 const POP_TIME = 0.12;  // seconds for a teleporting shuttle to grow in
 const CLOCK_TAU = 0.07; // seconds: smoothing of the drawn clock while playing
 const CAM_OMEGA = 7.5;  // 1/s: stiffness of each of the two camera springs (about 1 s to settle in all)
@@ -112,59 +114,32 @@ export class Viewer {
       this.actors[id] = a;
       if (this.look) this.look.addBlob(a.root, 0.55 * (cfg.scale || 1));
     }
-    // resolve state timeline
+    // resolve state timeline, then shuttle flights (they need the actor poses at the contact times). Every racket hit has its face turned
+    // to the launch direction (rr, rn overrides), which moves the head and so the launch point a little: a few passes converge.
     const ids = Object.keys(this.actors);
-    const cur = {};
-    for (const id of ids) {
-      const s = (lesson.init && lesson.init[id]) || {};
-      cur[id] = { x: s.x ?? 0, z: s.z ?? 5, face: s.face ?? 0, pose: resolvePose(s.pose) || fullPose(POSES.stand) };
+    this._over = {};
+    for (let pass = 0; pass < 4; pass++) {
+      this._resolve(ids);
+      this._buildFlights();
+      if (!this._alignFaces()) break;
     }
-    this.startStates = clone(cur);
-    this.stepStates = [];
-    this.starts = [];
-    let clock = 0;
-    lesson.steps.forEach((st) => {
-      for (const id of ids) {
-        const spec = st[id];
-        if (spec) {
-          if (spec.x !== undefined) cur[id].x = spec.x;
-          if (spec.z !== undefined) cur[id].z = spec.z;
-          if (spec.face !== undefined) cur[id].face = spec.face;
-          if (spec.pose !== undefined) cur[id].pose = resolvePose(spec.pose);
-        }
-      }
-      this.stepStates.push(clone(cur));
-      this.starts.push(clock);
-      st._dur = st.dur ?? 1.1;
-      st._hold = st.hold ?? 1.6;
-      clock += st._dur + st._hold;
-    });
-    this.total = clock;
-    // one smooth timeline per actor (see timeline.js)
-    const spans = lesson.steps.map((st, i) => ({ s: this.starts[i], e: this.starts[i] + st._dur }));
-    this.tracks = {};
-    for (const id of ids) this.tracks[id] = buildTrack(id, this.startStates, this.stepStates, spans, this.total);
-    this._rt = 0; this._rv = 0; this._relax = 0;
-    // shuttle flights (need actor poses at the contact times)
-    this.flights = [];
-    lesson.steps.forEach((st, i) => {
-      const sh = st.shuttle;
-      if (!sh) return;
-      const t0 = this.starts[i] + (sh.t === 'end' || sh.t === undefined ? st._dur : sh.t);
-      if (sh.hide) { this.flights.push({ t0, len: 0, hide: true, step: i }); return; }
-      const len = sh.len ?? Math.max(0.6, st._dur + st._hold - (t0 - this.starts[i]) - 0.05);
-      const p0 = this._point(sh.from, t0);
-      const p1 = this._point(sh.to, t0 + len);
-      this.flights.push({ t0, len, p0, p1, apex: sh.apex ?? 1.5, ease: sh.ease ?? 1, trail: sh.trail, step: i });
-    });
-    this.flights.sort((a, b) => a.t0 - b.t0);
+    this._resolve(ids);
+    this._buildFlights();
+    // A racket that hits the shuttle does not stop at the contact pose: the shaft snaps through it along the launch direction.
+    this._installSwings();
+    this._buildFlights();
     this.shuttle0 = lesson.init && lesson.init.shuttle ? new T.Vector3(...lesson.init.shuttle) : null;
-    // a flight that does not start where the shuttle was (it landed elsewhere, or it was hidden) pops in instead of teleporting
-    let at = this.shuttle0 ? this.shuttle0.clone() : null;
+    // the first flight starts from a racket: the shuttle waits exactly at the contact point instead of jumping there
+    const first = this.flights.find((fl) => !fl.hide);
+    if (first && first.own && (!this.shuttle0 || this.shuttle0.distanceTo(first.p0) > 0.03)) this.shuttle0 = first.p0.clone();
+    // a flight that does not start where the shuttle was (it landed elsewhere, or it was hidden) pops in at its contact point
+    // just before the hit, instead of teleporting at the moment of the hit
+    let at = this.shuttle0 ? this.shuttle0.clone() : null, atT = 0;
     for (const fl of this.flights) {
-      if (fl.hide) { at = null; continue; }
-      fl.pop = !at || at.distanceTo(fl.p0) > 0.35;
-      at = fl.p1;
+      if (fl.hide) { at = null; atT = fl.t0; continue; }
+      fl.pop = !at || at.distanceTo(fl.p0) > 0.03;
+      fl.popT = fl.pop ? Math.max(atT + 0.05, fl.t0 - POP_LEAD) : fl.t0;
+      at = fl.p1; atT = fl.t0 + fl.len;
     }
     // marks + trails per step
     this.marksRoot.clear();
@@ -193,11 +168,162 @@ export class Viewer {
     this.seekStep(stepIndex);
   }
 
+  _resolve(ids) {
+    const lesson = this.lesson;
+    const cur = {};
+    for (const id of ids) {
+      const s = (lesson.init && lesson.init[id]) || {};
+      cur[id] = { x: s.x ?? 0, z: s.z ?? 5, face: s.face ?? 0, pose: resolvePose(s.pose) || fullPose(POSES.stand) };
+    }
+    this.startStates = clone(cur);
+    this.stepStates = [];
+    this.starts = [];
+    let clock = 0;
+    lesson.steps.forEach((st, i) => {
+      for (const id of ids) {
+        const spec = st[id];
+        if (spec) {
+          if (spec.x !== undefined) cur[id].x = spec.x;
+          if (spec.z !== undefined) cur[id].z = spec.z;
+          if (spec.face !== undefined) cur[id].face = spec.face;
+          if (spec.pose !== undefined) cur[id].pose = resolvePose(spec.pose);
+        }
+        const ov = this._over && this._over[id] && this._over[id][i];
+        if (ov) cur[id].pose = { ...cur[id].pose, rr: ov.rr, rn: ov.rn };
+      }
+      this.stepStates.push(clone(cur));
+      this.starts.push(clock);
+      st._dur = st.dur ?? 1.1;
+      st._hold = st.hold ?? 1.6;
+      clock += st._dur + st._hold;
+    });
+    this.total = clock;
+    // one smooth timeline per actor (see timeline.js)
+    this._spans = lesson.steps.map((st, i) => ({ s: this.starts[i], e: this.starts[i] + st._dur }));
+    this.tracks = {};
+    for (const id of ids) this.tracks[id] = buildTrack(id, this.startStates, this.stepStates, this._spans, this.total);
+    this._rt = 0; this._rv = 0; this._relax = 0;
+    this._rawTracks = { ...this.tracks };
+  }
+
+  // Turn the racket face of every hit to the shuttle's launch direction: the face normal becomes that direction and the shaft the
+  // nearest direction square to it (a racket can only hit along its face normal). Returns true if anything moved.
+  _alignFaces() {
+    let moved = false;
+    for (const fl of this.flights) {
+      if (fl.hide || !fl.own || !this.actors[fl.own]) continue;
+      const sp = this._spans[fl.step];
+      if (fl.t0 < sp.e - 1e-6) continue;
+      const id = fl.own, a = this.actors[id];
+      this._evalActors(fl.t0); a.torso.updateMatrixWorld(true);
+      const dw = this._flightPos(fl, 0.02, new T.Vector3()).sub(this._flightPos(fl, 0, new T.Vector3()));
+      const dt = dw.normalize().transformDirection(new T.Matrix4().copy(a.torso.matrixWorld).invert());
+      // the authored shaft (before any override) is what the shaft stays closest to
+      const st = this.lesson.steps[fl.step];
+      const keep = this._over[id] && this._over[id][fl.step];
+      const rr0 = new T.Vector3(...(keep ? keep.rr0 : this.stepStates[fl.step][id].pose.rr)).normalize();
+      const rr = rr0.clone().addScaledVector(dt, -rr0.dot(dt));
+      if (rr.lengthSq() < 1e-4) rr.set(0, 1, 0).addScaledVector(dt, -dt.y);
+      rr.normalize();
+      const prev = keep ? new T.Vector3(...keep.rn) : null;
+      if (!prev || prev.distanceTo(dt) > 0.002) moved = true;
+      (this._over[id] = this._over[id] || {})[fl.step] = { rr: rr.toArray(), rn: dt.toArray(), rr0: rr0.toArray() };
+    }
+    return moved;
+  }
+
+  // flight geometry: where every flight starts and ends. A racket end point is the string-bed centre of that racket at that moment;
+  // a flight that arrives at a racket with no length of its own lasts until that player's next hit, so it lands exactly on the strings.
+  _buildFlights() {
+    const lesson = this.lesson;
+    this._t0 = lesson.steps.map((st, i) => (st.shuttle ? this.starts[i] + (st.shuttle.t === 'end' || st.shuttle.t === undefined ? st._dur : st.shuttle.t) : null));
+    const list = [];
+    lesson.steps.forEach((st, i) => {
+      const sh = st.shuttle;
+      if (!sh) return;
+      const t0 = this._t0[i];
+      if (sh.hide) { list.push({ t0, len: 0, hide: true, step: i }); return; }
+      const own = typeof sh.from === 'string' && !sh.from.includes('@') ? sh.from.split('.')[0] : null;
+      list.push({ t0, len: sh.len, p0: null, p1: null, apex: sh.apex ?? 1.5, ease: sh.ease ?? 1, trail: sh.trail, step: i, fromSpec: sh.from, toSpec: sh.to, own, el: sh.el, over: sh.over });
+    });
+    list.sort((a, b) => a.t0 - b.t0);
+    list.forEach((fl, k) => {
+      if (fl.hide) return;
+      if (fl.len === undefined) {
+        const rx = typeof fl.toSpec === 'string' ? fl.toSpec.split('.')[0] : null;
+        const nxt = rx && list.slice(k + 1).find((g) => !g.hide && g.own === rx);
+        const st = lesson.steps[fl.step];
+        fl.len = nxt ? Math.max(0.3, nxt.t0 - fl.t0) : Math.max(0.6, st._dur + st._hold - (fl.t0 - this.starts[fl.step]) - 0.05);
+      }
+      fl.p0 = this._point(fl.fromSpec, fl.t0);
+      fl.p1 = this._point(fl.toSpec, fl.t0 + fl.len);
+      // el: the launch elevation in degrees (instead of an apex height): the shuttle leaves the strings at this angle above the horizontal
+      // over: the height the shuttle passes the net plane (z = 0) at; the apex is chosen to give it (the launch elevation follows from it)
+      const un = fl.p0.z * fl.p1.z < 0 ? fl.p0.z / (fl.p0.z - fl.p1.z) : 0;
+      if (fl.over !== undefined && un > 0) fl.apex = (fl.over - (fl.p0.y + (fl.p1.y - fl.p0.y) * un)) / (4 * un * (1 - un));
+      else if (fl.el !== undefined) fl.apex = (Math.tan(fl.el * D2R) * Math.hypot(fl.p1.x - fl.p0.x, fl.p1.z - fl.p0.z) - (fl.p1.y - fl.p0.y)) / 4;
+    });
+    this.flights = list;
+  }
+
+  // The racket does not stop at the contact pose: the shaft snaps through it, turning towards the shuttle's launch direction, so the
+  // head is moving along the launch direction at the moment of contact. Only the two racket channels (rr, rn) get the extra knots.
+  _installSwings() {
+    const jr = NUM_KEYS.length + 3 + VEC_KEYS.indexOf('rr') * 3, jn = NUM_KEYS.length + 3 + VEC_KEYS.indexOf('rn') * 3;
+    const byActor = {};
+    for (const fl of this.flights) {
+      if (fl.hide || !fl.own || !this.actors[fl.own]) continue;
+      const st = this.lesson.steps[fl.step], sp = this._spans[fl.step];
+      if (fl.t0 < sp.e - 1e-6) continue; // mid-move launches keep the move itself
+      (byActor[fl.own] = byActor[fl.own] || []).push(fl);
+    }
+    for (const [id, fls] of Object.entries(byActor)) {
+      const states = [], spans = [];
+      this.lesson.steps.forEach((st, i) => {
+        const sp = this._spans[i], base = this.stepStates[i][id], fl = fls.find((g) => g.step === i && (st[id] === undefined || true));
+        if (!fl) { states.push(base); spans.push(sp); return; }
+        // launch direction in the torso frame of the hitter
+        this._evalActors(fl.t0);
+        const a = this.actors[id]; a.torso.updateMatrixWorld(true);
+        const dw = this._flightPos(fl, 0.02, new T.Vector3()).sub(this._flightPos(fl, 0, new T.Vector3()));
+        const vs = dw.length() / (0.02 * fl.len);
+        const inv = new T.Matrix4().copy(a.torso.matrixWorld).invert();
+        const dt = dw.normalize().transformDirection(inv);
+        const rr = new T.Vector3(...base.pose.rr).normalize(), rn = new T.Vector3(...base.pose.rn).normalize();
+        const dp = dt.clone().addScaledVector(rr, -dt.dot(rr)); if (dp.lengthSq() < 1e-6) { states.push(base); spans.push(sp); return; } dp.normalize();
+        const sc = a.o.scale || 1;
+        const nextS = i + 1 < this.starts.length ? this.starts[i + 1] : this.total;
+        const fb = Math.min(SWING_PRE, (fl.t0 - sp.s) * 0.45), fa = Math.min(SWING_POST, Math.max(0.04, (nextS - fl.t0) * 0.8));
+        // head speed target: about half the shuttle's launch speed, within what a wrist snap of a short racket can do
+        const vh = Math.max(2.5, Math.min(7, 0.5 * vs));
+        const ang = Math.min(1.25, vh * (fb + fa) / (1.1 * sc));
+        const ax = new T.Vector3().crossVectors(rr, dp).normalize();
+        const turn = (v, th) => v.clone().applyAxisAngle(ax, th).normalize().toArray();
+        const mk = (th) => ({ ...base, pose: { ...base.pose, rr: turn(rr, th), rn: turn(rn, th) } });
+        states.push(mk(-ang)); spans.push({ s: sp.s, e: fl.t0 - fb });
+        states.push(base); spans.push({ s: fl.t0 - fb, e: fl.t0 });
+        states.push(mk(ang)); spans.push({ s: fl.t0, e: fl.t0 + fa });
+        fl.swing = { ang, vh, fb, fa };
+      });
+      const rk = buildTrack(id, this.startStates, states.map((x) => ({ [id]: x })), spans, this.total);
+      const main = this._rawTracks[id], tmp = new Float64Array(NCH);
+      this.tracks[id] = {
+        eval(t, o, vel) { const k = main.eval(t, o, vel); rk.eval(t, tmp); for (let c = 0; c < 3; c++) { o[jr + c] = tmp[jr + c]; o[jn + c] = tmp[jn + c]; } return k; },
+        gait(t, o, vel, k, out) { return main.gait(t, o, vel, k, out); },
+      };
+    }
+  }
+
+  // spec: [x, y, z] | 'A.racket' (string-bed centre at time t) | 'A.racket@N' (the same at the moment of step N's shuttle event) | 'A.hand' (left hand)
   _point(spec, t) {
     if (Array.isArray(spec)) return new T.Vector3(...spec);
-    const [id] = String(spec).split('.');
+    const [who, at] = String(spec).split('@');
+    const [id, part] = who.split('.');
+    if (at !== undefined) { const n = +at - 1; t = this._t0[n] ?? (this.starts[n] + this.lesson.steps[n]._dur); }
     this._evalActors(t);
-    return racketHeadWorld(this.actors[id], new T.Vector3());
+    const a = this.actors[id];
+    if (part === 'hand') { a.root.updateMatrixWorld(true); return a.parts.lHand.getWorldPosition(new T.Vector3()); }
+    return racketHeadWorld(a, new T.Vector3());
   }
 
   _flightPos(f, u, out) {
@@ -271,7 +397,13 @@ export class Viewer {
     let f = null;
     for (const fl of this.flights) if (t >= fl.t0) f = fl;
     const sh = this.shuttle;
-    if (!f) {
+    const nxt = this.flights.find((fl) => !fl.hide && fl.pop && t >= fl.popT && t < fl.t0);
+    if (nxt && (!f || f.t0 < nxt.popT)) {
+      // a new shuttle appears at the contact point just before the hit and waits there for the racket
+      sh.visible = true;
+      sh.scale.setScalar(this._shScale * Math.sqrt(Math.min(1, Math.max(0.02, (t - nxt.popT) / POP_TIME))));
+      sh.position.copy(nxt.p0); sh.quaternion.setFromAxisAngle(new T.Vector3(1, 0, 0), Math.PI);
+    } else if (!f) {
       sh.scale.setScalar(this._shScale);
       if (this.shuttle0) { sh.visible = true; sh.position.copy(this.shuttle0); sh.rotation.set(0, 0, 0); sh.quaternion.identity(); }
       else sh.visible = false;
@@ -279,7 +411,9 @@ export class Viewer {
       sh.visible = false;
     } else {
       sh.visible = true;
-      sh.scale.setScalar(this._shScale * (f.pop ? Math.sqrt(Math.min(1, Math.max(0.02, (t - f.t0) / POP_TIME))) : 1));
+      const up = this.flights.find((fl) => !fl.hide && fl.pop && fl.popT > t);
+      const fade = up && t >= up.popT - POP_TIME && f && !f.hide && f.t0 + f.len <= t ? Math.max(0.02, (up.popT - t) / POP_TIME) : 1;
+      sh.scale.setScalar(this._shScale * Math.sqrt(fade));
       const u = Math.min(1, (t - f.t0) / f.len);
       this._flightPos(f, u, sh.position);
       const a = this._flightPos(f, Math.min(1, u + 0.02), new T.Vector3());
