@@ -1,5 +1,6 @@
 // The hall: floor, court markings, net, lights, plus helpers for labels, zones, arrows and the shuttle.
 /* global THREE */
+import { procTextures, makeTrees, scatter, makeGrass, makeSkyline, makeFence, makeHallDetails, mergeGeos, placed, boxGeo } from './scenery.js';
 const T = THREE;
 
 // Court geometry in metres. x runs across the court (right of the near player = +x); z runs along it, net at z = 0.
@@ -51,20 +52,33 @@ function netTexture() {
   return t;
 }
 
-export function buildHall(scene) {
+// Build the venue. kind: 'indoor' (sports hall, default) or 'outdoor' (courtyard under open sky).
+// Returns { group, floor, lights } where floor is the mesh a reflection pass should use and lights are fixture / sun positions for light shafts.
+export function buildHall(scene, kind = 'indoor') {
   const group = new T.Group();
+  group.name = 'hall-' + kind;
   scene.add(group);
+  const tex = procTextures();
+  const pbr = (t, rx, ry, extra = {}) => {
+    for (const k of [t.map, t.roughnessMap, t.normalMap]) k.repeat.set(rx, ry);
+    return new T.MeshStandardMaterial({ map: t.map, roughnessMap: t.roughnessMap, normalMap: t.normalMap, roughness: 1, ...extra });
+  };
+  const plane = (w, h, mat, x, y, z, rx = 0, ry = 0) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), mat); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); m.receiveShadow = true; group.add(m); return m; };
+  const flat = (w, d, mat, y) => plane(w, d, mat, 0, y, 0, -Math.PI / 2);
+  const W = COURT.halfW, L = COURT.halfL, S = COURT.singlesHalfW, SS = COURT.shortSvc, DL = COURT.doublesLongSvc;
+  const update = [];
+  let floor, lights = [];
 
-  // hall floor (warm wood) and the court mat (green) with a darker surround
-  const wood = new T.Mesh(new T.PlaneGeometry(40, 44), new T.MeshStandardMaterial({ color: '#9fb8b3', roughness: 0.9 }));
-  wood.rotation.x = -Math.PI / 2; wood.receiveShadow = true;
-  group.add(wood);
-  const surround = new T.Mesh(new T.PlaneGeometry(COURT.halfW * 2 + 3.2, COURT.halfL * 2 + 3.2), new T.MeshStandardMaterial({ color: '#2a6f59', roughness: 0.8 }));
-  surround.rotation.x = -Math.PI / 2; surround.position.y = 0.002; surround.receiveShadow = true;
-  group.add(surround);
-  const mat = new T.Mesh(new T.PlaneGeometry(COURT.halfW * 2, COURT.halfL * 2), new T.MeshStandardMaterial({ color: '#3d9a73', roughness: 0.75 }));
-  mat.rotation.x = -Math.PI / 2; mat.position.y = 0.004; mat.receiveShadow = true;
-  group.add(mat);
+  if (kind === 'indoor') {
+    floor = flat(40, 44, pbr(tex.wood({ size: 512, planks: 12, len: 2 }), 40 / 1.8, 44 / 1.8, { normalScale: new T.Vector2(0.6, 0.6) }), 0);
+    flat(COURT.halfW * 2 + 3.2, COURT.halfL * 2 + 3.2, pbr(tex.rubber({ size: 256, color: [34, 92, 78], rough: 0.6 }), 6.2 / 1.5, 16.6 / 1.5), 0.002);
+    flat(COURT.halfW * 2, COURT.halfL * 2, pbr(tex.court({ size: 256 }), 6.1 / 1.5, 13.4 / 1.5, { normalScale: new T.Vector2(0.5, 0.5) }), 0.004);
+  } else {
+    floor = flat(20, 30, pbr(tex.concrete({ size: 256, color: [150, 152, 148], joints: 2 }), 20 / 4, 30 / 4), 0);
+    flat(COURT.halfW * 2 + 3.2, COURT.halfL * 2 + 3.2, pbr(tex.court({ size: 256, color: [38, 98, 82], rough: 0.58 }), 6.2 / 1.5, 16.6 / 1.5), 0.002);
+    flat(COURT.halfW * 2, COURT.halfL * 2, pbr(tex.court({ size: 256, color: [58, 146, 116] }), 6.1 / 1.5, 13.4 / 1.5, { normalScale: new T.Vector2(0.5, 0.5) }), 0.004);
+  }
+  floor.receiveShadow = true;
 
   // lines
   const lineMat = new T.MeshBasicMaterial({ color: '#ffffff' });
@@ -79,7 +93,6 @@ export function buildHall(scene) {
     m.position.set((x0 + x1) / 2, 0.007, (z0 + z1) / 2);
     lines.add(m);
   };
-  const W = COURT.halfW, L = COURT.halfL, S = COURT.singlesHalfW, SS = COURT.shortSvc, DL = COURT.doublesLongSvc;
   line(-W, -L, W, -L); line(-W, L, W, L);
   line(-W, -L, -W, L); line(W, -L, W, L);
   line(-S, -L, -S, L); line(S, -L, S, L);
@@ -101,18 +114,76 @@ export function buildHall(scene) {
   const tape = new T.Mesh(new T.BoxGeometry(W * 2, 0.07, 0.025), new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.6 }));
   tape.position.set(0, COURT.netH - 0.035, 0); tape.castShadow = true; net.add(tape);
 
-  // back walls and a gentle skyline so the hall feels like a room
-  const wallM = new T.MeshStandardMaterial({ color: '#cfe8e6', roughness: 1 });
-  const wallLow = new T.MeshStandardMaterial({ color: '#7fb3a8', roughness: 1 });
-  for (const zz of [-17, 17]) {
-    const w = new T.Mesh(new T.PlaneGeometry(44, 10), wallM); w.position.set(0, 5, zz); w.rotation.y = zz < 0 ? 0 : Math.PI; group.add(w);
-    const lo = new T.Mesh(new T.PlaneGeometry(44, 2.4), wallLow); lo.position.set(0, 1.2, zz + (zz < 0 ? 0.01 : -0.01)); lo.rotation.y = zz < 0 ? 0 : Math.PI; group.add(lo);
+  if (kind === 'indoor') {
+    const HW = 13, HD = 17, HH = 10;
+    // upper walls: plaster, with a soft darker band; roof deck above
+    const wallMat = (w, h) => pbr(tex.concrete({ size: 256, color: [226, 224, 216], joints: 0 }), w / 8, h / 8, { normalScale: new T.Vector2(0.15, 0.15) });
+    for (const zz of [-HD, HD]) plane(HW * 2, HH, wallMat(HW * 2, HH), 0, HH / 2, zz, 0, zz < 0 ? 0 : Math.PI);
+    for (const xx of [-HW, HW]) plane(HD * 2, HH, wallMat(HD * 2, HH), xx, HH / 2, 0, 0, xx < 0 ? Math.PI / 2 : -Math.PI / 2);
+    plane(HW * 2, HD * 2, pbr(tex.concrete({ size: 256, color: [120, 124, 128], joints: 4 }), HW * 2 / 4, HD * 2 / 4), 0, HH, 0, Math.PI / 2);
+    // padded wainscot panels (2.2 m) + trim, pilasters
+    const panels = [], trims = [], pil = [];
+    const wall = (len, place) => {
+      const n = Math.round(len / 1.25), pw = len / n;
+      for (let i = 0; i < n; i++) panels.push(place(-len / 2 + (i + 0.5) * pw, pw - 0.04));
+    };
+    const along = (cx, cz, ry, len) => wall(len, (o, w) => {
+      const c = Math.cos(ry), s = Math.sin(ry);
+      return placed(boxGeo(w, 2.1, 0.07, 1.5), cx + o * c, 1.15, cz - o * s, 0, ry, 0);
+    });
+    along(0, -HD + 0.04, 0, HW * 2); along(0, HD - 0.04, 0, HW * 2);
+    along(-HW + 0.04, 0, Math.PI / 2, HD * 2); along(HW - 0.04, 0, Math.PI / 2, HD * 2);
+    for (const [cx, cz, ry, len] of [[0, -HD + 0.07, 0, HW * 2], [0, HD - 0.07, 0, HW * 2], [-HW + 0.07, 0, Math.PI / 2, HD * 2], [HW - 0.07, 0, Math.PI / 2, HD * 2]]) {
+      trims.push(placed(boxGeo(len, 0.08, 0.12, 1.5), cx, 2.24, cz, 0, ry, 0));
+      trims.push(placed(boxGeo(len, 0.16, 0.1, 1.5), cx, 0.08, cz, 0, ry, 0));
+    }
+    for (let i = 0; i <= 4; i++) for (const zz of [-HD, HD]) pil.push(placed(boxGeo(0.45, HH, 0.3, 3), -HW + 0.5 + i * (HW * 2 - 1) / 4, HH / 2, zz + (zz < 0 ? 0.15 : -0.15)));
+    for (let i = 0; i <= 6; i++) for (const xx of [-HW, HW]) pil.push(placed(boxGeo(0.3, HH, 0.45, 3), xx + (xx < 0 ? 0.15 : -0.15), HH / 2, -HD + 0.5 + i * (HD * 2 - 1) / 6));
+    const padTex = tex.rubber({ size: 128, color: [255, 255, 255], rough: 0.7 });
+    for (const k of [padTex.map, padTex.roughnessMap, padTex.normalMap]) k.repeat.set(1, 1);
+    const padM = new T.Mesh(mergeGeos(panels), new T.MeshStandardMaterial({ color: '#2d6e66', map: padTex.map, roughnessMap: padTex.roughnessMap, normalMap: padTex.normalMap, roughness: 1 }));
+    padM.receiveShadow = true; group.add(padM);
+    const trimM = new T.Mesh(mergeGeos(trims), new T.MeshStandardMaterial({ color: '#c9a36b', roughness: 0.45 })); trimM.receiveShadow = true; group.add(trimM);
+    const pilM = new T.Mesh(mergeGeos(pil), new T.MeshStandardMaterial({ color: '#c9cbc5', roughness: 0.9 })); pilM.receiveShadow = true; group.add(pilM);
+    // far-end details: doors, exit sign, scoreboard, banner
+    const doors = [placed(boxGeo(2.4, 2.5, 0.08, 1), -7, 1.25, -HD + 0.14), placed(boxGeo(2.4, 2.5, 0.08, 1), 7, 1.25, HD - 0.14)];
+    const dm = new T.Mesh(mergeGeos(doors), new T.MeshStandardMaterial({ color: '#8f989c', roughness: 0.4, metalness: 0.5 })); group.add(dm);
+    const exitM = new T.MeshBasicMaterial({ color: new T.Color(0.2, 1.6, 0.5) });
+    const ex1 = new T.Mesh(new T.BoxGeometry(0.7, 0.22, 0.06), exitM); ex1.position.set(-7, 2.9, -HD + 0.16); group.add(ex1);
+    const ex2 = ex1.clone(); ex2.position.set(7, 2.9, HD - 0.16); group.add(ex2);
+    const sb = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 96; const x = c.getContext('2d'); x.fillStyle = '#101418'; x.fillRect(0, 0, 256, 96); x.fillStyle = '#ffb341'; x.font = '700 64px monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('21 : 19', 128, 52); return new T.CanvasTexture(c); })();
+    const board = new T.Mesh(new T.PlaneGeometry(2.6, 0.98), new T.MeshBasicMaterial({ map: sb, color: new T.Color(1.3, 1.3, 1.3) })); board.position.set(0, 5.2, -HD + 0.05); group.add(board);
+    const bnr = new T.Mesh(new T.PlaneGeometry(6, 1.4), new T.MeshStandardMaterial({ color: '#1f5d73', roughness: 0.9, side: T.DoubleSide })); bnr.position.set(0, 4.0, HD - 0.05); bnr.rotation.y = Math.PI; group.add(bnr);
+
+    const det = makeHallDetails({ width: HW * 2, depth: HD * 2, height: HH, kind: 'indoor', seed: 4 });
+    group.add(det);
+    lights = det.userData.lights;
+    group.userData.windows = det.userData.windowPositions;
+  } else {
+    const hz = scene.background && scene.background.isColor ? '#' + scene.background.getHexString() : '#cfe7e4';
+    const keep = { x0: -11.5, x1: 11.5, z0: -16.5, z1: 16.5 };
+    const grass = makeGrass({ exclude: keep, area: { x0: -26, x1: 26, z0: -32, z1: 32 }, seed: 3 });
+    group.add(grass); update.push(grass.userData.update);
+    const fence = makeFence({ w: 21, d: 31, h: 2.8 }); group.add(fence);
+    const out = { x0: -13, x1: 13, z0: -18, z1: 18 };
+    const area = { x0: -34, x1: 34, z0: -42, z1: 42 };
+    for (const [sp, n, sd, h] of [['broadleaf', 13, 11, [7, 10.5]], ['conifer', 8, 21, [8, 12]], ['palm', 3, 31, [6, 8]]]) {
+      const tg = makeTrees({ species: sp, count: n, area, exclude: out, seed: sd, height: h });
+      group.add(tg); update.push(tg.userData.update);
+    }
+    const bush = new T.IcosahedronGeometry(1, 2);
+    for (let i = 0; i < bush.attributes.position.count; i++) { const p = bush.attributes.position, k = 0.85 + 0.3 * Math.abs(Math.sin(p.getX(i) * 7 + p.getZ(i) * 5)); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * 0.8, p.getZ(i) * k); }
+    bush.computeVertexNormals();
+    const gt = tex.grass({ size: 256 });
+    const bm = scatter({ geometry: bush, material: new T.MeshStandardMaterial({ map: gt.map, normalMap: gt.normalMap, roughnessMap: gt.roughnessMap, color: '#7a9a60', roughness: 1 }), count: 26, area: { x0: -16, x1: 16, z0: -22, z1: 22 }, exclude: { x0: -11.4, x1: 11.4, z0: -16.4, z1: 16.4 }, seed: 9, scale: [0.45, 1.1], y: 0.3, colorJitter: 0.4, castShadow: true });
+    group.add(bm);
+    group.add(makeSkyline({ haze: hz, radius: 80, seed: 5 }));
+    group.add(makeHallDetails({ kind: 'outdoor', seed: 6, windows: false, bleachers: false, rafters: false, fixtures: false }));
+    lights = [[15, 33, 21]];
   }
-  for (const xx of [-13, 13]) {
-    const w = new T.Mesh(new T.PlaneGeometry(44, 10), wallM); w.position.set(xx, 5, 0); w.rotation.y = xx < 0 ? Math.PI / 2 : -Math.PI / 2; group.add(w);
-    const lo = new T.Mesh(new T.PlaneGeometry(44, 2.4), wallLow); lo.position.set(xx + (xx < 0 ? 0.01 : -0.01), 1.2, 0); lo.rotation.y = xx < 0 ? Math.PI / 2 : -Math.PI / 2; group.add(lo);
-  }
-  return group;
+
+  group.userData.update = (t) => { for (const f of update) f(t); };
+  return { group, floor, lights };
 }
 
 export function buildLights(scene, shadowSize = 2048) {
