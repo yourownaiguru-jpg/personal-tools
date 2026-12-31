@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Pose lab</title>
+<style>body{margin:0;background:#cfe7e4;font:14px system-ui}#wrap{position:relative;display:inline-block}canvas{display:block}
+.tag{position:absolute;background:rgba(0,0,0,.65);color:#fff;padding:2px 6px;border-radius:4px;font:12px/1.2 system-ui;max-width:340px}</style>
+<div id="wrap"><div id="host" style="position:absolute;left:0;top:0"></div></div>
+<script src="../vendor/three.min.js"></script>
+<script type="module">
+import { Viewer } from '../js/viewer.js';
+import { POSES } from '../js/poses.js';
+const q = new URLSearchParams(location.search);
+const cols = +(q.get('cols') || 4), w = +(q.get('w') || 360), h = +(q.get('h') || 300);
+const host = document.getElementById('host');
+const v = new Viewer(host, { preserve: true });
+let lesson;
+if (q.get('poses')) {
+  const names = q.get('poses') === 'all' ? Object.keys(POSES) : q.get('poses').split(',');
+  const az = +(q.get('az') || 25), el = +(q.get('el') || 8);
+  lesson = { cam: 'near', actors: { A: { belt: q.get('belt') || 'yellow', gear: q.get('gear') ? { hogu: true, head: true, shin: true, fore: true, gloves: true } : {}, label: 'A' } }, init: { A: { x: 0, z: 3, face: 0, pose: 'stand' } },
+    steps: names.map((n) => ({ cap: n, dur: .1, hold: .1, A: { x: 0, z: 3, face: +(q.get('face') || 0), pose: n }, cam: { at: [0, 0.8, 3], d: +(q.get('d') || 4.2), az, el } })) };
+} else {
+  const mod = await import('../js/lessons.js');
+  lesson = mod.LESSONS.find((l) => l.id === q.get('lesson'));
+}
+v.renderSheet(lesson, cols, w, h);
+const wrap = document.getElementById('wrap');
+lesson.steps.forEach((s, i) => {
+  const t = document.createElement('div'); t.className = 'tag';
+  t.style.left = ((i % cols) * w + 4) + 'px'; t.style.top = (Math.floor(i / cols) * h + 4) + 'px';
+  t.textContent = (i + 1) + '. ' + (s.cap || ''); wrap.appendChild(t);
+});
+window.__ready = true;
+</script>
