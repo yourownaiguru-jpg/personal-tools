@@ -70,4 +70,5 @@ Drums 39/0, Keyboard 42/0, Tabla 44/0). In Chrome, badminton's 15-minute start o
 
 ## Hand detail (item 13): badminton grip
 - Done: the racket hand now wraps its four fingers and thumb round the handle, built in the racket's own frame so it follows the racket. Before, the fingers curled in the palm's plane and the handle ran through the palm. Checked in Chrome from the side: the hand now reads as a handshake grip with the thumb on top. Badminton smoke 23/0; content check passes.
-- Still open: the same racket grip in Tennis (and any other coach that holds a racket or bat), and general finger detail for the other hands. The non-racket hands (basketball, football, kung fu) are unchanged.
+- Tennis: the same racket-grip wrap is now in place, checked in Chrome (thumb on top, fingers round the handle). Tennis smoke and content checks run in the PR.
+- Still open: any other coach that holds a racket or bat (check which ones), and general finger detail for the other hands. The non-racket hands (basketball, football, kung fu) are unchanged.

@@ -153,6 +153,39 @@ function makeHand(m, size = 1, curl = 0.5, side = 1) {
   return g;
 }
 
+// Grip fingers: the four fingers and the thumb wrap around the racket handle (handle axis = racket local Y).
+// Built in the racket's own frame so they move with the racket. Radii are the handle (1.7 cm) plus the finger (0.75 cm).
+const GRIP_R = 0.0255, GRIP_FINGER_Y = [0.03, 0.012, -0.006, -0.024];
+function buildGrip(m) {
+  const g = new T.Group();
+  g.userData.fingers = [];
+  for (let i = 0; i < 4; i++) {
+    const segs = [limbMesh(0.0075, m), limbMesh(0.007, m)];
+    const joints = [ball(0.0078, m, 8, 6), ball(0.0072, m, 8, 6)];
+    segs.forEach((x) => g.add(x)); joints.forEach((x) => g.add(x));
+    g.userData.fingers.push({ segs, joints });
+  }
+  const tseg = [limbMesh(0.0092, m), limbMesh(0.0085, m)];
+  const tjoint = [ball(0.0098, m, 8, 6), ball(0.009, m, 8, 6)];
+  tseg.forEach((x) => g.add(x)); tjoint.forEach((x) => g.add(x));
+  g.userData.thumb = { segs: tseg, joints: tjoint };
+  return g;
+}
+// place the wrap: a0 is the angle (in the handle's cross-section) of the palm side, measured in the racket's xz plane
+function placeGrip(g, a0) {
+  const P = (a, y, r) => new T.Vector3(r * Math.cos(a), y, r * Math.sin(a));
+  g.userData.fingers.forEach((f, i) => {
+    const y = GRIP_FINGER_Y[i], s0 = a0 + 0.25, s1 = s0 + 1.2, s2 = s1 + 0.95;
+    const p0 = P(s0, y, GRIP_R), p1 = P(s1, y, GRIP_R), p2 = P(s2, y, GRIP_R);
+    setLimb(f.segs[0], p0, p1); setLimb(f.segs[1], p1, p2);
+    f.joints[0].position.copy(p1); f.joints[1].position.copy(p2);
+  });
+  const th = g.userData.thumb, ta = a0 + Math.PI;
+  const t0 = P(ta, 0.0, GRIP_R), t1 = P(ta - 0.35, 0.028, GRIP_R), t2 = P(ta - 0.6, 0.046, GRIP_R + 0.004);
+  setLimb(th.segs[0], t0, t1); setLimb(th.segs[1], t1, t2);
+  th.joints[0].position.copy(t1); th.joints[1].position.copy(t2);
+}
+
 export function createActor(o = {}) {
   const scale = o.scale || 1;
   const skin = o.skin || '#e0a778';
@@ -244,6 +277,10 @@ export function createActor(o = {}) {
   const racket = makeRacket(o.racket || '#1d5fa8');
   racket.visible = !o.noRacket;
   torso.add(racket);
+  // the racket hand: palm stays, fingers and thumb are replaced by the wrap round the handle
+  const gripMesh = buildGrip(mSkin);
+  racket.add(gripMesh); racket.userData.grip = gripMesh;
+  for (let k = 1; k <= 5; k++) rHand.children[k].visible = false;
 
   // legs in pelvis space: shorts over a skin leg, white sock, rounded shoe
   const rTh = mk(0.066, 0.084, mShorts), lTh = mk(0.066, 0.084, mShorts);
@@ -359,6 +396,11 @@ export function applyState(actor, st) {
   V.m.makeBasis(xx, ax, nm);
   actor.racket.quaternion.setFromRotationMatrix(V.m);
   actor.racket.position.copy(parts.rHand.position);
+  if (actor.racket.userData.grip) {
+    // palm side: where the wrist is, in the racket's frame (the handle axis is its Y)
+    const pl = wrR.clone().sub(actor.racket.position).applyQuaternion(actor.racket.quaternion.clone().invert());
+    placeGrip(actor.racket.userData.grip, Math.atan2(pl.z, pl.x));
+  }
 
   // ---- left arm: free (direction vectors) or on the racket (two-handed grip / hand on the throat) by two-bone IK
   const elL0 = shL.clone().addScaledVector(dirOf(p.lu, V.c), LEN.upper);
