@@ -50,4 +50,20 @@ export const PUZZLES: PuzzleExample[] = [
   {"id": "12.1b", "day": 6, "level": "challenge", "prompt": "White to move. Your knight is in the centre and your bishop is on the long diagonal - but the knight is blocking the bishop. Make them work together!", "answer": "Nd6! does two things. The knight attacks the rook on e8, and by moving off the long diagonal it lets the bishop on g2 attack the rook on a8 (a discovered attack). Black cannot save both rooks: after ...Kf8 (guarding e8), Bxa8 wins a rook.", "solution": ["Nd6", "Kf8", "Bxa8"], "fen": "r3r1k1/p4ppp/1p6/8/4N3/6P1/PP3PBP/2R3K1 w - - 0 1"},
   {"id": "13.2b", "day": 5, "level": "challenge", "prompt": "White to move. Black's doubled pawns are weak. Find the king move that wins them.", "answer": "1.Kb2! Now the kings face each other on the b-file with one square between them, and Black must move. Black's king has to step back (for example 1...Ka5), and then 2.Kc3 and Kc4 lets your king walk in and win the doubled pawns, which cannot protect each other. Careful: 1.a3+? Kxb3 just loses a pawn, and 1.Kb1? lets Black's king come to c3.", "solution": ["Kb2", "Ka5", "Kc3"], "fen": "8/8/1p6/1p6/1k6/1P6/P7/K7 w - - 0 1"},
   {"id": "14.1a", "day": 6, "level": "star", "prompt": "White to move. Walk your king to eat the black pawn.", "answer": "You can't go to b4, because the c5 pawn guards it. So walk around: 1.Ka4! and then Kb5 and Kxc5. Black's king is far away and arrives too late. After Kxc5 your king also protects your own c4 pawn.", "solution": ["Ka4", "Kf2", "Kb5", "Ke3", "Kxc5"], "fen": "8/8/8/2p5/2P5/K7/8/6k1 w - - 0 1"},
+  {"id": "10.2a", "day": 6, "level": "star", "prompt": "White to move. Mate in 1 with Morphy's mate.", "answer": "Be5 is checkmate. The bishop checks along the long diagonal, the rook on g1 guards g7 and g8, and Black's own pawn on h7 blocks the last square.", "solution": ["Be5#"], "fen": "r6k/pp5p/8/8/5B2/8/PPP5/1K4R1 w - - 0 1"},
+]
+
+// Real master games. Each example starts from the position before the highlighted moves. Every move was replayed
+// on the engine (scripts/games/verify_games.ts): all legal, each game ends in the stated checkmate. Moves after the
+// opening of the Immortal and Byrne games come from a page summary, so they are legal and reach the known mate, but
+// the exact historical order should be checked against a game database before relying on it.
+export interface GameExample { id: string; source: string; prompt: string; fen: string; solution: string[] }
+
+export const GAME_EXAMPLES: GameExample[] = [
+  { id: 'opera-qb8', source: 'Opera Game, Paul Morphy vs Duke Karl of Brunswick and Count Isouard, Paris 1858 (moves verbatim from the page)',
+    prompt: 'White to move. Morphy sacrifices the queen to open the back rank.', fen: '4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 0 16', solution: ['Qb8+', 'Nxb8', 'Rd8#'] },
+  { id: 'immortal-qf6', source: 'Immortal Game, Adolf Anderssen vs Lionel Kieseritzky, 1851 (moves before move 18 verbatim; the finish from a page summary)',
+    prompt: 'White to move. A queen sacrifice clears the way for a bishop mate.', fen: 'r1bk2nr/p2p1pNp/n2B4/1p1NP2P/6P1/3P1Q2/P1P1K3/q5b1 w - - 1 22', solution: ['Qf6+', 'Nxf6', 'Be7#'] },
+  { id: 'byrne-rc2', source: 'Game of the Century, Donald Byrne vs Bobby Fischer, 1956 (moves to 17 verbatim; the rest from a page summary)',
+    prompt: 'Black to move. Fischer finishes with a rook checkmate on the second rank.', fen: '1Q6/5pk1/2p3p1/1p2N2p/1b5P/1bn5/r5P1/2K5 b - - 15 41', solution: ['Rc2#'] },
 ]

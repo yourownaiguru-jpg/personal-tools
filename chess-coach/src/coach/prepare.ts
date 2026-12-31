@@ -9,7 +9,7 @@ export interface PrepTopic {
   why: string[]           // why it matters at this level
   lookFor: string[]       // what to check on every move
   mistakes: string[]      // what costs points at this level
-  examples: { puzzle: string; note: string }[]   // puzzle ids from prepareExamples.ts, with a plain-words note
+  examples: { puzzle?: string; game?: string; note: string }[]   // puzzle or game ids from prepareExamples.ts, with a plain-words note
   practiceDay: number     // Chess Practice day to train it
   concepts: string[]      // names to look up
 }
@@ -191,6 +191,7 @@ export const PREP_BANDS: PrepBand[] = [
         examples: [
           { puzzle: '6.4a', note: 'A double check: the king cannot block or capture, so the mate is forced.' },
           { puzzle: '6.4b', note: 'Start with a double check, then mate in three with a queen sacrifice.' },
+          { game: 'opera-qb8', note: 'Morphy in 1858: the queen sacrifice Qb8+ forces the knight to take, and the rook mates on d8.' },
         ],
         practiceDay: 6, concepts: ['Double check', 'Mating attack'],
       },
@@ -202,6 +203,7 @@ export const PREP_BANDS: PrepBand[] = [
         examples: [
           { puzzle: '6.7a', note: 'The queen and bishop are a battery on the diagonal; the queen takes on h7 with mate.' },
           { puzzle: '6.7b', note: 'The bishop takes on f6 along the long diagonal; the queen then mates in two.' },
+          { game: 'immortal-qf6', note: 'Anderssen in 1851: the queen sacrifice Qf6+ is taken, and the bishop on d6 mates on e7 along the diagonal.' },
         ],
         practiceDay: 6, concepts: ['Battery', 'Long diagonal'],
       },
@@ -277,6 +279,17 @@ export const PREP_BANDS: PrepBand[] = [
           { puzzle: '14.1a', note: 'The king walks to eat the black pawn; the route matters.' },
         ],
         practiceDay: 6, concepts: ['King activity', 'Converting an advantage'],
+      },
+      {
+        id: 'finish', title: 'Finishing: the last moves of a won attack',
+        why: ['Strong players recognise a finishing pattern long before the mate is on the board.', 'Rooks on the 7th or 2nd rank with the king stuck on the back rank are a common finish.'],
+        lookFor: ['Is the enemy king boxed in on the first or eighth rank?', 'Can a rook reach the second or seventh rank with check?', 'Do the enemy pieces cover the escape squares, or do they block them?'],
+        mistakes: ['Taking material when a mating attack is already winning.', 'Missing a rook check on the back rank after a queen trade.'],
+        examples: [
+          { game: 'byrne-rc2', note: 'Fischer in 1956: his rook check on c2 mates the king on c1 after a long fight.' },
+          { puzzle: '10.2a', note: 'Morphy\'s mate in one: the bishop checkmates on e5.' },
+        ],
+        practiceDay: 2, concepts: ['Back-rank mate', 'Mating net'],
       },
     ],
   },
