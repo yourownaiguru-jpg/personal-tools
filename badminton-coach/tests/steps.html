@@ -1,0 +1,185 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>steps</title>
+<pre id="out">running</pre>
+<div id="host" style="position:absolute;left:-9999px;width:600px;height:400px"></div>
+<script src="../vendor/three.min.js"></script>
+<script>addEventListener("error", (e) => { document.getElementById("out").textContent = "ERROR " + e.message + " @" + e.lineno; }); addEventListener("unhandledrejection", (e) => { document.getElementById("out").textContent = "ERROR " + (e.reason && e.reason.stack || e.reason); });</script>
+<script type="module">
+// Footwork diagnostic. Samples every lesson at 60 fps WITHOUT rendering and, for every travelling step (an actor that moves 0.45 m or
+// more), compares what the legs do with what the footprints on the floor say:
+//   planned N      footprints drawn for the step (and the count the step text asks for, "Step 1 ... Step N")
+//   detected N     foot plants seen in the animation (a foot that is on the floor and still for 3 frames after having moved)
+//   err cm         distance from each detected plant to the nearest footprint of the SAME foot (target < 1.5 cm)
+//   slide cm       how far a planted foot drifts while it is planted (target < 1 cm)
+//   gnd m          horizontal distance the feet travel while touching the floor (skating), summed over both feet
+//   alt            the detected plants alternate right/left, and (new code) are in the order of the footprint numbers
+//   btw %          share of the frames in which the pelvis is between the feet along the direction of travel
+//   knee           knee bend at the end of the step (lunge front knee, landing absorb): interior angle, and how far the knee is ahead of the ankle
+//   end cm         largest gap between the last animated frame of the step and the authored end pose (ankles and knees)
+//   ?viewer=../js/viewer.js   swap in another viewer (used for the before numbers, a copy of the old tree)   ?lesson=id  only one lesson
+// Read the result with: chrome --headless --dump-dom --virtual-time-budget=120000 'http://localhost:8883/badminton-coach/tests/steps.html'
+const q = new URLSearchParams(location.search);
+const FPS = 60, DT = 1 / FPS;
+window.requestAnimationFrame = () => 0;
+const { Viewer } = await import(q.get('viewer') || '../js/viewer.js');
+const { LESSONS } = await import('../js/lessons.js');
+const steps = await import('../js/steps.js').catch(() => null);
+const T = THREE;
+const v = new Viewer(document.getElementById('host'), {});
+v.renderer.render = () => {};
+v.active = true;
+
+const LEN = { thigh: 0.33, shin: 0.31 };
+const textN = (txt) => { let n = 0; const re = /\bsteps?\s*(\d+)(?:\s*(?:to|-|–)\s*(\d+))?/gi; let m; while ((m = re.exec(txt || ''))) n = Math.max(n, +m[1], m[2] ? +m[2] : 0); return n; };
+const wp = (o) => o.getWorldPosition(new T.Vector3());
+const dir = (arr) => { const l = Math.hypot(...arr); return arr.map((x) => x / l); };
+
+// footprints as the page draws them. New code: from the plans. Old code: the fixed 0.55 m spacing it used.
+function footprintsOf(id, k, a, b) {
+  if (v.plans) { const pl = (v.plans[id] || []).find((p) => p.step === k); return pl ? pl.plants.map((p) => ({ j: p.j, foot: p.foot, x: p.x - 0.05 * Math.sin(p.yaw * Math.PI / 180), z: p.z - 0.05 * Math.cos(p.yaw * Math.PI / 180) })) : []; }
+  const dist = Math.hypot(b.x - a.x, b.z - a.z), n = Math.max(2, Math.min(8, Math.round(dist / 0.55))), ang = Math.atan2(b.x - a.x, b.z - a.z), out = [];
+  for (let qq = 1; qq <= n; qq++) {
+    const f = qq / n, right = qq % 2 === 1, side = (right ? 1 : -1) * 0.1;
+    out.push({ j: qq, foot: right ? 'R' : 'L', x: a.x + (b.x - a.x) * f + Math.cos(ang) * side, z: a.z + (b.z - a.z) * f - Math.sin(ang) * side });
+  }
+  return out;
+}
+
+// knee interior angle (degrees) and horizontal offset of the knee ahead of the ankle along the facing, from the rendered joints
+function kneeInfo(actor, pose, f, faceDeg) {
+  let hip, knee, ank;
+  if (actor.dbg) { hip = actor.dbg.hipW[f]; knee = actor.dbg.kneeW[f]; ank = actor.dbg.ankW[f]; }
+  else {
+    const th = dir(pose[f.toLowerCase() + 'th']), sh = dir(pose[f.toLowerCase() + 'sh']);
+    const sc = actor.o.scale || 1, hx = f === 'R' ? 0.075 : -0.075;
+    const kk = [hx + th[0] * LEN.thigh, th[1] * LEN.thigh, th[2] * LEN.thigh], aa = [kk[0] + sh[0] * LEN.shin, kk[1] + sh[1] * LEN.shin, kk[2] + sh[2] * LEN.shin];
+    hip = actor.scaler.localToWorld(new T.Vector3(hx, 0, 0)); knee = actor.scaler.localToWorld(new T.Vector3(...kk)); ank = actor.scaler.localToWorld(new T.Vector3(...aa)); void sc;
+  }
+  const a = hip.clone().sub(knee).normalize(), b = ank.clone().sub(knee).normalize();
+  const interior = Math.acos(Math.max(-1, Math.min(1, a.dot(b)))) * 180 / Math.PI;
+  const r = faceDeg * Math.PI / 180, fwd = new T.Vector3(-Math.sin(r), 0, -Math.cos(r));
+  const ahead = knee.clone().sub(ank).setY(0).dot(fwd);
+  return { interior, ahead };
+}
+
+const rows = [], plantsAll = [];
+const only = q.get('lesson');
+let nNew = 0;
+for (const lesson of LESSONS) {
+  if (only && lesson.id !== only) continue;
+  v.load(lesson, 0);
+  const ids = Object.keys(v.actors);
+  // list the travelling steps
+  const travel = [];
+  lesson.steps.forEach((st, k) => {
+    for (const id of ids) {
+      const a = k === 0 ? v.startStates[id] : v.stepStates[k - 1][id], b = v.stepStates[k][id];
+      const dist = Math.hypot(b.x - a.x, b.z - a.z);
+      if (dist < 0.45) continue;
+      const fps = footprintsOf(id, k, a, b);
+      travel.push({ lesson: lesson.id, id, k, a, b, dist, ts: v.starts[k], te: v.starts[k] + st._dur, st, fps, planned: fps.length, tN: textN(st.txt), plan: v.plans ? v.plans[id].find((p) => p.step === k) : null, scale: (lesson.actors[id] || {}).scale || 1 });
+    }
+  });
+  if (!travel.length) continue;
+  // sample the whole lesson once
+  const nF = Math.floor(v.total * FPS) + 1;
+  const rec = {};
+  for (const id of ids) rec[id] = { R: [], L: [], pel: [], t: [] };
+  for (let i = 0; i < nF; i++) {
+    const t = i * DT;
+    v.setTime(t);
+    for (const id of ids) {
+      const a = v.actors[id], r = rec[id];
+      const pr = wp(a.parts.rFoot), pl = wp(a.parts.lFoot);
+      r.R.push([pr.x, pr.y, pr.z]); r.L.push([pl.x, pl.y, pl.z]);
+      const hr = a.dbg ? a.dbg.hipW.R : a.scaler.localToWorld(new T.Vector3(0.075, 0, 0)), hl = a.dbg ? a.dbg.hipW.L : a.scaler.localToWorld(new T.Vector3(-0.075, 0, 0));
+      r.pel.push([(hr.x + hl.x) / 2, (hr.y + hl.y) / 2, (hr.z + hl.z) / 2]); r.t.push(t);
+    }
+  }
+  for (const tv of travel) {
+    const r = rec[tv.id], i0 = Math.max(0, Math.floor((tv.ts - 0.1) * FPS)), i1 = Math.min(nF - 1, Math.ceil((tv.te + 0.35) * FPS));
+    const sc = tv.scale, yFloor = 0.04 * sc, events = [];
+    let gnd = 0, slideMax = 0, overMax = 0;
+    for (const f of ['R', 'L']) {
+      const P = r[f];
+      const planted = [];
+      for (let i = i0; i <= i1; i++) {
+        const sp = i ? Math.hypot(P[i][0] - P[i - 1][0], P[i][2] - P[i - 1][2]) * FPS : 0;
+        planted.push(P[i][1] < yFloor + 0.028 * sc && sp < 0.15 * sc);
+        if (i > i0 && P[i][1] < yFloor + 0.028 * sc && P[i - 1][1] < yFloor + 0.028 * sc && i / FPS > tv.ts && i / FPS <= tv.te + 0.35) gnd += Math.hypot(P[i][0] - P[i - 1][0], P[i][2] - P[i - 1][2]);
+      }
+      // runs of >= 3 planted frames that begin after the foot has been moving
+      let i = 0;
+      while (i < planted.length) {
+        if (!planted[i]) { i++; continue; }
+        let j = i; while (j + 1 < planted.length && planted[j + 1]) j++;
+        if (i > 0 && j - i + 1 >= 3) {
+          const run = P.slice(i0 + i, i0 + j + 1), tt = (i0 + i) / FPS;
+          // the foot is "planted" from the frame it stops: use the settled part (skip the first frame) as the plant position
+          const ref = run[Math.min(2, run.length - 1)];
+          let sl = 0; for (const p of run) sl = Math.max(sl, Math.hypot(p[0] - ref[0], p[2] - ref[2]));
+          slideMax = Math.max(slideMax, sl);
+          let best = 1e9, bj = 0;
+          for (const fp of tv.fps) if (fp.foot === f) { const d = Math.hypot(fp.x - ref[0], fp.z - ref[2]); if (d < best) { best = d; bj = fp.j; } }
+          // a foot that was only still because the whole body stopped, after the step, does not count against the footprints of a later step
+          if (tv.plan && tv.plan.lift0 > 0 && tt < tv.ts + 0.2 * (tv.te - tv.ts)) { /* landing from the hop the step starts in: not a footprint */ } else if (tt >= tv.ts - 0.05 && tt <= tv.te + 0.3) events.push({ f, t: tt, err: best * 100, j: bj, slide: sl * 100 });
+        }
+        i = j + 1;
+      }
+    }
+    events.sort((a, b) => a.t - b.t);
+    let alt = true;
+    for (let i = 1; i < events.length; i++) if (events[i].f === events[i - 1].f) alt = false;
+    let order = true;
+    if (tv.plan) { order = events.length === tv.plan.plants.length && events.every((e, i) => e.f === tv.plan.plants[i].foot && e.j === tv.plan.plants[i].j); }
+    // pelvis between the feet, along the direction of travel
+    const ux = (tv.b.x - tv.a.x) / tv.dist, uz = (tv.b.z - tv.a.z) / tv.dist;
+    let inB = 0, nB = 0, reach = 0;
+    if (v.actors[tv.id].dbg) for (let i = Math.ceil(tv.ts * FPS); i <= Math.floor(tv.te * FPS); i++) { v.setTime(i / FPS); overMax = Math.max(overMax, v.actors[tv.id].dbg.over * 100); }
+    for (let i = Math.ceil(tv.ts * FPS); i <= Math.floor(tv.te * FPS); i++) {
+      const pr = (r.R[i][0] * ux + r.R[i][2] * uz), pl = (r.L[i][0] * ux + r.L[i][2] * uz), pp = r.pel[i][0] * ux + r.pel[i][2] * uz;
+      nB++; if (pp >= Math.min(pr, pl) - 0.03 && pp <= Math.max(pr, pl) + 0.03) inB++;
+    }
+    // knees at the end of the step; the loading right after each plant
+    v.setTime(tv.te + 0.0005);
+    const act = v.actors[tv.id], pose = v.stepStates[tv.k][tv.id].pose, face = v.stepStates[tv.k][tv.id].face;
+    const kr = kneeInfo(act, pose, 'R', face), kl = kneeInfo(act, pose, 'L', face);
+    const endEnd = ['R', 'L'].map((f) => ({ ank: act.dbg ? act.dbg.ankW[f].clone() : null, knee: act.dbg ? act.dbg.kneeW[f].clone() : null }));
+    // the frame just before the end of the move (still driven by the plan) against the authored end pose
+    v.setTime(tv.te - 1e-4);
+    let endErr = 0;
+    if (act.dbg) ['R', 'L'].forEach((f, i) => { endErr = Math.max(endErr, act.dbg.ankW[f].distanceTo(endEnd[i].ank), act.dbg.kneeW[f].distanceTo(endEnd[i].knee)); });
+    const minInt = { R: 180, L: 180 };
+    for (const e of events) { const i = Math.round(e.t * FPS); for (let d = 0; d < 20; d++) { /* loading: deepest knee within 0.33 s after a plant */
+      v.setTime(Math.min(v.total, (i + d) / FPS)); for (const f of ['R', 'L']) { const ki = kneeInfo(act, v.stepStates[tv.k][tv.id].pose, f, face); if (act.dbg) minInt[f] = Math.min(minInt[f], ki.interior); } } }
+    const errs = events.map((e) => e.err);
+    const row = { lesson: tv.lesson, step: tv.k, id: tv.id, cap: tv.st.cap, dist: +tv.dist.toFixed(2), dur: +(tv.te - tv.ts).toFixed(2), planned: tv.planned, textN: tv.tN, detected: events.length,
+      errMax: errs.length ? +Math.max(...errs).toFixed(2) : null, errMean: errs.length ? +(errs.reduce((a, b) => a + b, 0) / errs.length).toFixed(2) : null,
+      slide: +(slideMax * 100).toFixed(2), gnd: +gnd.toFixed(2), alt, order, between: +(100 * inB / Math.max(1, nB)).toFixed(0), rate: +(tv.planned / (tv.te - tv.ts)).toFixed(1),
+      kneeR: +kr.interior.toFixed(0), kneeL: +kl.interior.toFixed(0), aheadR: +(kr.ahead * 100).toFixed(0), aheadL: +(kl.ahead * 100).toFixed(0), endErr: +(endErr * 100).toFixed(2), over: +overMax.toFixed(1),
+      loadR: minInt.R < 180 ? +minInt.R.toFixed(0) : null, loadL: minInt.L < 180 ? +minInt.L.toFixed(0) : null, pose: v.stepStates[tv.k][tv.id].pn || '?',
+      shownN: v.markGroups[tv.k].children.filter((c) => c.userData && c.userData.plant && (!c.userData.actor || c.userData.actor === tv.id)).length, plan: !!tv.plan };
+    if (tv.plan) nNew++;
+    rows.push(row);
+    plantsAll.push(...events.map((e) => e.err));
+  }
+  await new Promise((r) => setTimeout(r, 0));
+}
+
+const sum = (a) => a.reduce((x, y) => x + y, 0);
+const matchN = rows.filter((r) => r.detected === r.planned).length;
+const textBad = rows.filter((r) => r.textN && r.textN !== r.planned);
+const summary = {
+  mode: v.plans ? 'foot-locked plans' : 'old generic gait', travellingSteps: rows.length,
+  plannedFootprints: sum(rows.map((r) => r.planned)), detectedPlants: sum(rows.map((r) => r.detected)), stepsWithDetected_equals_planned: matchN,
+  plantErrCm: { mean: +(sum(plantsAll) / Math.max(1, plantsAll.length)).toFixed(2), max: +Math.max(0, ...plantsAll).toFixed(2), over1_5: plantsAll.filter((e) => e > 1.5).length, n: plantsAll.length },
+  slideCmMax: +Math.max(0, ...rows.map((r) => r.slide)).toFixed(2), groundTravelM: { total: +sum(rows.map((r) => r.gnd)).toFixed(1), max: +Math.max(0, ...rows.map((r) => r.gnd)).toFixed(2) },
+  alternationOk: rows.filter((r) => r.alt).length, orderOk: rows.filter((r) => r.order).length, shownEqualsPlanned: rows.filter((r) => r.shownN === r.planned).length,
+  textMismatch: textBad.map((r) => `${r.lesson}#${r.step}: text ${r.textN} vs ${r.planned}`), stepRateOver5: rows.filter((r) => r.rate > 5).map((r) => `${r.lesson}#${r.step} ${r.rate}/s`),
+  pelvisBetweenFeetPctMean: +(sum(rows.map((r) => r.between)) / Math.max(1, rows.length)).toFixed(0), endErrCmMax: +Math.max(0, ...rows.map((r) => r.endErr)).toFixed(2), legOverReachCmMax: +Math.max(0, ...rows.map((r) => r.over)).toFixed(1),
+};
+const lines = ['SUMMARY ' + JSON.stringify(summary)];
+for (const r of rows) lines.push(`${r.lesson}#${r.step} ${r.id} ${String(r.cap).slice(0, 26).padEnd(26)} D ${r.dist} dur ${r.dur} N plan ${r.planned} shown ${r.shownN} text ${r.textN || '-'} det ${r.detected} err[mean ${r.errMean} max ${r.errMax}] slide ${r.slide} gnd ${r.gnd} alt ${r.alt ? 'ok' : 'NO'} order ${r.order ? 'ok' : 'NO'} btw ${r.between}% rate ${r.rate} ${r.pose} knee[R ${r.kneeR} L ${r.kneeL} aheadR ${r.aheadR} L ${r.aheadL}] load[R ${r.loadR} L ${r.loadL}] end ${r.endErr} over ${r.over}`);
+document.getElementById('out').textContent = lines.join('\n') + '\nDONE';
+</script>

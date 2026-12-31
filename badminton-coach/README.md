@@ -21,10 +21,12 @@ Plain static files, no build step. `vendor/three.min.js` (three.js r128) is bund
 | `js/app.js` | Tabs, plan, session runner, progress (localStorage) |
 | `js/viewer.js` | 3D stage: playback of a lesson, shuttle flights, camera |
 | `js/rig.js`, `js/poses.js` | The child model, posed by limb directions, and the named poses |
+| `js/steps.js` | Footstep plans: where and when each foot lands in a travelling step (the numbered footprints), and the bend tags |
 | `js/world.js` | Hall, court, net, labels, zones and arrows |
 | `js/lessons.js` | The 3D lessons (a lesson = a list of steps) |
 | `js/drills.js`, `js/curriculum.js`, `js/rules.js` | Drill library, the 52-week plan and levels, rules and tips |
 | `tests/validate.mjs` | `node tests/validate.mjs` checks the plan, drills and lessons agree |
 | `tests/smoke.html`, `tests/lab.html` | Browser smoke test and a pose contact-sheet lab |
+| `tests/steps.html`, `tests/jerk.html` | Footwork diagnostic (planned vs detected plants, footprint error, sliding, knee angles) and motion smoothness |
 
 General coaching guidance, not medical advice.

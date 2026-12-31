@@ -1,0 +1,121 @@
+<!doctype html><meta charset="utf-8"><title>contact diagnostic</title>
+<pre id="out">running</pre>
+<script>window.addEventListener("error",function(e){document.getElementById("out").textContent="ERROR "+e.message+" @"+e.lineno+" "+e.filename;});window.addEventListener("unhandledrejection",function(e){document.getElementById("out").textContent="REJECT "+(e.reason&&e.reason.stack||e.reason);});</script>
+<div id="host" style="width:300px;height:200px"></div>
+<script src="../vendor/three.min.js"></script>
+<script type="module">
+// Contact diagnostic: for every lesson and every shuttle hit/catch, measure how well the racket and the shuttle meet.
+import { Viewer } from '../js/viewer.js';
+import { LESSONS } from '../js/lessons.js';
+const T = THREE;
+const out = [];
+const v = new Viewer(document.getElementById('host'), {});
+const f1 = (x) => (x === null || x === undefined || Number.isNaN(x)) ? '  - ' : x.toFixed(1);
+const f2 = (x) => (x === null || x === undefined || Number.isNaN(x)) ? '  - ' : x.toFixed(2);
+const R2D = 180 / Math.PI;
+const RING = []; for (let k = 0; k < 64; k++) { const a = k / 64 * Math.PI * 2; RING.push([0.085 * Math.cos(a), 0.55 + 0.115 * Math.sin(a)]); }
+
+// racket frame of actor `id` at time t
+function sample(id, t, o = {}) {
+  v._evalActors(t);
+  const a = v.actors[id], r = a.racket;
+  r.updateMatrixWorld(true);
+  o.head = r.userData.head.getWorldPosition(new T.Vector3());
+  o.n = new T.Vector3(0, 0, 1).transformDirection(r.matrixWorld);
+  o.inv = new T.Matrix4().copy(r.matrixWorld).invert();
+  o.scale = a.o.scale || 1;
+  o.root = a.root.matrixWorld.clone();
+  return o;
+}
+const headVel = (id, t) => { const a = sample(id, t - 0.01).head, b = sample(id, t + 0.01).head; return b.sub(a).multiplyScalar(50); };
+function flightV(f, u) { const a = v._flightPos(f, Math.min(1, u + 0.01), new T.Vector3()), b = v._flightPos(f, Math.max(0, u - 0.01 + (u < 0.01 ? 0.01 : 0)), new T.Vector3()); return a.sub(b); }
+function nearestActor(p, t) {
+  let best = null;
+  for (const id of Object.keys(v.actors)) { const d = sample(id, t).head.distanceTo(p); if (!best || d < best.d) best = { id, d }; }
+  return best;
+}
+function ringDist(S, p) { // distance from point p to the string-frame ring of the racket, in metres
+  const l = p.clone().applyMatrix4(S.inv); let m = 1e9;
+  for (const [x, y] of RING) m = Math.min(m, Math.hypot(l.x - x, l.y - y, l.z));
+  return m * S.scale;
+}
+const angLine = (a, b) => { const c = Math.abs(a.clone().normalize().dot(b.clone().normalize())); return Math.acos(Math.min(1, c)) * R2D; };
+const angDir = (a, b) => Math.acos(Math.max(-1, Math.min(1, a.clone().normalize().dot(b.clone().normalize())))) * R2D;
+
+const rows = [];
+window.__rows = rows;
+for (const lesson of LESSONS) {
+  v.load(lesson, 0);
+  const L = [];
+  const fl = v.flights.filter((f) => !f.hide);
+  fl.forEach((f, k) => {
+    const row = { lesson: lesson.id, step: f.step + 1, k };
+    // ---- launch
+    const own = typeof f.fromSpec === 'string' ? f.fromSpec.split('.')[0] : null;
+    const na = nearestActor(f.p0, f.t0);
+    const isHand = typeof f.fromSpec === 'string' && f.fromSpec.includes('.hand');
+    const id = isHand ? null : (own || (na.d < 1.2 ? na.id : null));
+    if (isHand) row.src = 'hand';
+    if (!isHand) row.src = own ? 'racket' : 'point'; row.actor = id;
+    if (id) {
+      const S = sample(id, f.t0);
+      row.dHead = S.head.distanceTo(f.p0) * 100;                         // cm to string-bed centre
+      const dir = flightV(f, 0);
+      row.nErr = angLine(S.n, dir);                                       // face normal vs outgoing direction
+      const hv = headVel(id, f.t0); row.hs = hv.length();
+      row.hvErr = hv.length() > 0.3 ? angDir(hv, dir) : NaN;           // head motion vs outgoing direction
+      // timing: when is the head closest to p0, and when is the head speed highest, within +-0.8 s
+      let tb = f.t0, db = 1e9, tp = f.t0, sp = -1;
+      for (let t = Math.max(0, f.t0 - 0.8); t <= Math.min(v.total, f.t0 + 0.8); t += 0.01) {
+        const d = sample(id, t).head.distanceTo(f.p0); if (d < db - 1e-9) { db = d; tb = t; }
+        const s = headVel(id, t).length(); if (s > sp) { sp = s; tp = t; }
+      }
+      row.tClose = (tb - f.t0) * 1000; row.dClose = db * 100; row.tPeak = (tp - f.t0) * 1000; row.pk = sp;
+      // shuttle height / position in the player's frame
+      const lp = f.p0.clone().applyMatrix4(S.root.clone().invert());
+      row.y = f.p0.y; row.fwd = -lp.z / S.scale; row.side = lp.x / S.scale; row.hy = lp.y / S.scale;
+      // after launch the shuttle must clear the frame
+      let mc = 1e9;
+      for (let t = f.t0 + 0.03; t <= f.t0 + 0.4; t += 0.01) { const S2 = sample(id, t); mc = Math.min(mc, ringDist(S2, v._flightPos(f, Math.min(1, (t - f.t0) / f.len), new T.Vector3()))); }
+      row.clr = mc * 100;
+      row.el = Math.asin(dir.clone().normalize().y) * R2D; row.vs = dir.length() / 0.02 / f.len;
+      const ov = v._over[id] && v._over[id][f.step]; row.tl = ov ? angDir(new T.Vector3(...ov.rr), new T.Vector3(...ov.rr0)) : 0;
+    }
+    // ---- net clearance: height of the shuttle where it crosses the net plane (z = 0); it must clear the tape (1.55 m) plus the shuttle itself
+    row.net = NaN;
+    for (let k2 = 0; k2 < 400; k2++) { const a = v._flightPos(f, k2 / 400, new T.Vector3()), b = v._flightPos(f, (k2 + 1) / 400, new T.Vector3()); if (a.z * b.z <= 0 && a.z !== b.z) { row.net = a.y + (b.y - a.y) * a.z / (a.z - b.z); break; } }
+    // ---- arrival
+    const ownE = typeof f.toSpec === 'string' ? f.toSpec.split('.')[0] : null;
+    const tE = f.t0 + f.len, nb = nearestActor(f.p1, tE);
+    const idE = ownE || (nb.d < 0.6 ? nb.id : null);
+    row.dst = ownE ? 'racket' : (idE ? 'near' : 'floor'); row.actorE = idE;
+    if (idE) {
+      const S = sample(idE, tE);
+      row.aHead = S.head.distanceTo(f.p1) * 100;
+      row.aN = angLine(S.n, flightV(f, 1));
+      let tb = tE, db = 1e9;
+      for (let t = Math.max(0, tE - 0.8); t <= Math.min(v.total, tE + 0.8); t += 0.01) { const d = sample(idE, t).head.distanceTo(f.p1); if (d < db - 1e-9) { db = d; tb = t; } }
+      row.aT = (tb - tE) * 1000; row.aD = db * 100;
+    }
+    // ---- continuity with the previous flight
+    const prev = fl[k - 1];
+    if (prev) { row.gap = prev.p1.distanceTo(f.p0) * 100; row.gapT = (f.t0 - (prev.t0 + prev.len)) * 1000; }
+    else if (v.shuttle0) { row.gap = v.shuttle0.distanceTo(f.p0) * 100; row.gapT = f.t0 * 1000; }
+    rows.push(row); L.push(row);
+  });
+  out.push(`== ${lesson.id}`);
+  out.push('st src    actor dHead nErr  hSp hvErr tClose dClose tPeak  pk  | el   vs  tilt| y   fwd  side clr | dst   actor aHead aN   aT   aD  | gap  gapT net');
+  for (const r of L) out.push([
+    String(r.step).padStart(2), (r.src).padEnd(6), String(r.actor).padEnd(5), f1(r.dHead).padStart(5), f1(r.nErr).padStart(5), f2(r.hs).padStart(5), f1(r.hvErr).padStart(5),
+    f1(r.tClose).padStart(6), f1(r.dClose).padStart(6), f1(r.tPeak).padStart(6), f2(r.pk).padStart(5), '|', f1(r.el).padStart(5), f1(r.vs).padStart(5), f1(r.tl).padStart(5), '|', f2(r.y).padStart(4), f2(r.fwd).padStart(5), f2(r.side).padStart(5), f1(r.clr).padStart(5), '|',
+    String(r.dst).padEnd(6), String(r.actorE).padEnd(5), f1(r.aHead).padStart(5), f1(r.aN).padStart(5), f1(r.aT).padStart(5), f1(r.aD).padStart(5), '|', f1(r.gap).padStart(5), f1(r.gapT).padStart(6), f2(r.net).padStart(5)].join(' '));
+}
+// summary: how many hits fail the thresholds
+const hits = rows.filter((r) => r.actor && r.src === 'racket' || r.actor);
+let badD = 0, badN = 0, badV = 0, still = 0;
+for (const r of hits) { if (r.dHead > 3) badD++; if (r.nErr > 15) badN++; if (r.hvErr > 15) badV++; if (r.hs < 1) still++; }
+out.push(`SUMMARY launches ${hits.length}: dHead>3cm ${badD}, face-normal err>15deg ${badN}, head-dir err>15deg or still ${badV}, head still(<1 m/s) at launch ${still}`);
+const arr = rows.filter((r) => r.actorE);
+out.push(`SUMMARY arrivals ${arr.length}: aHead>3cm ${arr.filter((r) => r.aHead > 3).length}, aN>15deg ${arr.filter((r) => r.aN > 15).length}; gaps>3cm ${rows.filter((r) => r.gap > 3).length}`);
+document.getElementById('out').textContent = out.join('\n') + '\nDONE';
+</script>
