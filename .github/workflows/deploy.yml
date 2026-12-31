@@ -10,7 +10,7 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
-    paths: ['expense-tracker/**', 'lipikala/**', 'growing-citizens/**', 'vidya-shakti/**', 'colour-studio/**', 'chess-practice/**', 'chess-coach/**', 'cricket-game/**', 'share-safe-photo/**', 'photo-palette/**', 'document-scanner/**', 'background-remover/**', 'badminton-coach/**', 'tennis-coach/**', 'football-coach/**', 'basketball-coach/**', 'cricket-coach/**', 'language-coach/**', 'karate-coach/**', 'taekwondo-coach/**', 'boxing-coach/**', 'kungfu-coach/**', 'keyboard-coach/**', 'drums-coach/**', 'guitar-coach/**', 'tabla-coach/**', 'first-principles-ai/**', 'tools/**', 'work-with-me/**', '.github/workflows/deploy.yml']
+    paths: ['expense-tracker/**', 'lipikala/**', 'growing-citizens/**', 'vidya-shakti/**', 'colour-studio/**', 'chess-practice/**', 'chess-coach/**', 'cricket-game/**', 'share-safe-photo/**', 'photo-palette/**', 'document-scanner/**', 'background-remover/**', 'badminton-coach/**', 'tennis-coach/**', 'football-coach/**', 'basketball-coach/**', 'cricket-coach/**', 'language-coach/**', 'karate-coach/**', 'taekwondo-coach/**', 'boxing-coach/**', 'kungfu-coach/**', 'keyboard-coach/**', 'drums-coach/**', 'guitar-coach/**', 'tabla-coach/**', 'first-principles-ai/**', 'tools/**', 'cube-coach/**', 'work-with-me/**', '.github/workflows/deploy.yml']
   workflow_dispatch:
 
 permissions:
@@ -110,6 +110,8 @@ jobs:
           cp -r keyboard-coach/. _site/keyboard-coach/
           mkdir -p _site/drums-coach
           cp -r drums-coach/. _site/drums-coach/
+          mkdir -p _site/cube-coach
+          cp -r cube-coach/. _site/cube-coach/
           mkdir -p _site/guitar-coach
           cp -r guitar-coach/. _site/guitar-coach/
           mkdir -p _site/tabla-coach

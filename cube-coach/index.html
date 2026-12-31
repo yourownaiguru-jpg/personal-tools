@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Cube Coach: solve a 2×2 and 3×3 cube</title>
+<meta name="description" content="Learn to solve a 2×2 and a 3×3 Rubik's cube step by step, with animated 3D moves, for kids and the grown-ups coaching them.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <h1>Cube Coach</h1>
+    <p class="sub">Solve a 2×2 and a 3×3 cube one milestone at a time, with a 3D cube that shows every turn.</p>
+  </header>
+
+  <section class="card stage-card">
+    <div id="stage" class="stage" role="img" aria-label="3D Rubik's cube"></div>
+    <div class="row" id="moves" aria-label="Turns"></div>
+    <div class="row">
+      <button id="scramble" class="btn">Scramble</button>
+      <button id="reset" class="btn">Reset</button>
+      <label class="sel">Cube
+        <select id="size"><option value="2x2">2×2</option><option value="3x3" selected>3×3</option></select>
+      </label>
+    </div>
+    <p class="muted small">Drag the cube to turn it round. Each turn is shown as it happens.</p>
+  </section>
+
+  <section class="card">
+    <h2 id="lesson-title">3×3 cube (beginner method)</h2>
+    <p id="lesson-intro" class="muted"></p>
+    <ol class="steps" id="steps" aria-label="Milestones"></ol>
+    <div class="step" id="step" aria-live="polite"></div>
+    <div class="row">
+      <button id="prev" class="btn">◀ Back</button>
+      <button id="play" class="btn primary">▶ Show this step</button>
+      <button id="next" class="btn">Next ▶</button>
+    </div>
+    <p id="status" class="status" aria-live="polite"></p>
+  </section>
+
+  <footer class="foot">
+    <p>Free, no login, no ads, no tracking. Everything runs on this device.</p>
+    <p>Made by YourAI Guru · <a href="../">More free tools</a></p>
+  </footer>
+</main>
+<script src="vendor/three.min.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
