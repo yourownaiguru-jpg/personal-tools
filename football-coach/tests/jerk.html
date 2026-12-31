@@ -1,0 +1,137 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>jerk</title>
+<pre id="out">running</pre>
+<div id="host" style="position:absolute;left:-9999px;width:600px;height:400px"></div>
+<script src="../vendor/three.min.js"></script>
+<script type="module">
+// Motion smoothness diagnostic. Samples every lesson at 60 fps WITHOUT rendering and reports, per lesson,
+// the worst velocity discontinuity (m/s jump between consecutive frames), the 99th percentile acceleration,
+// the number of isolated spikes, pelvis height jitter and foot sliding while a foot is planted.
+//   ?mode=seek  evaluate with setTime at an exact 60 Hz clock (the animation curves themselves)
+//   ?mode=play  drive the real _loop with a jittery frame clock (what a phone shows), camera included
+//   ?viewer=../js/viewer.js  swap in another viewer module (e.g. a copy of the old one) for before/after
+//   ?lesson=id  only one lesson
+// Read the result with: chrome --headless --dump-dom --virtual-time-budget=60000 'http://localhost:8853/tests/jerk.html?mode=seek'
+const q = new URLSearchParams(location.search);
+const mode = q.get('mode') || 'seek';
+const FPS = 60, DT = 1 / FPS;
+// no real animation loop and no drawing: we call _loop ourselves
+window.requestAnimationFrame = () => 0;
+const { Viewer } = await import(q.get('viewer') || '../js/viewer.js');
+const { LESSONS } = await import('../js/lessons.js');
+const { pointWorld } = await import('../js/rig.js');
+const T = THREE;
+
+const v = new Viewer(document.getElementById('host'), {});
+v.renderer.render = () => {};
+v.active = true;
+
+let seed = 12345;
+const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+
+const CATS = ['root', 'pelvisY', 'ankle', 'wrist', 'kick', 'camera', 'ball'];
+const THRESH = { root: 6, pelvisY: 4, ankle: 25, wrist: 30, kick: 60, camera: 30, ball: 80 }; // m/s^2, only for the spike counter
+
+function stats(series, dim, cat) {
+  // series: array of arrays (dim numbers). velocity per frame, then dv between frames.
+  const n = series.length;
+  const vel = [];
+  for (let k = 1; k < n; k++) { const o = []; for (let d = 0; d < dim; d++) o.push((series[k][d] - series[k - 1][d]) * FPS); vel.push(o); }
+  const dv = [];
+  for (let k = 1; k < vel.length; k++) { let s = 0; for (let d = 0; d < dim; d++) s += (vel[k][d] - vel[k - 1][d]) ** 2; dv.push(Math.sqrt(s)); }
+  if (!dv.length) return { dvMax: 0, accP99: 0, spikes: 0 };
+  const sorted = [...dv].sort((a, b) => a - b);
+  const p99 = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.99))] * FPS;
+  let spikes = 0;
+  for (let k = 0; k < dv.length; k++) {
+    const lo = Math.max(0, k - 6), hi = Math.min(dv.length, k + 7);
+    const w = dv.slice(lo, hi).sort((a, b) => a - b);
+    const med = w[w.length >> 1];
+    if (dv[k] * FPS > THRESH[cat] && dv[k] > 3 * med + 0.02) spikes++;
+  }
+  const dvMax = Math.max(...dv);
+  return { dvMax, accP99: p99, spikes, at: +((dv.indexOf(dvMax) + 2) * DT).toFixed(2) };
+}
+
+const wp = (o) => o.getWorldPosition(new T.Vector3());
+function sample(a, out) {
+  const root = a.root.position;
+  out.root.push([root.x, root.y, root.z]);
+  out.pelvisY.push([a.scaler.position.y * (a.o.scale || 1) * 0 + wp(a.scaler).y]);
+  const rA = wp(a.parts.rFoot), lA = wp(a.parts.lFoot);
+  out.rAnk.push([rA.x, rA.y, rA.z]); out.lAnk.push([lA.x, lA.y, lA.z]);
+  const rW = wp(a.parts.rHand), lW = wp(a.parts.lHand);
+  out.rWr.push([rW.x, rW.y, rW.z]); out.lWr.push([lW.x, lW.y, lW.z]);
+  const h = pointWorld(a, 'rfoot', new T.Vector3());
+  out.rkt.push([h.x, h.y, h.z]);
+}
+
+function slide(feet) {
+  // horizontal travel of a foot while it is on the ground in two consecutive frames (planted feet should not move)
+  let s = 0;
+  for (let k = 1; k < feet.length; k++) {
+    if (feet[k][1] < 0.05 && feet[k - 1][1] < 0.05) s += Math.hypot(feet[k][0] - feet[k - 1][0], feet[k][2] - feet[k - 1][2]);
+  }
+  return s;
+}
+
+const results = [];
+const only = q.get('lesson');
+for (const lesson of LESSONS) {
+  if (only && lesson.id !== only) continue;
+  v.load(lesson, 0);
+  v.setTime(0);
+  const ids = Object.keys(v.actors);
+  const rec = {};
+  for (const id of ids) rec[id] = { root: [], pelvisY: [], rAnk: [], lAnk: [], rWr: [], lWr: [], rkt: [] };
+  const cam = [], shut = [], popped = []; // popped: the ball is still growing in (a teleport hidden by the grow-in is not a jump)
+  const grab = () => { if (v.ball.visible) { const p = v.ball.position; shut.push([p.x, p.y, p.z]); popped.push(v.ball.scale.x < 0.99); } else if (shut.length) { shut.push(shut[shut.length - 1]); popped.push(false); } for (const id of ids) sample(v.actors[id], rec[id]); if (mode === 'play') { v._placeCamera(); const c = v.camera.position; cam.push([c.x, c.y, c.z]); } };
+  if (mode === 'seek') {
+    for (let t = 0; t <= v.total; t += DT) { v.setTime(t); grab(); }
+  } else {
+    v.setTime(0); v.t = 0; v.playing = true;
+    let now = 1000; v._last = now;
+    let guard = 0;
+    while (v.playing && guard++ < 60 * 400) {
+      now += (DT + (rnd() - 0.5) * 0.008) * 1000; // +-4 ms of frame-time jitter
+      v._loop(now);
+      grab();
+    }
+  }
+  const per = { id: lesson.id, secs: +v.total.toFixed(1), frames: rec[ids[0]].root.length };
+  const agg = {};
+  for (const c of CATS) agg[c] = { dvMax: 0, accP99: 0, spikes: 0 };
+  let slideM = 0, pelvisRange = 0;
+  const merge = (c, s) => { if (s.dvMax > agg[c].dvMax) agg[c].at = s.at; agg[c].dvMax = Math.max(agg[c].dvMax, s.dvMax); agg[c].accP99 = Math.max(agg[c].accP99, s.accP99); agg[c].spikes += s.spikes; };
+  for (const id of ids) {
+    const r = rec[id];
+    // a venue change moves a player 10s of metres in one step: that is a cut, not motion, so every series is split there
+    const cuts = [0];
+    for (let k = 1; k < r.root.length; k++) if (Math.hypot(r.root[k][0] - r.root[k - 1][0], r.root[k][2] - r.root[k - 1][2]) > 2.5) cuts.push(k);
+    cuts.push(r.root.length);
+    const pieces = (arr) => cuts.slice(1).map((c, i) => arr.slice(cuts[i], c)).filter((p) => p.length > 3);
+    const doStats = (cat, arr, dim, key) => { for (const p of pieces(arr)) merge(cat, stats(p, dim, key || cat)); };
+    doStats('root', r.root, 3);
+    doStats('pelvisY', r.pelvisY, 1);
+    doStats('ankle', r.rAnk, 3); doStats('ankle', r.lAnk, 3);
+    doStats('wrist', r.rWr, 3); doStats('wrist', r.lWr, 3);
+    doStats('kick', r.rkt, 3);
+    for (const p of pieces(r.rAnk)) slideM += slide(p);
+    for (const p of pieces(r.lAnk)) slideM += slide(p);
+  }
+  if (cam.length) merge('camera', stats(cam, 3, 'camera'));
+  if (shut.length > 3) { merge('ball', stats(shut, 3, 'ball')); let j = 0; for (let k = 1; k < shut.length; k++) if (!popped[k] && !popped[k - 1]) j = Math.max(j, Math.hypot(shut[k][0] - shut[k - 1][0], shut[k][1] - shut[k - 1][1], shut[k][2] - shut[k - 1][2])); per.ballJump = +j.toFixed(2); }
+  for (const c of CATS) { agg[c].dvMax = +agg[c].dvMax.toFixed(3); agg[c].accP99 = +agg[c].accP99.toFixed(1); }
+  per.m = agg; per.slideM = +slideM.toFixed(2);
+  results.push(per);
+  await new Promise((r) => setTimeout(r, 0));
+}
+
+const worst = {}, sum = {};
+for (const c of CATS) { worst[c] = Math.max(...results.map((r) => r.m[c].dvMax)); sum[c] = results.reduce((s, r) => s + r.m[c].spikes, 0); }
+const summary = { mode, lessons: results.length, worstDvMax: Object.fromEntries(Object.entries(worst).map(([k, x]) => [k, +x.toFixed(3)])), totalSpikes: sum, totalSlideM: +results.reduce((s, r) => s + r.slideM, 0).toFixed(1) };
+const lines = ['SUMMARY ' + JSON.stringify(summary)];
+for (const r of results) lines.push(`${r.id.padEnd(14)} ${String(r.secs).padStart(5)}s dv[root ${r.m.root.dvMax}@${r.m.root.at} pelvis ${r.m.pelvisY.dvMax}@${r.m.pelvisY.at} ankle ${r.m.ankle.dvMax} wrist ${r.m.wrist.dvMax} kick ${r.m.kick.dvMax}@${r.m.kick.at} cam ${r.m.camera.dvMax}] spikes[root ${r.m.root.spikes} pelvis ${r.m.pelvisY.spikes} ankle ${r.m.ankle.spikes} wrist ${r.m.wrist.spikes} kick ${r.m.kick.spikes} cam ${r.m.camera.spikes}] ball[dv ${r.m.ball.dvMax}@${r.m.ball.at} jump ${r.ballJump ?? 0}m] slide ${r.slideM}m`);
+document.getElementById('out').textContent = lines.join('\n') + '\nDONE';
+</script>
