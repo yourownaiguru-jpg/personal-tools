@@ -1,0 +1,26 @@
+<!doctype html><meta charset="utf-8"><title>reach</title><pre id="out">running</pre>
+<script src="../vendor/three.min.js"></script>
+<script type="module">
+// For every drum and each hand: can the arm put the stick tip exactly on the contact point? Prints the miss (metres; 0 = reached).
+import { Viewer } from '../js/viewer.js';
+import { PARTS } from '../js/layout.js';
+const host = document.createElement('div'); host.style.cssText = 'width:300px;height:200px'; document.body.appendChild(host);
+const v = new Viewer(host, {});
+const out = [];
+const poses = ['sit', 'sitReach'];
+const lessons = [];
+for (const pose of poses) for (const limb of ['R', 'L']) for (const voice of ['sn', 'hc', 't1', 't2', 'ft', 'cr', 'rd']) {
+  lessons.push({ pose, limb, voice });
+}
+for (const c of lessons) {
+  const lesson = { id: 'r', actors: { A: { label: '' } }, init: { A: { pose: c.pose } }, steps: [{ cap: 'x', dur: 0.5, hold: 0.5, A: { pose: c.pose }, play: { bpm: 60, bars: 1, ev: [[0, c.voice, c.limb, 0.7], [1, c.voice, c.limb, 0.7]] } }] };
+  v.load(lesson, 0);
+  const t = v.hits[0].t;
+  v.setTime(t);
+  const a = v.actors.A, miss = a.dbg.miss[c.limb];
+  const tip = a.dbg.tipW[c.limb], want = v.hits[0].p;
+  const err = Math.hypot(tip.x - want[0], tip.y - want[1], tip.z - want[2]);
+  out.push(`${c.pose.padEnd(9)} ${c.limb} ${c.voice.padEnd(3)} armOver=${miss.toFixed(3)} tipError=${err.toFixed(3)}`);
+}
+document.getElementById('out').textContent = out.join('\n') + '\nDONE';
+</script>

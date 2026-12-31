@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Keyboard Coach: a year of piano for kids</title>
+<meta name="description" content="A free 52-week keyboard and piano plan for parents teaching kids aged 6 to 14 at home. Two sessions a week plus a 10-minute daily card, with animated 3D hands, finger numbers, real sound and a scrolling notation strip.">
+<meta name="theme-color" content="#f6efe6">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%8E%B9%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#panel">Skip to the plan</a>
+<header class="top">
+  <div class="brand">
+    <h1>Keyboard Coach</h1>
+    <p>A year of keyboard and piano for kids aged 6 to 14, with 3D hands you can hear. For parents who are not musicians.</p>
+  </div>
+  <div class="levelpick" role="group" aria-label="Start at your level">
+    <span class="lp-label">Start at your level</span>
+    <div id="levels" class="lp-btns"></div>
+  </div>
+</header>
+<main class="layout">
+  <section class="stage-col" aria-label="3D lesson">
+    <div class="stage-card">
+      <div id="stage" class="stage"></div>
+      <div class="cap" aria-live="polite">
+        <div class="cap-kicker" id="cap-kicker"></div>
+        <div class="cap-title" id="cap-title"></div>
+        <div class="cap-text" id="cap-text"></div>
+      </div>
+      <div class="strip" id="strip-wrap"><canvas id="strip" role="img" aria-label="Music notation that scrolls with the beat"></canvas></div>
+      <div class="controls">
+        <button id="b-prev" class="icon" aria-label="Previous step">&#9664;</button>
+        <button id="b-play" class="icon primary" aria-label="Play or pause">&#10074;&#10074;</button>
+        <button id="b-next" class="icon" aria-label="Next step">&#9654;</button>
+        <div id="dots" class="dots" role="group" aria-label="Steps"></div>
+        <div id="beats" class="beats" aria-hidden="true"></div>
+      </div>
+      <div class="sound" role="group" aria-label="Sound and practice tools">
+        <button id="b-sound" class="chip" aria-pressed="false">&#128264; Turn sound on</button>
+        <label class="spd">Volume <input id="vol" type="range" min="0" max="100" value="70" aria-label="Volume"></label>
+        <button id="b-mute" class="chip" aria-pressed="false">Mute</button>
+        <label class="spd">Sound <select id="voice" aria-label="Instrument sound"></select></label>
+        <label class="spd">Tempo <select id="speed" aria-label="Slow it down">
+          <option value="0.25">Very slow (25%)</option><option value="0.5">Slow (50%)</option><option value="0.75">Slower (75%)</option><option value="1" selected>Normal</option><option value="1.25">Faster (125%)</option></select></label>
+        <button id="b-metro" class="chip" aria-pressed="false">Metronome</button>
+        <button id="b-count" class="chip" aria-pressed="false">Count-in</button>
+        <button id="b-loop" class="chip" aria-pressed="false">Loop this bar</button>
+      </div>
+      <div class="cams" role="group" aria-label="Camera">
+        <span>View</span>
+        <button data-cam="auto" class="chip on">Guided</button>
+        <button data-cam="hands" class="chip">Hands</button>
+        <button data-cam="low" class="chip">Hand side</button>
+        <button data-cam="side" class="chip">Posture</button>
+        <button data-cam="top" class="chip">Top</button>
+        <button data-cam="parent" class="chip">Parent's eye</button>
+        <label class="tg"><input id="t-names" type="checkbox" checked> Key names</label>
+        <label class="tg"><input id="t-nums" type="checkbox" checked> Finger numbers</label>
+        <span class="hint">Drag to look around, pinch or scroll to zoom</span>
+      </div>
+      <div class="legend-f" aria-label="Finger colours"><b>Fingers:</b> <i class="f1">1 thumb</i><i class="f2">2 index</i><i class="f3">3 middle</i><i class="f4">4 ring</i><i class="f5">5 little</i></div>
+    </div>
+  </section>
+  <section class="content-col">
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button role="tab" data-tab="week" class="tab">This week</button>
+      <button role="tab" data-tab="year" class="tab">Year plan</button>
+      <button role="tab" data-tab="learn" class="tab">3D lessons</button>
+      <button role="tab" data-tab="basics" class="tab">Music basics</button>
+      <button role="tab" data-tab="daily" class="tab">Practice card</button>
+      <button role="tab" data-tab="parent" class="tab">Parent guide</button>
+      <button role="tab" data-tab="care" class="tab">Buy, care &amp; safety</button>
+    </nav>
+    <div id="panel" class="panel" role="tabpanel" tabindex="-1"></div>
+    <footer class="foot"><p class="made">Made by YourAI Guru · <a href="../tools/">More free tools</a> · <a href="../work-with-me/">Want a tool like this? Work with me</a></p>Free, with no login, no ads and no tracking. Everything runs on your device (the sound is made in your browser, nothing is downloaded), and progress is saved only in this browser. This is a companion for home practice: a teacher can correct what a screen cannot. General guidance, not medical advice.</footer>
+  </section>
+</main>
+<div id="run" class="run" hidden></div>
+<script src="vendor/three.min.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

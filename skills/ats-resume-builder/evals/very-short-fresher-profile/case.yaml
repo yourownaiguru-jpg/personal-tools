@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: very-short-fresher-profile
+expected_outcome: |
+  Handles almost no content: asks for facts, builds a minimal one-page skills-first draft with placeholders, and invents nothing.

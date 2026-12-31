@@ -1,0 +1,37 @@
+RESUME TEMPLATE (plain text, single column). Replace every [bracket]. Delete lines you cannot fill truthfully.
+Save as .docx or text-based PDF named FirstName-LastName-Role. Do not add a photo, DOB or ID numbers.
+
+FIRSTNAME LASTNAME
+[City], [State] | +91 [98XXXXXXXX] | [name@email.com] | [linkedin.com/in/yourname]
+
+SUMMARY
+[Job title or target role] with [X] years in [domain]. [One line on your strongest verified skills]. [One line on the kind of role you want.]
+
+SKILLS
+Technical: [Tool 1], [Tool 2], [Tool 3]
+Domain: [Term (ACRONYM)], [Term]
+Languages: [English, Hindi, ...] (optional)
+
+EXPERIENCE
+[Job Title] | [Company] | [City] | [MMM YYYY] - [MMM YYYY or Present]
+- [Action verb] [what, at what scale], [result with a real number or [add %]].
+- [Action verb] [what, at what scale], [result].
+- [Action verb] [what, at what scale], [result].
+
+[Job Title] | [Company] | [City] | [MMM YYYY] - [MMM YYYY]
+- [Action verb] [what, at what scale], [result].
+- [Action verb] [what, at what scale], [result].
+
+PROJECTS
+[Project name] | [Tools used] | [MMM YYYY] - [MMM YYYY] | [link, optional]
+- [What you built, for whom or what data, and the result or what you learned].
+
+EDUCATION
+[Degree], [Field] | [Institute] | [City] | [YYYY]
+- [CGPA or percentage only if strong; optional relevant coursework]
+
+CERTIFICATIONS
+[Certification name] | [Issuer] | [MMM YYYY]
+
+(Career break line, if needed, inside EXPERIENCE: Career break ([reason, optional]) | [MMM YYYY] - [MMM YYYY])
+(Fresher, returning-to-work and career-switcher: put SKILLS and PROJECTS before EXPERIENCE.)

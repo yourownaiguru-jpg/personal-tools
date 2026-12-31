@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: career-switcher-ai-no-fabrication
+expected_outcome: |
+  Makes a career-switcher resume with projects first, keeps real titles and dates, marks AI skills not used as gaps.
