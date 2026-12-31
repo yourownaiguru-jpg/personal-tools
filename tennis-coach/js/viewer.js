@@ -1,6 +1,6 @@
 // The 3D stage: renders a lesson (a list of steps) with players, ball, marks and a camera you can drag.
 /* global THREE */
-import { createActor, applyState, fullPose, lerpPose, racketHeadWorld, handWorld } from './rig.js';
+import { createActor, applyState, fullPose, lerpPose, racketHeadWorld, handWorld, anklesWorld } from './rig.js';
 import { buildHall, buildLights, buildMini, makeBall, buildMark, makeLabel, tubeFor } from './world.js';
 import { POSES } from './poses.js';
 
@@ -153,9 +153,17 @@ export class Viewer {
     // marks + trails per step
     this.marksRoot.clear();
     this.trailRoot.clear();
-    this.markGroups = lesson.steps.map((st) => {
+    this.markGroups = lesson.steps.map((st, k) => {
       const g = new T.Group();
-      (st.marks || []).forEach((m) => g.add(buildMark(m)));
+      (st.marks || []).forEach((m) => {
+        // a footprint with `of: 'A'` is planted under that actor's foot ('R' or 'L') in this step's final pose
+        if (m.of && this.stepStates[k][m.of]) {
+          const a = this.stepStates[k][m.of], w = anklesWorld(a.pose, a.face), p = m.foot === 'L' ? w.L : w.R;
+          m = { ...m, x: a.x + p[0], z: a.z + p[1], face: a.face + (m.foot === 'L' ? a.pose.lfy : a.pose.rfy) };
+        }
+        g.add(buildMark(m));
+      });
+      if (st.footprints !== false) this._footprints(g, k, ids);
       g.visible = false;
       this.marksRoot.add(g);
       return g;
@@ -205,6 +213,29 @@ export class Viewer {
     return i;
   }
 
+  // numbered footprints along each actor's path in this step: 1, 2, 3 ... alternating right (blue) and left (orange)
+  _footprints(g, k, ids) {
+    for (const id of ids) {
+      const a = k === 0 ? this.startStates[id] : this.stepStates[k - 1][id], b = this.stepStates[k][id];
+      const dist = Math.hypot(b.x - a.x, b.z - a.z);
+      if (dist < 0.45) continue;
+      const n = Math.max(2, Math.min(8, Math.round(dist / 0.55)));
+      const ang = Math.atan2(b.x - a.x, b.z - a.z);
+      for (let q = 1; q <= n; q++) {
+        const f = q / n, right = q % 2 === 1;
+        const side = (right ? 1 : -1) * 0.1;
+        const x = a.x + (b.x - a.x) * f + Math.cos(ang) * side, z = a.z + (b.z - a.z) * f - Math.sin(ang) * side;
+        const foot = new T.Mesh(new T.CircleGeometry(1, 20), new T.MeshBasicMaterial({ color: right ? '#2f7de1' : '#f08a24', transparent: true, opacity: 0.85, depthWrite: false }));
+        foot.scale.set(0.085, 0.17, 1); foot.rotation.x = -Math.PI / 2; foot.rotation.z = ang + Math.PI;
+        foot.position.set(x, 0.02, z);
+        g.add(foot);
+        const lab = makeLabel(String(q), { size: 0.3, bg: right ? 'rgba(30,90,170,.92)' : 'rgba(190,100,20,.92)' });
+        lab.position.set(x, 0.42, z);
+        g.add(lab);
+      }
+    }
+  }
+
   _evalActors(t) {
     const i = this.stepAt(t);
     const st = this.lesson.steps[i];
@@ -214,10 +245,19 @@ export class Viewer {
     const to = this.stepStates[i];
     for (const id of Object.keys(this.actors)) {
       const a = from[id], b = to[id];
+      const dx = b.x - a.x, dz = b.z - a.z, dist = Math.hypot(dx, dz);
+      const face = a.face + shortAngle(a.face, b.face) * e;
+      let gait = null;
+      if (dist > 0.3 && u > 0 && u < 1) {
+        const du = 0.02, sp = Math.max(0, (ease(Math.min(1, u + du)) - ease(Math.max(0, u - du))) / (Math.min(1, u + du) - Math.max(0, u - du))) * dist / st._dur;
+        const amp = Math.min(1, sp / 1.2) * Math.min(1, dist / 0.8);
+        const fr = face * Math.PI / 180, c = Math.cos(fr), sn = Math.sin(fr);
+        const lx = (dx * c - dz * sn) / dist, lz = (dx * sn + dz * c) / dist;
+        gait = { phase: (dist * e) / 0.5 * Math.PI, amp, mx: lx, mz: lz };
+      }
       applyState(this.actors[id], {
         x: lerp(a.x, b.x, e), z: lerp(a.z, b.z, e),
-        face: a.face + shortAngle(a.face, b.face) * e,
-        pose: lerpPose(a.pose, b.pose, e),
+        face, pose: lerpPose(a.pose, b.pose, e), gait,
       });
     }
   }
