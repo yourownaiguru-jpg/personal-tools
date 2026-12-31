@@ -175,3 +175,9 @@ table.cmp thead th { background: #eaf3ef; }
 .note { margin-top: 8px; padding: 8px 12px; border-left: 4px solid var(--accent); background: #fbf2e4; border-radius: 6px; }
 .routine { padding-left: 1.2em; } .routine li { margin: 6px 0; }
 .session.daily { border-style: dashed; }
+
+/* Quick wins: loading note while the 3D loads; start-here card */
+.stage-wait{margin:0;padding:24px;text-align:center;font-weight:700;color:#6b5b4b}
+.start-card{border:2px solid #d9a441}
+.start-card h2{margin:0 0 6px;font-size:18px}
+.start-card p{margin:0 0 10px}

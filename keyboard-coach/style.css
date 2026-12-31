@@ -180,3 +180,9 @@ table.cmp thead th { background: #efe9f3; }
 .callout { border-left: 5px solid var(--accent); background: #fff7e6; border-radius: 8px; padding: 8px 12px; margin-top: 8px; font-size: .95rem; }
 .cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 @media (max-width: 520px) { .cols2 { grid-template-columns: 1fr; } .strip canvas { height: 130px; } .sound input[type=range] { width: 70px; } }
+
+/* Quick wins: loading note while the 3D loads; start-here card */
+.stage-wait{margin:0;padding:24px;text-align:center;font-weight:700;color:#6b5b4b}
+.start-card{border:2px solid #d9a441}
+.start-card h2{margin:0 0 6px;font-size:18px}
+.start-card p{margin:0 0 10px}

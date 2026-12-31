@@ -39,7 +39,7 @@ let viewer = null, currentLesson = null, visible = true, autoLoop = true, loopTi
 
 function ensureViewer() {
   if (viewer) return viewer;
-  try { viewer = new Viewer(stageEl); } catch (e) {
+  try { stageEl.querySelectorAll('.stage-wait').forEach((n) => n.remove()); viewer = new Viewer(stageEl); } catch (e) {
     stageEl.append(h('p', { class: 'card', text: 'Your browser could not start 3D graphics. The plan and the guides still work.' }));
     return null;
   }
@@ -237,12 +237,13 @@ function renderWeek(p) {
       h('label', { class: 'row', style: 'gap:6px;font-weight:700' },
         h('input', { type: 'checkbox', checked: state.short, onchange: (e) => { state.short = e.target.checked; save(); render(); } }), 'Short on time? 24-minute plan')));
   p.append(nav);
+  p.append(startCard(w, (w, s) => runSession('quick', 'Quick 15-minute session', quickVersion(s))));
   w.sessions.forEach((s, i) => p.append(sessionCard(w, s, i)));
   p.append(dailyCard(w));
   if (w.checkup) p.append(checkupCard(w.checkup));
 }
 
-function blocksFor(s) { return state.short ? shortVersion(s, DRILLS) : s.blocks; }
+function blocksFor(s) { return s.quick ? quickVersion(s) : state.short ? shortVersion(s, DRILLS) : s.blocks; }
 
 function sessionCard(w, s, i) {
   const blocks = blocksFor(s);
@@ -412,6 +413,21 @@ function runSession(sid, title, blocks) {
 
 // ------------------------------------------------------------------ boot
 document.querySelectorAll('#beatdots i').forEach(() => {});
+// Quick win: a 15-minute "start here" session (warm-up 4, one skill 8, cool-down 3) that does not mark the full session done.
+function quickVersion(s) {
+  const k = (b) => DRILLS[b.id].kind;
+  const wu = s.blocks.find((b) => k(b) === 'warmup');
+  const main = s.blocks.find((b) => k(b) !== 'warmup' && k(b) !== 'cooldown');
+  const cd = s.blocks.find((b) => k(b) === 'cooldown');
+  return [wu && { id: wu.id, mins: 4 }, main && { id: main.id, mins: 8 }, cd && { id: cd.id, mins: 3 }].filter(Boolean);
+}
+function startCard(w, launch) {
+  return h('div', { class: 'card start-card' },
+    h('h2', { text: 'Short on time? Start with a 15-minute session' }),
+    h('p', { text: 'A warm-up, one skill and a cool-down, with the timer. Follow the 3D lesson as you go. The full plan can wait.' }),
+    h('button', { class: 'btn primary', onclick: () => launch(w, w.sessions[0]) }, '▶ Start 15-minute session'));
+}
+
 renderLevels();
 {
   const [, t, a] = location.hash.split('/');
