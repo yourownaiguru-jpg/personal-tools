@@ -17,7 +17,10 @@ export function voicesFor(bcp, allowOnline) {
   let v = voices.filter((x) => norm(x.lang).split('-')[0] === p);
   if (!allowOnline) v = v.filter((x) => x.localService);
   const exact = norm(bcp);
-  return v.sort((a, b) => (norm(b.lang) === exact) - (norm(a.lang) === exact) || a.name.localeCompare(b.name));
+  // Prefer the standard named voices (Jacques, Anna, Lekha...) over novelty ones such as "Grandma (French (France))",
+  // then enhanced or premium voices, then an exact region match.
+  const score = (x) => (/premium|enhanced|siri/i.test(x.name) ? 4 : 0) + (x.name.includes('(') ? 0 : 3) + (norm(x.lang) === exact ? 2 : 0);
+  return v.sort((a, b) => score(b) - score(a) || a.name.localeCompare(b.name));
 }
 export function onlineOnly(bcp) { return voicesFor(bcp, true).length > 0 && voicesFor(bcp, false).length === 0; }
 export function pick(bcp, voiceURI, allowOnline) {
@@ -36,7 +39,8 @@ export function speak(text, bcp, o = {}) {
     const u = new SpeechSynthesisUtterance(text);
     u.voice = v; u.lang = v.lang || bcp; u.rate = o.rate || 0.9; u.pitch = 1;
     u.onend = () => resolve(true);
-    u.onerror = () => resolve(false);
+    // A clip that is cut off by the next one ("interrupted" or "canceled") had a voice, so it is not a missing voice.
+    u.onerror = (e) => resolve(!!e && (e.error === 'interrupted' || e.error === 'canceled'));
     setTimeout(() => speechSynthesis.speak(u), 30);
   });
 }
