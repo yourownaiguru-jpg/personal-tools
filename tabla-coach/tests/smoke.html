@@ -1,0 +1,83 @@
+<!doctype html><meta charset="utf-8"><title>smoke</title><pre id="out">running</pre>
+<iframe id="f" width="1200" height="900" src="../index.html?debug"></iframe>
+<script>
+const out=[]; const ok=(n,c)=>out.push((c?'PASS ':'FAIL ')+n);
+const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
+const finish=()=>{ const t=out.join('\n')+'\nDONE'; document.getElementById('out').textContent=t; console.log('RESULT_START\n'+t+'\nRESULT_END'); };
+f.addEventListener('load', async()=>{
+  try{
+  for(let i=0;i<40&&!(f.contentWindow.__tc&&f.contentWindow.__tc.viewer);i++) await wait(250);
+  const w=f.contentWindow, d=f.contentDocument, tc=w.__tc;
+  ok('app booted', !!tc && !!tc.viewer);
+  ok('stage canvas present', !!d.querySelector('canvas.stage-canvas'));
+  ok('title and footer', d.title.includes('Tabla Coach') && d.querySelector('.foot .made').textContent.includes('Made by YourAI Guru') && d.querySelector('.foot .made').textContent.includes('More free tools') && d.querySelector('.foot .made').textContent.includes('Work with me'));
+  const csp=d.querySelector('meta[http-equiv="Content-Security-Policy"]')?.content||'';
+  ok('strict CSP, self only', csp.includes("default-src 'none'") && !csp.includes('unsafe-eval') && !csp.includes('npower') && !/https?:/.test(csp));
+  ok('week 1 shows 2 sessions', d.querySelectorAll('.session[id^="sess-"]').length===2);
+  ok('5 blocks per session', d.querySelectorAll('#sess-1a .blocks > li').length===5);
+  ok('daily card has 4 blocks', d.querySelectorAll('.session:not([id]) .blocks > li').length===4);
+  d.querySelector('#sess-1a details summary').click(); await wait(50);
+  ok('drill body present', d.querySelector('#sess-1a details[open] .dbody')?.textContent.includes('How to do it'));
+  d.querySelector('.lvl[data-l="intermediate"]').click(); await wait(100);
+  ok('intermediate jumps to week 14', d.querySelector('.wk-title').textContent.includes('Cleaner sounds'));
+  d.querySelector('.lvl[data-l="advanced"]').click(); await wait(100);
+  ok('advanced jumps to week 40', d.querySelector('.badge.advanced')!==null && d.querySelector('.wk-title').textContent==='Speed with clarity');
+  const sh=()=>[...d.querySelectorAll('.card .row input[type=checkbox]')].find(x=>x.parentElement.textContent.includes('Short on time'));
+  sh().click(); await wait(100);
+  ok('short plan has fewer blocks', d.querySelectorAll('#sess-40a .blocks > li').length===4);
+  sh().click(); await wait(50);
+  d.querySelector('#sess-40a .done input').click(); await wait(50);
+  ok('done saved under tabla-coach.v1', JSON.parse(w.localStorage.getItem('tabla-coach.v1')).done['40a']===true);
+  for (const t of ['year','learn','bols','practice','parent','care','week']) { d.querySelector(`.tab[data-tab="${t}"]`).click(); await wait(120);
+    ok('tab '+t+' renders', d.querySelector('#panel').children.length>0); }
+  d.querySelector('.tab[data-tab="year"]').click(); await wait(100);
+  ok('year: 52 week chips', d.querySelectorAll('.wchip').length===52);
+  ok('year: progress 1 of 104', d.querySelector('#panel').textContent.includes('1 of 104'));
+  d.querySelector('.tab[data-tab="learn"]').click(); await wait(100);
+  ok('learn: 21 lessons', d.querySelectorAll('.lcard').length===21);
+  d.querySelector('.tab[data-tab="bols"]').click(); await wait(100);
+  ok('bols: table of bols and 5 taals', d.querySelectorAll('.bols tbody tr').length===10 && d.querySelectorAll('.taal').length===5);
+  ok('bols: Devanagari shown', d.querySelector('#panel').textContent.includes('धा') && d.querySelector('#panel').textContent.includes('तीनताल'));
+  d.querySelector('.tab[data-tab="parent"]').click(); await wait(100);
+  ok('parent guide covers what to say, listen for, sit, how long, fun', ['What to say','What to listen for','How to sit','How long','Keeping it fun'].every(t=>d.querySelector('#panel').textContent.includes(t)));
+  d.querySelector('.tab[data-tab="care"]').click(); await wait(100);
+  ok('buy, care, tuning, safety content', ['Choosing a tabla','Tuning','Hands and wrists','Hearing'].every(t=>d.querySelector('#panel').textContent.includes(t)));
+  // lessons: step through every one with no errors
+  let errs=[]; w.addEventListener('error',e=>errs.push(e.message));
+  for (const l of tc.LESSONS){ tc.showLesson(l.id,{play:false}); const v=tc.viewer; for(let i=0;i<l.steps.length;i++){ v.seekStep(i);} v.setTime(v.total*0.5); v.setTime(v.total); }
+  ok('all 21 lessons run without errors', errs.length===0 && tc.LESSONS.length===21);
+  ok('caption updates', d.querySelector('#cap-title').textContent.length>0);
+  // notation strip for a taal lesson: Latin and Devanagari, scrolling
+  tc.showLesson('teentaal',{play:false}); await wait(100); const v=tc.viewer;
+  const st=v.lesson.steps.findIndex(s=>s.play&&s.play.taal==='teentaal'); v.seekStep(st); await wait(100);
+  ok('notation strip shows 16 beats with Devanagari', d.querySelectorAll('#nota .nc').length>=16 && d.querySelector('#nota').textContent.includes('धिन'));
+  ok('tali and khali marked', d.querySelectorAll('#nota .nc.sam').length>=1 && d.querySelectorAll('#nota .nc.khali').length>=1);
+  // controls
+  const tempo=d.querySelector('#tempo'); tempo.value=50; tempo.dispatchEvent(new w.Event('input')); ok('tempo slider slows playback', Math.abs(v.speed-0.5)<1e-9);
+  tempo.value=100; tempo.dispatchEvent(new w.Event('input'));
+  d.querySelector('[data-loop="step"]').click(); ok('loop this step sets a loop', !!v.loop && v.loop.t1>v.loop.t0);
+  d.querySelector('[data-loop="off"]').click(); ok('loop off clears it', !v.loop);
+  d.querySelector('#b-mute').click(); ok('mute toggles', d.querySelector('#b-mute').getAttribute('aria-pressed')==='true' && tc.audio.muted); d.querySelector('#b-mute').click();
+  ok('sound is not started before a click', !tc.audio.ctx);
+  d.querySelector('#b-play').click(); await wait(5200);
+  ok('play starts the audio after the click and plays ['+(!!tc.audio.ctx)+' '+(tc.audio.ctx&&tc.audio.ctx.state)+' playing='+v.playing+' t='+v.t.toFixed(2)+'/'+v.total.toFixed(1)+']', !!tc.audio.ctx && v.playing); d.querySelector('#b-play').click();
+  ok('volume control present', !!d.querySelector('#vol') && !!d.querySelector('#sa') && d.querySelectorAll('#sa option').length>=6);
+  ok('click and count-in options', !!d.querySelector('#o-click') && d.querySelector('#o-count').checked);
+  // session runner
+  d.querySelector('.tab[data-tab="week"]').click(); await wait(100);
+  [...d.querySelectorAll('.btn')].find(b=>b.textContent.includes('Start session')).click(); await wait(100);
+  ok('runner opens', !d.querySelector('#run').hidden && d.querySelector('#rt').textContent.includes(':'));
+  [...d.querySelectorAll('#run .btn')].find(b=>b.textContent.includes('Pause')).click(); await wait(50);
+  ok('runner pause toggles', [...d.querySelectorAll('#run .btn')].some(b=>b.textContent.includes('Resume')));
+  for(let i=0;i<8;i++){ const n=[...d.querySelectorAll('#run .btn')].find(b=>/Next|Finish/.test(b.textContent)); if(n) n.click(); await wait(30); }
+  ok('runner reaches done', d.querySelector('#run').textContent.includes('Session complete'));
+  [...d.querySelectorAll('#run .btn')].find(b=>b.textContent.includes('Mark session done')).click(); await wait(80);
+  ok('runner marks done and closes', d.querySelector('#run').hidden);
+  ok('check-up card at week 13', (()=>{ d.querySelector('.tab[data-tab="week"]').click(); tc.go('week',13); return d.querySelector('#panel').textContent.includes('Check-up 1'); })());
+  const ext=performance.getEntriesByType('resource').map(r=>r.name).filter(n=>!n.startsWith(location.origin));
+  ok('no external requests', ext.length===0);
+  ok('no innerHTML with data in app.js', !(await (await fetch('../js/app.js')).text()).includes('innerHTML'));
+  }catch(e){ ok('exception '+e.message,false); }
+  finish();
+});
+</script>
