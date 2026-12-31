@@ -59,8 +59,9 @@ function ball(r, m, w = 18, h = 14) {
   mesh.castShadow = true;
   return mesh;
 }
-function limbMesh(r, m) {
-  const mesh = new T.Mesh(new T.CylinderGeometry(r, r, 1, 12), m);
+// tapered limb: rDistal at the far end (+y after orientation), rProximal at the joint end
+function limbMesh(rDistal, m, rProximal = rDistal) {
+  const mesh = new T.Mesh(new T.CylinderGeometry(rDistal, rProximal, 1, 16), m);
   mesh.castShadow = true;
   return mesh;
 }
@@ -118,6 +119,13 @@ export function makeRacket(frameColor = '#1d5fa8') {
 }
 
 // ---------------------------------------------------------------- actor
+function ellipsoid(rx, ry, rz, m, w = 20, h = 14) {
+  const mesh = new T.Mesh(new T.SphereGeometry(1, w, h), m);
+  mesh.scale.set(rx, ry, rz);
+  mesh.castShadow = true;
+  return mesh;
+}
+
 export function createActor(o = {}) {
   const scale = o.scale || 1;
   const skin = o.skin || '#e0a778';
@@ -132,89 +140,104 @@ export function createActor(o = {}) {
   scaler.scale.setScalar(scale);
   root.add(scaler);
 
-  const mSkin = mat(skin, 0.7), mShirt = mat(shirt, 0.7), mShorts = mat(shorts, 0.75), mHair = mat(hair, 0.85), mShoe = mat(shoe, 0.6);
-  const mSleeve = mShirt;
+  const mSkin = mat(skin, 0.55), mShirt = mat(shirt, 0.6), mShorts = mat(shorts, 0.7), mHair = mat(hair, 0.7), mShoe = mat(shoe, 0.45);
+  const mSock = mat('#f6f6f6', 0.8);
+  const skinDark = new T.Color(skin).multiplyScalar(0.86);
+  const mNose = mat('#' + skinDark.getHexString(), 0.6);
 
-  // pelvis
-  const pelvis = cyl(0.115, 0.125, 0.15, mShorts);
+  // pelvis: a soft rounded block under the shirt
+  const pelvis = ellipsoid(0.13, 0.095, 0.1, mShorts);
   pelvis.position.y = 0.0;
   scaler.add(pelvis);
 
-  // torso (group so we can lean/twist)
+  // torso: one smooth lathe profile (waist, chest, shoulders), squashed front to back
   const torso = new T.Group();
   torso.rotation.order = 'YXZ';
   torso.position.y = 0.05;
   scaler.add(torso);
-  const chest = cyl(0.135, 0.115, LEN.torso - 0.02, mShirt, 18);
-  chest.scale.set(1.18, 1, 0.78);
-  chest.position.y = (LEN.torso - 0.02) / 2 + 0.02;
+  const prof = [[0.0, 0.112], [0.05, 0.108], [0.13, 0.104], [0.23, 0.12], [0.31, 0.134], [0.37, 0.126], [0.41, 0.095], [0.435, 0.05], [0.445, 0.0]].map(([y, r]) => new T.Vector2(r, y));
+  const chest = new T.Mesh(new T.LatheGeometry(prof, 28), mShirt);
+  chest.scale.set(1.12, 1, 0.84);
+  chest.castShadow = true;
   torso.add(chest);
-  const shoulderBar = cyl(0.05, 0.05, 0.34, mShirt, 12);
-  shoulderBar.rotation.z = Math.PI / 2;
-  shoulderBar.position.y = LEN.torso - 0.06;
-  torso.add(shoulderBar);
-  for (const s of [-1, 1]) { const sj = ball(0.058, mSleeve, 12, 10); sj.position.set(s * LEN.shW, LEN.torso - 0.06, 0); torso.add(sj); }
-  const neck = cyl(0.04, 0.045, 0.07, mSkin, 10);
-  neck.position.y = LEN.torso + 0.0;
+  const neck = new T.Mesh(new T.CylinderGeometry(0.04, 0.048, 0.09, 14), mSkin);
+  neck.position.y = LEN.torso + 0.01;
+  neck.castShadow = true;
   torso.add(neck);
+  const collar = new T.Mesh(new T.TorusGeometry(0.058, 0.013, 8, 22), mat(new T.Color(shirt).multiplyScalar(0.8), 0.6));
+  collar.rotation.x = Math.PI / 2; collar.position.set(0, LEN.torso - 0.008, 0.0);
+  torso.add(collar);
 
-  // head
+  // head: round, with ears, nose, brows and bigger eyes
   const head = new T.Group();
-  head.position.y = LEN.torso + 0.17;
+  head.position.y = LEN.torso + 0.19;
   head.rotation.order = 'YXZ';
   torso.add(head);
-  const skull = ball(0.14, mSkin, 24, 18);
-  head.add(skull);
-  const hairCap = ball(0.148, mHair, 24, 18);
-  hairCap.position.set(0, 0.022, 0.034);
-  hairCap.scale.set(1, 1, 1);
+  head.add(ellipsoid(0.15, 0.155, 0.148, mSkin, 28, 20));
+  const hairCap = ellipsoid(0.158, 0.16, 0.152, mHair, 28, 20);
+  hairCap.position.set(0, 0.03, 0.036);
   head.add(hairCap);
+  const fringe = ellipsoid(0.13, 0.05, 0.07, mHair, 18, 10);
+  fringe.position.set(0, 0.105, -0.085); fringe.rotation.x = -0.25;
+  head.add(fringe);
+  for (const sd of [-1, 1]) {
+    const ear = ellipsoid(0.024, 0.036, 0.02, mSkin, 10, 8);
+    ear.position.set(sd * 0.146, -0.005, 0.0); head.add(ear);
+  }
   if (o.ponytail) {
-    const pt = ball(0.055, mHair, 12, 10); pt.position.set(0, 0.0, 0.16); head.add(pt);
-    const tail = cyl(0.035, 0.012, 0.17, mHair, 10); tail.position.set(0, -0.07, 0.19); tail.rotation.x = -0.25; head.add(tail);
+    const pt = ball(0.062, mHair, 14, 10); pt.position.set(0, 0.04, 0.165); head.add(pt);
+    const tail = limbMesh(0.016, mHair, 0.05); tail.scale.set(1, 0.2, 1); tail.position.set(0, -0.06, 0.2); tail.rotation.x = -0.15; head.add(tail);
+    const tie = new T.Mesh(new T.TorusGeometry(0.05, 0.01, 6, 14), mat('#ff5a8a', 0.5)); tie.position.set(0, 0.03, 0.175); head.add(tie);
   }
   if (band) {
-    const hb = new T.Mesh(new T.TorusGeometry(0.143, 0.016, 8, 28), mat(band, 0.6));
-    hb.rotation.x = Math.PI / 2; hb.position.set(0, 0.045, 0.012); head.add(hb);
+    const hb = new T.Mesh(new T.TorusGeometry(0.152, 0.017, 8, 30), mat(band, 0.6));
+    hb.rotation.x = Math.PI / 2; hb.position.set(0, 0.062, 0.012); hb.scale.set(1, 1, 0.97); head.add(hb);
   }
-  const eyeM = new T.MeshBasicMaterial({ color: '#1b1b1b' });
-  for (const s of [-1, 1]) {
-    const e = new T.Mesh(new T.SphereGeometry(0.016, 8, 8), eyeM);
-    e.position.set(s * 0.05, 0.0, -0.131); head.add(e);
-    const cheek = new T.Mesh(new T.SphereGeometry(0.02, 8, 6), new T.MeshBasicMaterial({ color: '#e98a82', transparent: true, opacity: 0.55 }));
-    cheek.position.set(s * 0.085, -0.04, -0.115); cheek.scale.z = 0.4; head.add(cheek);
+  const white = new T.MeshBasicMaterial({ color: '#ffffff' }), pupilM = new T.MeshBasicMaterial({ color: '#1b1b1b' });
+  for (const sd of [-1, 1]) {
+    const eye = ellipsoid(0.028, 0.031, 0.014, white, 12, 10); eye.position.set(sd * 0.056, 0.0, -0.136); head.add(eye);
+    const pup = ellipsoid(0.017, 0.02, 0.01, pupilM, 10, 8); pup.position.set(sd * 0.056, -0.002, -0.147); head.add(pup);
+    const glint = ellipsoid(0.005, 0.005, 0.004, white, 6, 6); glint.position.set(sd * 0.056 + 0.007, 0.007, -0.155); head.add(glint);
+    const brow = new T.Mesh(new T.BoxGeometry(0.05, 0.009, 0.01), mHair); brow.position.set(sd * 0.058, 0.04, -0.137); brow.rotation.z = sd * -0.12; head.add(brow);
+    const cheek = ellipsoid(0.026, 0.017, 0.008, new T.MeshBasicMaterial({ color: '#f08c82', transparent: true, opacity: 0.5 }), 10, 8); cheek.position.set(sd * 0.093, -0.048, -0.117); head.add(cheek);
   }
-  const mouth = new T.Mesh(new T.TorusGeometry(0.03, 0.005, 6, 12, Math.PI), new T.MeshBasicMaterial({ color: '#7a2f2a' }));
-  mouth.rotation.z = Math.PI; mouth.position.set(0, -0.045, -0.132);
-  head.add(mouth);
+  const nose = ellipsoid(0.018, 0.016, 0.016, mNose, 10, 8); nose.position.set(0, -0.022, -0.148); head.add(nose);
+  const mouth = new T.Mesh(new T.TorusGeometry(0.032, 0.0055, 6, 14, Math.PI), new T.MeshBasicMaterial({ color: '#7a2f2a' }));
+  mouth.rotation.z = Math.PI; mouth.position.set(0, -0.062, -0.141); head.add(mouth);
 
-  // arms (children of torso: segments are placed in torso space)
-  const rUp = limbMesh(0.045, mSleeve), rFo = limbMesh(0.038, mSkin), lUp = limbMesh(0.045, mSleeve), lFo = limbMesh(0.038, mSkin);
-  const rElb = ball(0.043, mSkin, 10, 8), lElb = ball(0.043, mSkin, 10, 8);
-  const rHand = ball(0.042, mSkin, 12, 10), lHand = ball(0.042, mSkin, 12, 10);
-  torso.add(rUp, rFo, lUp, lFo, rElb, lElb, rHand, lHand);
+  // arms in torso space: short sleeve over a skin arm, round shoulder, elbow and hand
+  const mk = (rd, rp, m) => limbMesh(rd, m, rp);
+  const rUp = mk(0.037, 0.043, mSkin), rFo = mk(0.031, 0.037, mSkin), lUp = mk(0.037, 0.043, mSkin), lFo = mk(0.031, 0.037, mSkin);
+  const rSl = mk(0.052, 0.056, mShirt), lSl = mk(0.052, 0.056, mShirt);
+  const rSh = ball(0.062, mShirt, 14, 10), lSh = ball(0.062, mShirt, 14, 10);
+  const rElb = ball(0.038, mSkin, 12, 10), lElb = ball(0.038, mSkin, 12, 10);
+  const rHand = ellipsoid(0.038, 0.046, 0.036, mSkin, 14, 12), lHand = ellipsoid(0.038, 0.046, 0.036, mSkin, 14, 12);
+  torso.add(rUp, rFo, lUp, lFo, rSl, lSl, rSh, lSh, rElb, lElb, rHand, lHand);
 
   const racket = makeRacket(o.racket || '#1d5fa8');
   racket.visible = !o.noRacket;
   torso.add(racket);
 
-  // legs (children of the scaler: pelvis frame)
-  const rTh = limbMesh(0.078, mShorts), rSh = limbMesh(0.056, mSkin), lTh = limbMesh(0.078, mShorts), lSh = limbMesh(0.056, mSkin);
-  const rKn = ball(0.058, mSkin, 10, 8), lKn = ball(0.058, mSkin, 10, 8);
-  const mSock = mat('#f4f4f4', 0.8);
-  const rSock = limbMesh(0.06, mSock), lSock = limbMesh(0.06, mSock);
-  const rFoot = new T.Mesh(new T.BoxGeometry(0.095, 0.06, 0.22), mShoe), lFoot = new T.Mesh(new T.BoxGeometry(0.095, 0.06, 0.22), mShoe);
-  rFoot.castShadow = lFoot.castShadow = true;
-  const stripe = mat(shirt, 0.6);
-  for (const f of [rFoot, lFoot]) { const st = new T.Mesh(new T.BoxGeometry(0.097, 0.012, 0.223), stripe); st.position.y = -0.005; f.add(st); }
-  scaler.add(rTh, rSh, lTh, lSh, rKn, lKn, rSock, lSock, rFoot, lFoot);
+  // legs in pelvis space: shorts over a skin leg, white sock, rounded shoe
+  const rTh = mk(0.066, 0.084, mShorts), lTh = mk(0.066, 0.084, mShorts);
+  const rLeg = mk(0.043, 0.056, mSkin), lLeg = mk(0.043, 0.056, mSkin);
+  const rSock = mk(0.047, 0.052, mSock), lSock = mk(0.047, 0.052, mSock);
+  const rKn = ball(0.058, mSkin, 12, 10), lKn = ball(0.058, mSkin, 12, 10);
+  const shoeOf = () => {
+    const g = new T.Group();
+    const up = ellipsoid(0.056, 0.042, 0.125, mShoe, 16, 12); up.position.set(0, 0.012, 0); g.add(up);
+    const sole = ellipsoid(0.058, 0.016, 0.13, mat('#2c3a40', 0.8), 14, 8); sole.position.set(0, -0.026, 0); g.add(sole);
+    const swoosh = ellipsoid(0.058, 0.012, 0.06, mat(shirt, 0.5), 10, 8); swoosh.position.set(0, 0.012, -0.02); g.add(swoosh);
+    return g;
+  };
+  const rFoot = shoeOf(), lFoot = shoeOf();
+  scaler.add(rTh, rLeg, lTh, lLeg, rSock, lSock, rKn, lKn, rFoot, lFoot);
 
-  const actor = {
+  return {
     root, scaler, torso, head, racket, o,
-    parts: { rUp, rFo, lUp, lFo, rElb, lElb, rHand, lHand, rTh, rSh, lTh, lSh, rKn, lKn, rSock, lSock, rFoot, lFoot },
+    parts: { rUp, rFo, lUp, lFo, rSl, lSl, rSh, lSh, rElb, lElb, rHand, lHand, rTh, rLeg, lTh, lLeg, rKn, lKn, rSock, lSock, rFoot, lFoot },
     hip: { y: 0 }, rootY: 0,
   };
-  return actor;
 }
 
 const V = {
@@ -223,7 +246,39 @@ const V = {
 };
 const dirOf = (arr, out) => out.set(arr[0], arr[1], arr[2]).normalize();
 
-// state: { x, z, face (deg), pose: full pose }
+// Leg geometry in the pelvis frame. gait = { phase, amp, mx, mz } layers a stepping cycle on top of the pose
+// (mx, mz = direction of travel in the body frame, z is BACK). Returns knee/ankle points and the ground offset.
+function legs(p, gait) {
+  const out = {};
+  const rth = dirOf(p.rth, new T.Vector3()), rsh = dirOf(p.rsh, new T.Vector3()), lth = dirOf(p.lth, new T.Vector3()), lsh = dirOf(p.lsh, new T.Vector3());
+  if (gait && gait.amp > 0.02) {
+    const A = 0.62 * gait.amp;
+    for (const [th, sh, ph] of [[rth, rsh, gait.phase], [lth, lsh, gait.phase + Math.PI]]) {
+      const c = Math.cos(ph), lift = Math.max(0, -Math.sin(ph));
+      th.x += gait.mx * c * A; th.z += gait.mz * c * A; th.y += lift * 0.5 * gait.amp;
+      sh.z += lift * 1.0 * gait.amp; sh.y += lift * 0.25 * gait.amp;
+      th.normalize(); sh.normalize();
+    }
+  }
+  const hipR = new T.Vector3(LEN.hipW, 0, 0), hipL = new T.Vector3(-LEN.hipW, 0, 0);
+  out.kneeR = hipR.clone().addScaledVector(rth, LEN.thigh);
+  out.ankR = out.kneeR.clone().addScaledVector(rsh, LEN.shin);
+  out.kneeL = hipL.clone().addScaledVector(lth, LEN.thigh);
+  out.ankL = out.kneeL.clone().addScaledVector(lsh, LEN.shin);
+  out.hipR = hipR; out.hipL = hipL;
+  out.dy = -(Math.min(out.ankR.y, out.ankL.y) - LEN.sole);
+  return out;
+}
+
+// Where the ankles sit relative to the root for a pose, already turned by `face` (degrees).
+export function anklesWorld(pose, face) {
+  const L = legs(pose, null);
+  const c = Math.cos(face * D2R), s = Math.sin(face * D2R);
+  const rot = (v) => [v.x * c + v.z * s, -v.x * s + v.z * c];
+  return { R: rot(L.ankR), L: rot(L.ankL) };
+}
+
+// state: { x, z, face (deg), pose: full pose, gait? }
 export function applyState(actor, st) {
   const p = st.pose;
   const s = actor.o.scale || 1;
@@ -232,33 +287,23 @@ export function applyState(actor, st) {
   actor.root.rotation.y = st.face * D2R;
   actor.scaler.rotation.y = 0;
 
-  // torso
   actor.torso.rotation.set(-p.lean * D2R, p.twist * D2R, -p.tilt * D2R);
   actor.head.rotation.set(p.hp * D2R, 0, 0);
 
-  // ---- legs in pelvis frame
   const { parts } = actor;
-  const hipR = V.a.set(LEN.hipW, 0, 0), hipL = V.b.set(-LEN.hipW, 0, 0);
-  const kneeR = new T.Vector3().copy(hipR).addScaledVector(dirOf(p.rth, V.c), LEN.thigh);
-  const ankR = new T.Vector3().copy(kneeR).addScaledVector(dirOf(p.rsh, V.c), LEN.shin);
-  const kneeL = new T.Vector3().copy(hipL).addScaledVector(dirOf(p.lth, V.c), LEN.thigh);
-  const ankL = new T.Vector3().copy(hipL).addScaledVector(dirOf(p.lth, V.c), LEN.thigh).addScaledVector(dirOf(p.lsh, V.d), LEN.shin);
-  const minY = Math.min(ankR.y, ankL.y) - LEN.sole;
-  const dy = -minY + p.lift;
-  actor.scaler.position.y = dy * s;
-  setLimb(parts.rTh, hipR, kneeR); setLimb(parts.rSh, kneeR, ankR);
-  setLimb(parts.lTh, hipL, kneeL); setLimb(parts.lSh, kneeL, ankL);
+  const L = legs(p, st.gait);
+  actor.scaler.position.y = (L.dy + p.lift) * s;
+  const { kneeR, kneeL, ankR, ankL, hipR, hipL } = L;
+  setLimb(parts.rTh, hipR, kneeR); setLimb(parts.rLeg, kneeR, ankR);
+  setLimb(parts.lTh, hipL, kneeL); setLimb(parts.lLeg, kneeL, ankL);
   parts.rKn.position.copy(kneeR); parts.lKn.position.copy(kneeL);
-  // socks: lower third of shin
-  const sockR = new T.Vector3().lerpVectors(kneeR, ankR, 0.55), sockL = new T.Vector3().lerpVectors(kneeL, ankL, 0.55);
+  const sockR = new T.Vector3().lerpVectors(kneeR, ankR, 0.5), sockL = new T.Vector3().lerpVectors(kneeL, ankL, 0.5);
   setLimb(parts.rSock, sockR, ankR); setLimb(parts.lSock, sockL, ankL);
-  // feet: flat on the sole plane under each ankle, turned by foot yaw (relative to the pelvis)
   for (const [foot, ank, fy] of [[parts.rFoot, ankR, p.rfy], [parts.lFoot, ankL, p.lfy]]) {
     foot.rotation.set(0, fy * D2R, 0);
     const fwd = V.e.set(0, 0, -1).applyAxisAngle(UP, fy * D2R);
-    foot.position.set(ank.x + fwd.x * 0.05, ank.y - LEN.sole + 0.03, ank.z + fwd.z * 0.05);
+    foot.position.set(ank.x + fwd.x * 0.05, ank.y - LEN.sole + 0.04, ank.z + fwd.z * 0.05);
   }
-  // pelvis & torso sit at the hips
   actor.torso.position.y = 0.05;
 
   // ---- arms in torso frame
@@ -267,8 +312,10 @@ export function applyState(actor, st) {
   const elR = shR.clone().addScaledVector(dirOf(p.ru, V.c), LEN.upper);
   const wrR = elR.clone().addScaledVector(dirOf(p.rf, V.c), LEN.fore);
   setLimb(parts.rUp, shR, elR); setLimb(parts.rFo, elR, wrR);
+  setLimb(parts.rSl, shR, new T.Vector3().lerpVectors(shR, elR, 0.5));
+  parts.rSh.position.copy(shR); parts.lSh.position.copy(shL);
   parts.rElb.position.copy(elR);
-  parts.rHand.position.copy(wrR).addScaledVector(dirOf(p.rf, V.c), 0.02);
+  { const d = dirOf(p.rf, V.c); parts.rHand.position.copy(wrR).addScaledVector(d, 0.03); parts.rHand.quaternion.setFromUnitVectors(UP, d); }
 
   // ---- racket: origin at the right hand, long axis along rr, face normal near rn
   const ax = dirOf(p.rr, V.y);
@@ -304,8 +351,10 @@ export function applyState(actor, st) {
   } else {
     setLimb(parts.lUp, shL, elL0); setLimb(parts.lFo, elL0, wrL0);
   }
+  setLimb(parts.lSl, shL, new T.Vector3().lerpVectors(shL, elL, 0.5));
   parts.lElb.position.copy(elL);
   parts.lHand.position.copy(handL);
+  parts.lHand.quaternion.setFromUnitVectors(UP, handL.clone().sub(elL).normalize());
   actor.root.updateMatrixWorld(true);
 }
 
