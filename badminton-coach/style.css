@@ -123,6 +123,8 @@ table.cmp thead th { background: #eaf3ef; }
 .checks label { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
 .checks input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--court); }
 .foot { color: var(--muted); font-size: .82rem; padding: 16px 2px 0; }
+.foot .made { margin-bottom: 6px; font-weight: 700; }
+.foot a { color: var(--accent-2); }
 
 .run { position: fixed; inset: 0; z-index: 40; background: rgba(18, 49, 43, .6); display: grid; place-items: center; padding: 14px; }
 .run[hidden] { display: none; }
