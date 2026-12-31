@@ -39,11 +39,10 @@ Drums 39/0, Keyboard 42/0, Tabla 44/0). In Chrome, badminton's 15-minute start o
 10. **Keyboard: stool poses.** Checked in a real browser: they read clearly (too low shows knees up and arms reaching; too high shows feet in the air with a label). The earlier note came from small headless renders. No change needed.
     Original note:  "Too low" and "too high" look alike. Parent point and thumbs-up barely
     show from the parent camera.
-11. **Drums (partly done: foot taps are now in the sync test, 138 pedal strokes within 0 ms; the camera is kept inside the small room, but the pad lesson still looks blank beige in the real browser, so that part is open)**
+11. **Drums (partly done: foot taps are now in the sync test, 138 pedal strokes within 0 ms; the camera is kept inside the small room, but the pad lesson looked blank beige in the real browser; that may have been my single-threaded test server stalling, so re-check it with a threaded server)**
     Original note: **Drums: foot taps are not in the sync test.** Measure them too. Some camera angles clip scenery,
     such as the bed in the small-room pad lesson.
-12. **Tabla: parent hand poses** for clapping and waving, and the kneel and half-lotus poses, need a
-    proper look.
+12. **Tabla: parent hand poses.** Checked in a real browser: clap (hands apart then together), wave (one raised hand) and the kneel (sitting on heels) all read clearly. The half-lotus pose is defined but no lesson uses it. No change needed.
 13. **Hand and finger detail.** The hands are simple blocks and the finger curl is crude in most coaches.
 14. **Mobile layout.** Checked at 390 px wide for Guitar, Keyboard, Drums, Tabla, Badminton and Basketball: no sideways scroll. Not checked: every tab on every coach.
     Original note:  Phone widths were not checked for Guitar, Keyboard, Tabla or Guitar's sound panel.
