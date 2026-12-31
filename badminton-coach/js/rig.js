@@ -20,10 +20,9 @@ export const BASE_POSE = {
   rth: [0.05, -1, 0], rsh: [0, -1, 0.02], lth: [-0.05, -1, 0], lsh: [0, -1, 0.02],
 };
 
-const GAIT_K = 0.9, GAIT_ASIN = Math.asin(GAIT_K);
-// Smooth minimum of the two ankle heights (polynomial, blend width k, centred so it is wrong by at most k/8 either way). Used
-// for the pelvis while walking so it has no kink where the two ankles swap places.
-const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25 + k * 0.125; };
+// Polynomial smooth minimum (blend width k): exactly min(a, b) once the two differ by more than k, and never above it.
+const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
+const sst = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
 
 const _a = new T.Vector3();
 const _b = new T.Vector3();
@@ -272,56 +271,103 @@ const V = {
 };
 const dirOf = (arr, out) => out.set(arr[0], arr[1], arr[2]).normalize();
 
-// Leg geometry in the pelvis frame. gait = { phase, amp, mx, mz } layers a stepping cycle on top of the pose
-// (mx, mz = direction of travel in the body frame, z is BACK). Returns knee/ankle points and the ground offset.
-function legs(p, gait) {
+// Leg geometry of an authored pose in the pelvis frame (thigh and shin are directions). Returns knee/ankle points and the ground offset:
+// the pelvis sits so the lower ankle is exactly one sole height above the floor.
+function legs(p) {
   const out = {};
-  let rth = dirOf(p.rth, new T.Vector3()), rsh = dirOf(p.rsh, new T.Vector3()), lth = dirOf(p.lth, new T.Vector3()), lsh = dirOf(p.lsh, new T.Vector3());
-  if (gait && gait.amp > 1e-4) {
-    const A = 0.62 * gait.amp;
-    for (const [th, sh, ph] of [[rth, rsh, gait.phase], [lth, lsh, gait.phase + Math.PI]]) {
-      // thigh swing is a rounded triangle wave: the stance leg then moves back at a near-constant speed (no skating)
-      const c = Math.asin(GAIT_K * Math.cos(ph)) / GAIT_ASIN;
-      const sw = Math.max(0, -Math.sin(ph)), lift = sw * sw; // swing-phase lift, smooth (C1) at lift-off and touch-down
-      th.x += gait.mx * c * A; th.z += gait.mz * c * A; th.y += lift * 0.34 * gait.amp;
-      sh.z += lift * 0.62 * gait.amp; sh.y += lift * 0.18 * gait.amp;
-      th.normalize(); sh.normalize();
-    }
-  }
+  const rth = dirOf(p.rth, new T.Vector3()), rsh = dirOf(p.rsh, new T.Vector3()), lth = dirOf(p.lth, new T.Vector3()), lsh = dirOf(p.lsh, new T.Vector3());
   const hipR = new T.Vector3(LEN.hipW, 0, 0), hipL = new T.Vector3(-LEN.hipW, 0, 0);
   out.kneeR = hipR.clone().addScaledVector(rth, LEN.thigh);
   out.ankR = out.kneeR.clone().addScaledVector(rsh, LEN.shin);
   out.kneeL = hipL.clone().addScaledVector(lth, LEN.thigh);
   out.ankL = out.kneeL.clone().addScaledVector(lsh, LEN.shin);
   out.hipR = hipR; out.hipL = hipL;
-  // standing the pelvis sits exactly on the lower ankle (feet land on their footprints); the smooth minimum fades in with the gait
-  const hard = Math.min(out.ankR.y, out.ankL.y), soft = smin(out.ankR.y, out.ankL.y, 0.08);
-  const b = gait ? Math.min(1, gait.amp * 3) : 0, bb = b * b * (3 - 2 * b);
-  out.dy = -(hard + (soft - hard) * bb - LEN.sole);
+  out.dy = -(Math.min(out.ankR.y, out.ankL.y) - LEN.sole);
   return out;
 }
 
-// Where the ankles sit relative to the root for a pose, already turned by `face` (degrees): lets lessons "plant" a foot on a footprint.
-export function anklesWorld(pose, face) {
-  const L = legs(pose, null);
-  const c = Math.cos(face * D2R), s = Math.sin(face * D2R);
-  const rot = (v) => [v.x * c + v.z * s, -v.x * s + v.z * c];
-  return { R: rot(L.ankR), L: rot(L.ankL) };
+// Two-bone leg IK in the pelvis frame: knee between hip and ankle, on the side of `pole` (the knee points that way).
+function ik2(hip, ank, pole, outKnee) {
+  const d = V.a.copy(ank).sub(hip);
+  const reach = LEN.thigh + LEN.shin - 0.002, lo = Math.abs(LEN.thigh - LEN.shin) + 0.01;
+  let D = d.length();
+  if (D < 1e-6) { d.set(0, -1, 0); D = 1e-6; }
+  d.multiplyScalar(1 / D);
+  const Dc = Math.min(reach, Math.max(lo, D));
+  const a1 = (LEN.thigh * LEN.thigh - LEN.shin * LEN.shin + Dc * Dc) / (2 * Dc);
+  const h = Math.sqrt(Math.max(0, LEN.thigh * LEN.thigh - a1 * a1));
+  const n = V.b.copy(pole).addScaledVector(d, -pole.dot(d));
+  if (n.lengthSq() < 1e-10) n.set(0, 0, -1).addScaledVector(d, d.z);
+  n.normalize();
+  outKnee.copy(hip).addScaledVector(d, a1).addScaledVector(n, h);
+  if (D > reach) ank.copy(hip).addScaledVector(d, reach); // out of reach: the ankle is pulled in (never happens with a sane plan)
+  return outKnee;
 }
 
-// state: { x, z, face (deg), pose: full pose, gait? }
+// Foot-locked legs. feet = { R: {x, z, y, ...}, L: {...}, dip, poleK }: where each ankle must be in the WORLD (x, z metres, y above the floor
+// in body units), driven by the footstep plan. The pelvis keeps the authored height (minus `dip`, the loading of the knees) but never
+// higher than the stance legs can reach; knees follow the authored knee direction (so a lunge keeps its forward knee) plus a small
+// forward-outward pole, and are exactly the authored ones at the ends of the step.
+const _k = { R: new T.Vector3(), L: new T.Vector3() };
+function legsIK(p, F, st, s) {
+  const A = legs(p);
+  const out = { hipR: A.hipR, hipL: A.hipL };
+  let H = A.dy + p.lift - (F.dip || 0);
+  const reach = LEN.thigh + LEN.shin - 0.0005;
+  const px = st.x, pz = st.z;
+  const c = Math.cos(st.face * D2R), sn = Math.sin(st.face * D2R);
+  const tgt = {};
+  const cap = [];
+  for (const f of ['R', 'L']) {
+    const T0 = F[f], dx = T0.x - px, dz = T0.z - pz;
+    const lx = (dx * c - dz * sn) / s, lz = (dx * sn + dz * c) / s;
+    tgt[f] = { x: lx, z: lz, y: T0.y };
+    const hx = f === 'R' ? LEN.hipW : -LEN.hipW;
+    const hd2 = (lx - hx) ** 2 + lz * lz;
+    const grounded = 1 - sst(LEN.sole + 0.01, LEN.sole + 0.16, T0.y);
+    cap.push(T0.y + Math.sqrt(Math.max(0.2, reach * reach - hd2)) + (1 - grounded) * 0.5); // out of reach: the ankle is pulled in a little instead of dropping the pelvis
+  }
+  H = smin(smin(H, cap[0], 0.01), cap[1], 0.01);
+  const k = F.poleK ?? 0.03;
+  for (const f of ['R', 'L']) {
+    const hip = f === 'R' ? A.hipR : A.hipL, sd = f === 'R' ? 1 : -1;
+    const ank = new T.Vector3(tgt[f].x, tgt[f].y - H, tgt[f].z);
+    // authored knee direction as the main pole; a forward-outward default only fills in when the authored leg is almost straight
+    const KA = V.c.copy(f === 'R' ? A.kneeR : A.kneeL).sub(hip);
+    const u = V.d.copy(ank).sub(hip).normalize();
+    const pole = V.e.copy(KA).addScaledVector(u, -KA.dot(u));
+    const dflt = new T.Vector3(sd * 0.3, 0, -1);
+    pole.addScaledVector(dflt, k);
+    out.over = Math.max(out.over || 0, ank.distanceTo(hip) - (LEN.thigh + LEN.shin - 0.002));
+    const knee = ik2(hip, ank, pole, _k[f]);
+    out['knee' + f] = knee.clone(); out['ank' + f] = ank;
+  }
+  out.dy = H - p.lift;
+  return out;
+}
+
+// Where the ankles sit relative to the root for a pose, already turned by `face` (degrees), as [x, z, height above the floor]: lets the
+// footstep plans start and end exactly on the authored feet.
+export function anklesWorld(pose, face) {
+  const L = legs(pose);
+  const c = Math.cos(face * D2R), s = Math.sin(face * D2R);
+  const rot = (v) => [v.x * c + v.z * s, -v.x * s + v.z * c];
+  return { R: [...rot(L.ankR), L.ankR.y + L.dy], L: [...rot(L.ankL), L.ankL.y + L.dy] };
+}
+
+// state: { x, z, face (deg), pose: full pose, feet? }  (feet: the footstep plan's ankle targets, see legsIK)
 export function applyState(actor, st) {
   const p = st.pose;
   const s = actor.o.scale || 1;
-  actor.root.position.x = st.x;
-  actor.root.position.z = st.z;
+  const L = st.feet ? legsIK(p, st.feet, st, s) : legs(p);
+  actor.root.position.x = st.x + (L.shift ? L.shift.x : 0);
+  actor.root.position.z = st.z + (L.shift ? L.shift.z : 0);
   actor.root.rotation.y = st.face * D2R;
 
   actor.torso.rotation.set(-p.lean * D2R, p.twist * D2R, -p.tilt * D2R);
   actor.head.rotation.set(p.hp * D2R, 0, 0);
 
   const { parts } = actor;
-  const L = legs(p, st.gait);
   actor.scaler.position.y = (L.dy + p.lift) * s;
   const { kneeR, kneeL, ankR, ankL, hipR, hipL } = L;
   setLimb(parts.rTh, hipR, kneeR); setLimb(parts.rLeg, kneeR, ankR);
@@ -329,10 +375,13 @@ export function applyState(actor, st) {
   parts.rKn.position.copy(kneeR); parts.lKn.position.copy(kneeL);
   const sockR = new T.Vector3().lerpVectors(kneeR, ankR, 0.5), sockL = new T.Vector3().lerpVectors(kneeL, ankL, 0.5);
   setLimb(parts.rSock, sockR, ankR); setLimb(parts.lSock, sockL, ankL);
-  for (const [foot, ank, fy] of [[parts.rFoot, ankR, p.rfy], [parts.lFoot, ankL, p.lfy]]) {
-    foot.rotation.set(0, fy * D2R, 0);
-    const fwd = V.e.set(0, 0, -1).applyAxisAngle(UP, fy * D2R);
-    foot.position.set(ank.x + fwd.x * 0.05, ank.y - LEN.sole + 0.04, ank.z + fwd.z * 0.05);
+  for (const [foot, ank, fyAuth, fd] of [[parts.rFoot, ankR, p.rfy, st.feet && st.feet.R], [parts.lFoot, ankL, p.lfy, st.feet && st.feet.L]]) {
+    const fy = fd ? fd.yaw - st.face : fyAuth, pitch = fd ? fd.pitch || 0 : 0;
+    foot.rotation.order = 'YXZ';
+    foot.rotation.set(pitch * D2R, fy * D2R, 0);
+    // the shoe pivots about the ankle: its centre is 5 cm ahead of and 2 cm below it
+    V.e.set(0, -(LEN.sole - 0.04), -0.05).applyQuaternion(foot.quaternion);
+    foot.position.set(ank.x + V.e.x, ank.y + V.e.y, ank.z + V.e.z);
   }
   actor.torso.position.y = 0.05;
 
@@ -363,6 +412,12 @@ export function applyState(actor, st) {
   actor.racket.quaternion.setFromRotationMatrix(V.m);
   actor.racket.position.copy(parts.rHand.position);
   actor.root.updateMatrixWorld(true);
+  // diagnostics: ankle / knee / hip in pelvis space and the ankles in the world
+  const dbg = actor.dbg || (actor.dbg = { ankW: { R: new T.Vector3(), L: new T.Vector3() }, kneeW: { R: new T.Vector3(), L: new T.Vector3() }, hipW: { R: new T.Vector3(), L: new T.Vector3() } });
+  actor.scaler.localToWorld(dbg.ankW.R.copy(ankR)); actor.scaler.localToWorld(dbg.ankW.L.copy(ankL));
+  actor.scaler.localToWorld(dbg.kneeW.R.copy(kneeR)); actor.scaler.localToWorld(dbg.kneeW.L.copy(kneeL));
+  dbg.over = L.over || 0;
+  actor.scaler.localToWorld(dbg.hipW.R.copy(hipR)); actor.scaler.localToWorld(dbg.hipW.L.copy(hipL));
 }
 
 export function racketHeadWorld(actor, out = new T.Vector3()) {
