@@ -19,6 +19,7 @@ everything runs in the browser and stays on the device.
   point with a mini board (your move against the better move and why), a move-by-move replay with each
   move labelled, what went well, what to work on, one tip for the next game, and links to the matching
   days of Chess Practice.
+- **Preparing for an event.** A page with one sub-page per rating band (under 800, 801 to 1200, 1201 to 1500, 1501 to 1800, 1801 to 2000). Each lists several topics with why they matter, what to look for, typical mistakes and worked examples on a small board. Examples come from Chess Practice puzzles and every topic links to its Chess Practice day. The examples are checked by the engine in `src/coach/prepare.test.ts`.
 - **Works on a phone.** Single column, large tap targets, a typed-move box as a keyboard fallback.
 
 ## How it works
