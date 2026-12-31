@@ -36,7 +36,16 @@
       </section>
 
       <h2 id="tools">The tools</h2>
-      <ul class="cards">
+      <div class="finder">
+        <label class="sr" for="q">Search the tools</label>
+        <input id="q" type="search" placeholder="Search tools: chess, hindi, photo, karate…" autocomplete="off">
+        <nav class="chips" aria-label="Jump to a group"><a href="#g-money">Money</a><a href="#g-photos">Photos, colour</a><a href="#g-kids">Kids' learning</a><a href="#g-racket">Ball</a><a href="#g-martial">Martial arts for kids</a><a href="#g-lang">Languages</a><a href="#g-women">Women programmes</a></nav>
+        <p id="none" class="none" hidden>No tool matches that. Try a shorter word.</p>
+      </div>
+      <section class="group" id="g-money">
+        <h3 class="gh">Money and paperwork <span class="count">2</span></h3>
+        <p class="gd">Keep track of money and tidy up documents, all on your device.</p>
+        <ul class="cards">
         <li class="card">
           <span class="for">Money</span>
           <h3>Private Expense Tracker</h3>
@@ -44,28 +53,52 @@
           <a class="open" href="../">Open the expense tracker →</a>
         </li>
         <li class="card">
-          <span class="for">History and language</span>
-          <h3>Lipikāla</h3>
-          <p>Type a name and see it in a historic Indian script, such as Brahmi or Grantha, as it might have looked on stone, copper or palm leaf.</p>
-          <a class="open" href="../lipikala/">Open Lipikāla →</a>
+          <span class="for">Forms and paperwork</span>
+          <h3>Document Scanner</h3>
+          <p>Straighten a photo of a school form, bill or certificate into a clean scan, then save it as a PDF. It works on your phone, and the photo never leaves your device.</p>
+          <a class="open" href="../document-scanner/">Open Document Scanner →</a>
+        </li>
+        </ul>
+      </section>
+      <section class="group" id="g-photos">
+        <h3 class="gh">Photos, colour and design <span class="count">4</span></h3>
+        <p class="gd">Share photos safely, pull a palette from a picture, or find colours that go together.</p>
+        <ul class="cards">
+        <li class="card">
+          <span class="for">Photos and privacy</span>
+          <h3>Share-Safe Photo</h3>
+          <p>Check what a photo reveals before you post it. Remove hidden location data, hide faces or anything else, and download a clean copy. The photo never leaves your device.</p>
+          <a class="open" href="../share-safe-photo/">Open Share-Safe Photo →</a>
         </li>
         <li class="card">
-          <span class="for">Kids' learning</span>
-          <h3>Growing Citizens</h3>
-          <p>Weekly hands-on learning challenges for children in Grades 1–8, with prompts for parents and progress saved on your device.</p>
-          <a class="open" href="../growing-citizens/">Open Growing Citizens →</a>
+          <span class="for">Photos</span>
+          <h3>Photo Background Remover</h3>
+          <p>Remove or replace the background of a photo of a person: a transparent PNG, a colour, a blur or a gradient. It runs in your browser, so the photo never leaves your device.</p>
+          <a class="open" href="../background-remover/">Open Background Remover →</a>
         </li>
         <li class="card">
-          <span class="for">Women's programmes</span>
-          <h3>Vidya Shakti</h3>
-          <p>A guide to 46 government courses, training schemes and fellowships for women. Filter by qualification, state and goal.</p>
-          <a class="open" href="../vidya-shakti/">Open Vidya Shakti →</a>
+          <span class="for">Painting and fashion</span>
+          <h3>Photo Palette</h3>
+          <p>Pick a photo of a saree, a room or a sunset and get its main colours with HEX, RGB, HSL and CMYK codes and friendly names. Includes harmony and contrast checks. The photo never leaves your device.</p>
+          <a class="open" href="../photo-palette/">Open Photo Palette →</a>
         </li>
         <li class="card">
           <span class="for">Painting and interiors</span>
           <h3>Colour Studio</h3>
           <p>348 colour combinations inspired by a classic Japanese colour book, with colour codes and paint-mixing hints.</p>
           <a class="open" href="../colour-studio/">Open Colour Studio →</a>
+        </li>
+        </ul>
+      </section>
+      <section class="group" id="g-kids">
+        <h3 class="gh">Kids' learning and play <span class="count">4</span></h3>
+        <p class="gd">Challenges, chess and drawing for children, with prompts for parents.</p>
+        <ul class="cards">
+        <li class="card">
+          <span class="for">Kids' learning</span>
+          <h3>Growing Citizens</h3>
+          <p>Weekly hands-on learning challenges for children in Grades 1–8, with prompts for parents and progress saved on your device.</p>
+          <a class="open" href="../growing-citizens/">Open Growing Citizens →</a>
         </li>
         <li class="card">
           <span class="for">Kids and chess</span>
@@ -80,29 +113,17 @@
           <a class="open" href="../chess-coach/">Open Chess Coach →</a>
         </li>
         <li class="card">
-          <span class="for">Photos and privacy</span>
-          <h3>Share-Safe Photo</h3>
-          <p>Check what a photo reveals before you post it. Remove hidden location data, hide faces or anything else, and download a clean copy. The photo never leaves your device.</p>
-          <a class="open" href="../share-safe-photo/">Open Share-Safe Photo →</a>
+          <span class="for">Kids and sport</span>
+          <h3>Play Sketchboard</h3>
+          <p>Draw a drill or a play by hand on a badminton, tennis, football, basketball or cricket court. Pencil, charcoal, marker and hatching brushes, then print or save it.</p>
+          <a class="open" href="../sketchboard/">Open Play Sketchboard →</a>
         </li>
-        <li class="card">
-          <span class="for">Painting and fashion</span>
-          <h3>Photo Palette</h3>
-          <p>Pick a photo of a saree, a room or a sunset and get its main colours with HEX, RGB, HSL and CMYK codes and friendly names. Includes harmony and contrast checks. The photo never leaves your device.</p>
-          <a class="open" href="../photo-palette/">Open Photo Palette →</a>
-        </li>
-        <li class="card">
-          <span class="for">Forms and paperwork</span>
-          <h3>Document Scanner</h3>
-          <p>Straighten a photo of a school form, bill or certificate into a clean scan, then save it as a PDF. It works on your phone, and the photo never leaves your device.</p>
-          <a class="open" href="../document-scanner/">Open Document Scanner →</a>
-        </li>
-        <li class="card">
-          <span class="for">Photos</span>
-          <h3>Photo Background Remover</h3>
-          <p>Remove or replace the background of a photo of a person: a transparent PNG, a colour, a blur or a gradient. It runs in your browser, so the photo never leaves your device.</p>
-          <a class="open" href="../background-remover/">Open Background Remover →</a>
-        </li>
+        </ul>
+      </section>
+      <section class="group" id="g-racket">
+        <h3 class="gh">Ball and racket sports for kids <span class="count">5</span></h3>
+        <p class="gd">A year of coaching in two sessions a week, with 3D lessons. Beginner to advanced.</p>
+        <ul class="cards">
         <li class="card">
           <span class="for">Kids and sport</span>
           <h3>Badminton Coach</h3>
@@ -133,12 +154,12 @@
           <p>A year of cricket for kids in two sessions a week, beginner to advanced. Batting, bowling, fielding and wicketkeeping, with the laws in plain words, soft-ball formats and 3D animated lessons.</p>
           <a class="open" href="../cricket-coach/">Open Cricket Coach →</a>
         </li>
-        <li class="card">
-          <span class="for">Kids and sport</span>
-          <h3>Play Sketchboard</h3>
-          <p>Draw a drill or a play by hand on a badminton, tennis, football, basketball or cricket court. Pencil, charcoal, marker and hatching brushes, then print or save it.</p>
-          <a class="open" href="../sketchboard/">Open Play Sketchboard →</a>
-        </li>
+        </ul>
+      </section>
+      <section class="group" id="g-martial">
+        <h3 class="gh">Martial arts for kids <span class="count">4</span></h3>
+        <p class="gd">Safe, no-sparring plans for parents to run at home. Beginner to advanced.</p>
+        <ul class="cards">
         <li class="card">
           <span class="for">Kids and sport</span>
           <h3>Karate Coach</h3>
@@ -163,13 +184,42 @@
           <p>A year of kung fu for kids in two sessions a week, beginner to advanced. Stances, hand shapes, strikes, kicks, balance and a basic form, with no weapons and no flips. Safe partner drills for parents.</p>
           <a class="open" href="../kungfu-coach/">Open Kung Fu Coach →</a>
         </li>
+        </ul>
+      </section>
+      <section class="group" id="g-lang">
+        <h3 class="gh">Languages and culture <span class="count">2</span></h3>
+        <ul class="cards">
+        <li class="card">
+          <span class="for">History and language</span>
+          <h3>Lipikāla</h3>
+          <p>Type a name and see it in a historic Indian script, such as Brahmi or Grantha, as it might have looked on stone, copper or palm leaf.</p>
+          <a class="open" href="../lipikala/">Open Lipikāla →</a>
+        </li>
+        <li class="card">
+          <span class="for">Languages</span>
+          <h3>Language Coach</h3>
+          <p>Learn Hindi, Kannada, Tamil, French or German in two years: three short sessions a week, spoken words, phrases, conversations and quizzes.</p>
+          <a class="open" href="../language-coach/">Open Language Coach →</a>
+        </li>
+        </ul>
+      </section>
+      <section class="group" id="g-women">
+        <h3 class="gh">Women's programmes and careers <span class="count">2</span></h3>
+        <ul class="cards">
+        <li class="card">
+          <span class="for">Women's programmes</span>
+          <h3>Vidya Shakti</h3>
+          <p>A guide to 46 government courses, training schemes and fellowships for women. Filter by qualification, state and goal.</p>
+          <a class="open" href="../vidya-shakti/">Open Vidya Shakti →</a>
+        </li>
         <li class="card">
           <span class="for">Careers in tech</span>
           <h3>First Principles to AI</h3>
           <p>A free 6-month course for software engineers moving into AI roles, 2 hours a week. It rebuilds the basics, then covers AI, systems thinking and leadership, with weekly practice.</p>
           <a class="open" href="../first-principles-ai/">Open First Principles to AI →</a>
         </li>
-      </ul>
+        </ul>
+      </section>
 
       <h2 id="skills">AI skills</h2>
       <p>Free skills you can add to Claude, or paste into ChatGPT, so it does a task your way. A skill is just a folder with one instructions file.</p>
@@ -195,5 +245,6 @@
       <p>This page has no login, no cookies and no tracking.</p>
     </footer>
   </div>
+  <script src="filter.js"></script>
 </body>
 </html>
