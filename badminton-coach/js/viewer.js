@@ -4,6 +4,7 @@ import { createActor, applyState, fullPose, racketHeadWorld } from './rig.js';
 import { NCH, buildTrack, unpackPose } from './timeline.js';
 import { buildHall, buildLights, makeShuttle, buildMark, makeLabel, tubeFor } from './world.js';
 import { POSES } from './poses.js';
+import { Look, PRESETS } from './fx.js';
 
 const T = THREE;
 const D2R = Math.PI / 180;
@@ -54,6 +55,20 @@ export class Viewer {
     this.camera = new T.PerspectiveCamera(38, 1, 0.1, 120);
     buildLights(this.scene, small ? 1024 : 2048);
     this.hall = buildHall(this.scene);
+    // cinematic look (sky, env map, grade, reflections, shafts); plain rendering if it cannot start
+    this.look = null;
+    try {
+      this.look = new Look(this.renderer, this.scene, this.camera, PRESETS[opts.look || 'indoor'] || PRESETS.indoor);
+      this.look.setFloor((this.hall && this.hall.floor) || null);
+      const ls = this.hall && this.hall.lights;
+      if (Array.isArray(ls) && ls.length) {
+        this.look.clearShafts();
+        for (const p of ls) {
+          const a = p.isVector3 ? [p.x, p.y, p.z] : Array.isArray(p) ? p : (p.from || p.position);
+          if (a) this.look.addShaft({ from: a, dir: p.dir || [0, -1, 0], length: p.length || Math.max(3, a[1]), radius: p.radius || 1.6, color: p.color || '#fff1d4', intensity: p.intensity ?? 0.9 });
+        }
+      }
+    } catch (e) { this.look = null; if (window.console) console.warn('Look disabled:', e && e.message); }
     this.actors = {};
     this.shuttle = makeShuttle();
     this.shuttle.visible = false; this._shScale = this.shuttle.scale.x;
@@ -83,6 +98,7 @@ export class Viewer {
     this.lesson = lesson;
     // actors
     for (const a of Object.values(this.actors)) this.scene.remove(a.root);
+    if (this.look) { this.look.clearBlobs(); this.look.addBlob(this.shuttle, 0.14, { fade: true, opacity: 0.5 }); }
     this.actors = {};
     for (const [id, cfg] of Object.entries(lesson.actors || {})) {
       const a = createActor(cfg);
@@ -94,6 +110,7 @@ export class Viewer {
       }
       this.scene.add(a.root);
       this.actors[id] = a;
+      if (this.look) this.look.addBlob(a.root, 0.55 * (cfg.scale || 1));
     }
     // resolve state timeline
     const ids = Object.keys(this.actors);
@@ -362,7 +379,15 @@ export class Viewer {
     } else if (err > 0) {
       c.az = g.az; c.el = g.el; c.d = g.d; c.at = [...g.at]; this._cv = null; this.needsRender = true;
     }
-    if (this.needsRender) { this._placeCamera(); this.renderer.render(this.scene, this.camera); this.needsRender = false; }
+    if (this.look) {
+      this.look.update(dt);
+      if (this.look.idleFps && now - (this._idleAt || 0) > 1000 / this.look.idleFps) { this._idleAt = now; this.needsRender = true; }
+    }
+    if (this.needsRender) {
+      this._placeCamera();
+      if (this.look) this.look.render(); else this.renderer.render(this.scene, this.camera);
+      this.needsRender = false;
+    }
   }
 
   _placeCamera() {
@@ -379,7 +404,7 @@ export class Viewer {
     const w = this.host.clientWidth || 600, h = this.host.clientHeight || 400;
     if (this._w === w && this._h === h) return;
     this._w = w; this._h = h;
-    this.renderer.setSize(w, h, false);
+    if (this.look) this.look.resize(w, h, Math.min(window.devicePixelRatio || 1, 2)); else this.renderer.setSize(w, h, false);
     this.canvas.style.width = '100%'; this.canvas.style.height = '100%';
     this.camera.aspect = w / h;
     // wide stage: normal fov; tall/narrow stage: widen so the court still fits
@@ -440,6 +465,7 @@ export class Viewer {
     if (this._ro) this._ro.disconnect();
     window.removeEventListener('resize', this._resize);
     this.sheet = true;
+    if (this.look) { this.look.dispose(); this.look = null; }
     this.load(lesson, 0);
     const n = lesson.steps.length;
     const rows = Math.ceil(n / cols);
@@ -470,6 +496,7 @@ export class Viewer {
     cancelAnimationFrame(this._raf);
     window.removeEventListener('resize', this._resize);
     if (this._ro) this._ro.disconnect();
+    if (this.look) this.look.dispose();
     this.renderer.dispose();
   }
 }
