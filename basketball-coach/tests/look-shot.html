@@ -1,0 +1,24 @@
+<!doctype html><meta charset="utf-8"><title>look shot</title>
+<style>html,body{margin:0;background:#000;height:100%}#host{position:fixed;inset:0}pre{position:fixed;left:6px;bottom:4px;margin:0;color:#fff;font:11px monospace;z-index:3}</style>
+<div id="host"></div><pre id="log"></pre><textarea id="png" style="display:none"></textarea>
+<script src="../vendor/three.min.js"></script>
+<script type="module">
+// Real-viewer screenshot page. ?lesson=id &step=n &cam=name &q=high|low &t=seconds (play to t)
+import { Viewer } from '../js/viewer.js';
+import { LESSON_BY_ID } from '../js/lessons.js';
+const q = new URLSearchParams(location.search);
+const errs = []; window.addEventListener('error', (e) => errs.push(e.message));
+const v = new Viewer(document.getElementById('host'), { preserve: true, quality: q.get('q') || undefined });
+window.__v = v;
+if (q.get('venue')) { console.log('venue'); v._setVenue(q.get('venue')); document.title='venue ok'; }
+const l = LESSON_BY_ID[q.get('lesson') || 'dribble'];
+v.load(l, +(q.get('step') || 0));
+if (q.get('cam')) { v.userCam = true; v.camGoal = Object.assign({}, v.camGoal, { at: [...(q.get('at') || '0,1,4').split(',').map(Number)], d: +(q.get('d') || 9), az: +(q.get('az') || 0), el: +(q.get('el') || 20) }); v.cam = { ...v.camGoal, at: [...v.camGoal.at] }; v._cv = null; }
+console.log('MARK loaded');
+if (q.get('t')) v.setTime(+q.get('t'));
+let n = 0;
+const tick = () => { n++;  if (n < +(q.get('frames') || 12)) return requestAnimationFrame(tick);
+  v.renderer.info.autoReset = false; v.renderer.info.reset(); v.look ? v.look.render() : v.renderer.render(v.scene, v.camera); const r = v.renderer.info.render;
+  document.getElementById('log').textContent = `${l.id} step ${v._lastStep} venue ${v._venue} level ${v.look ? v.look._L.name : 'none'} tris ${r.triangles} calls ${r.calls} errs ${errs.length} ${errs.join('|')}`; v.active = false; v.needsRender = true; v.look ? v.look.render() : v.renderer.render(v.scene, v.camera); document.getElementById('png').textContent = v.canvas.toDataURL('image/png'); document.title = 'ready'; };
+requestAnimationFrame(tick);
+</script>

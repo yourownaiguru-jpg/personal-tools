@@ -1,5 +1,6 @@
 // The ground: grass, pitch, creases, stumps, boundary rope, lights, plus helpers for labels, zones, arrows and props.
 /* global THREE */
+import { procTextures, makeTrees, makeGrass, mergeGeos, placed, boxGeo } from './scenery.js';
 const T = THREE;
 
 // Ground geometry in metres. z runs along the pitch: the batter's (striker's) stumps are at z = +10.06, the bowler's at z = -10.06.
@@ -51,23 +52,106 @@ export function makeStumps(h = PITCH.stumpH, w = PITCH.stumpW, color = '#f2e3b8'
   return g;
 }
 
-export function buildHall(scene) {
+// ---- scenery helpers (cricket specific)
+const TAU = Math.PI * 2;
+const mulberry = (a) => () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+// a set of rectangles that together cover a disc (the scatter helpers only take rectangles to keep away from)
+function discRects(R, n = 28, cx = 0, cz = 0) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const z0 = -R + (i / n) * 2 * R, z1 = -R + ((i + 1) / n) * 2 * R, zm = Math.min(Math.abs(z0), Math.abs(z1));
+    const hw = Math.sqrt(Math.max(0, R * R - zm * zm));
+    out.push({ x0: cx - hw, x1: cx + hw, z0: cz + z0, z1: cz + z1 });
+  }
+  return out;
+}
+function canvasTex(w, h, draw, repeat = false) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new T.CanvasTexture(c); t.anisotropy = 8;
+  if (repeat) t.wrapS = t.wrapT = T.RepeatWrapping;
+  return t;
+}
+// instanced copies of one geometry: list of [x, y, z, ry, scale, r, g, b]
+function instances(geo, mat, list, { cast = true } = {}) {
+  const im = new T.InstancedMesh(geo, mat, list.length);
+  const m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), sc = new T.Vector3(), ps = new T.Vector3(), col = new T.Color();
+  list.forEach((it, i) => {
+    q.setFromEuler(e.set(it[5] || 0, it[3] || 0, it[6] || 0)); const k = it[4] ?? 1;
+    m4.compose(ps.set(it[0], it[1], it[2]), q, sc.set(k, k, k)); im.setMatrixAt(i, m4);
+    if (it[7] !== undefined) im.setColorAt(i, col.set(it[7]));
+  });
+  im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
+  im.frustumCulled = false; im.castShadow = cast; im.receiveShadow = true;
+  return im;
+}
+
+// Build the ground. opts.quality (0..1) scales the number of trees, grass tufts and flowers (phones pass about 0.45).
+// Returns { group, floor, lights }: floor is null (grass does not mirror), lights are positions that cast light shafts (none outdoors).
+export function buildHall(scene, opts = {}) {
+  const Q = Math.max(0.2, Math.min(1, typeof opts === 'object' && opts.quality != null ? opts.quality : 1));
   const group = new T.Group();
+  group.name = 'cricket-ground';
   scene.add(group);
   const R = PITCH.boundary;
-  // outfield: a big grass disc with a lighter mown disc and a darker surround
-  const sur = new T.Mesh(new T.PlaneGeometry(220, 220), new T.MeshStandardMaterial({ color: '#6f9d58', roughness: 1 }));
-  sur.rotation.x = -Math.PI / 2; sur.position.y = -0.1; group.add(sur);
-  const field = new T.Mesh(new T.CircleGeometry(R, 72), new T.MeshStandardMaterial({ color: '#86b86a', roughness: 1 }));
+  const tex = procTextures();
+  const update = [];
+  const R0 = mulberry(77);
+  const pbr = (t, rx, ry, extra = {}) => {
+    for (const k of [t.map, t.roughnessMap, t.normalMap]) k.repeat.set(rx, ry);
+    return new T.MeshStandardMaterial({ map: t.map, roughnessMap: t.roughnessMap, normalMap: t.normalMap, roughness: 1, ...extra });
+  };
+  const haze = scene.background && scene.background.isColor ? '#' + scene.background.getHexString() : '#bcd8ee';
+
+  // ---- long grass all round (with tufts, flowers and pebbles beyond the rope)
+  const grass = makeGrass({ area: { x0: -64, x1: 64, z0: -64, z1: 64 }, exclude: discRects(R + 1.2, 30), seed: 8, tufts: 5200, flowers: 180, pebbles: 300, groundSize: 640, quality: Q, y: -0.03 });
+  group.add(grass); update.push(grass.userData.update);
+
+  // ---- the outfield: mown PBR grass with mowing stripes laid over it
+  const gt = tex.grass({ size: 512 });
+  const field = new T.Mesh(new T.CircleGeometry(R, 96), pbr(gt, R * 2 / 4.6, R * 2 / 4.6, { color: '#b4d58f', normalScale: new T.Vector2(0.55, 0.55) }));
   field.rotation.x = -Math.PI / 2; field.receiveShadow = true; group.add(field);
-  // boundary rope and a few cones as sight markers
-  const rope = new T.Mesh(new T.TorusGeometry(R, 0.09, 8, 120), new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.7 }));
-  rope.rotation.x = Math.PI / 2; rope.position.y = 0.09; group.add(rope);
-  // the pitch strip
-  const strip = new T.Mesh(new T.PlaneGeometry(PITCH.halfW * 2, PITCH.half * 2 + 3.6), new T.MeshStandardMaterial({ color: '#d8c58f', roughness: 1 }));
+  const stripes = canvasTex(512, 512, (x, w, h) => {
+    x.clearRect(0, 0, w, h);
+    const n = 16, bw = w / n;
+    for (let i = 0; i < n; i++) { x.fillStyle = i % 2 ? 'rgba(10,40,10,0.13)' : 'rgba(255,255,170,0.07)'; x.fillRect(i * bw, 0, bw, h); }
+    // a soft darker ring just inside the rope where the roller turns
+    const g = x.createRadialGradient(w / 2, h / 2, w * 0.455, w / 2, h / 2, w * 0.5); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(20,50,15,0.18)');
+    x.fillStyle = g; x.fillRect(0, 0, w, h);
+  });
+  const strp = new T.Mesh(new T.CircleGeometry(R, 96), new T.MeshBasicMaterial({ map: stripes, transparent: true, depthWrite: false, fog: true }));
+  strp.rotation.x = -Math.PI / 2; strp.position.y = 0.0025; strp.renderOrder = 1; group.add(strp);
+
+  // ---- boundary rope (twisted white rope) and cones
+  const ropeTex = canvasTex(64, 16, (x, w, h) => {
+    x.fillStyle = '#f4f1ea'; x.fillRect(0, 0, w, h);
+    x.strokeStyle = 'rgba(150,140,120,0.8)'; x.lineWidth = 3;
+    for (let i = -2; i < 6; i++) { x.beginPath(); x.moveTo(i * 16, 0); x.lineTo(i * 16 + 16, h); x.stroke(); }
+  }, true);
+  ropeTex.repeat.set(R * 8, 1);
+  const rope = new T.Mesh(new T.TorusGeometry(R, 0.055, 8, 240), new T.MeshStandardMaterial({ map: ropeTex, roughness: 0.85 }));
+  rope.rotation.x = Math.PI / 2; rope.position.y = 0.06; rope.castShadow = true; group.add(rope);
+  const coneGeo = new T.ConeGeometry(0.1, 0.3, 14); coneGeo.translate(0, 0.15, 0);
+  const cones = [];
+  for (let i = 0; i < 24; i++) { const a = (i / 24) * TAU + 0.07; cones.push([Math.sin(a) * (R - 0.35), 0, Math.cos(a) * (R - 0.35), 0, 1]); }
+  group.add(instances(coneGeo, new T.MeshStandardMaterial({ color: '#ff7a1a', roughness: 0.5 }), cones));
+
+  // ---- the pitch strip: dry, worn clay with the heavy marks near each crease
+  const clay = tex.sand({ size: 256, color: [190, 168, 112] });
+  const pitchLen = PITCH.half * 2 + 3.6, pw = PITCH.halfW * 2;
+  const strip = new T.Mesh(new T.PlaneGeometry(pw, pitchLen), pbr(clay, pw / 1.2, pitchLen / 1.2, { color: '#d9c590', normalScale: new T.Vector2(0.8, 0.8) }));
   strip.rotation.x = -Math.PI / 2; strip.position.y = 0.004; strip.receiveShadow = true; group.add(strip);
-  // creases
-  const lineMat = new T.MeshBasicMaterial({ color: '#ffffff' });
+  const wear = canvasTex(128, 512, (x, w, h) => {
+    x.clearRect(0, 0, w, h);
+    const blob = (cx, cy, rx, ry, col) => { x.save(); x.translate(cx, cy); x.scale(rx, ry); const g = x.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 1, 0, TAU); x.fill(); x.restore(); };
+    for (const e of [0.12, 0.88]) { blob(w * 0.5, h * e, w * 0.42, h * 0.07, 'rgba(70,45,20,0.42)'); blob(w * 0.38, h * (e < 0.5 ? e + 0.1 : e - 0.1), w * 0.18, h * 0.05, 'rgba(60,40,15,0.3)'); blob(w * 0.64, h * (e < 0.5 ? e + 0.06 : e - 0.06), w * 0.14, h * 0.04, 'rgba(255,240,200,0.18)'); }
+    x.fillStyle = 'rgba(255,255,230,0.07)'; for (let i = 0; i < 6; i++) x.fillRect(i * w / 6, 0, w / 12, h);   // roller stripes along the strip
+    x.fillStyle = 'rgba(40,70,20,0.35)'; x.fillRect(0, 0, 4, h); x.fillRect(w - 4, 0, 4, h);                    // grassy edges
+  });
+  const wearM = new T.Mesh(new T.PlaneGeometry(pw, pitchLen), new T.MeshBasicMaterial({ map: wear, transparent: true, depthWrite: false }));
+  wearM.rotation.x = -Math.PI / 2; wearM.position.y = 0.006; wearM.renderOrder = 2; group.add(wearM);
+
+  // ---- creases and stumps (unchanged geometry)
+  const lineMat = new T.MeshBasicMaterial({ color: '#f7f4ea' });
   const lw = 0.05;
   const line = (x0, z0, x1, z1) => {
     const alongX = Math.abs(x1 - x0) > Math.abs(z1 - z0);
@@ -85,20 +169,114 @@ export function buildHall(scene) {
     line(1.32, zb + e * 0.4, 1.32, zb - e * 2.6);
     const st = makeStumps(); st.position.set(0, 0, zb); group.add(st);
   }
-  // a few trees and a pavilion block in the distance so the ground feels like a place
-  const trunk = new T.MeshStandardMaterial({ color: '#6b4a2f', roughness: 1 });
-  const leaf = new T.MeshStandardMaterial({ color: '#4c8a45', roughness: 1 });
-  for (let i = 0; i < 26; i++) {
-    const a = (i / 26) * Math.PI * 2 + 0.2, r = R + 6 + (i % 3) * 3;
-    const t = new T.Mesh(new T.CylinderGeometry(0.25, 0.35, 2.6, 8), trunk); t.position.set(Math.sin(a) * r, 1.3, Math.cos(a) * r);
-    const c = new T.Mesh(new T.SphereGeometry(2.2 + (i % 4) * 0.4, 12, 10), leaf); c.position.set(t.position.x, 4, t.position.z);
-    group.add(t, c);
+
+  // ---- trees all round, a pavilion, sightscreen, scoreboard, hoardings
+  const keep = discRects(R + 4.5, 30);
+  const area = { x0: -66, x1: 66, z0: -66, z1: 66 };
+  const trees = [['broadleaf', 52, 11, [9, 13]], ['conifer', 16, 21, [10, 14]], ['palm', 6, 31, [7, 10]]];
+  for (const [sp, n, sd, h] of trees) {
+    const tg = makeTrees({ species: sp, count: Math.max(2, Math.round(n * Q)), area, exclude: keep.concat([{ x0: -20, x1: 14, z0: R - 1, z1: R + 12 }]), seed: sd, height: h, castShadow: false });
+    group.add(tg); update.push(tg.userData.update);
   }
-  const pav = new T.Mesh(new T.BoxGeometry(14, 4, 5), new T.MeshStandardMaterial({ color: '#f1e8d6', roughness: 1 }));
-  pav.position.set(-6, 2, R + 3); group.add(pav);
-  const roof = new T.Mesh(new T.BoxGeometry(15, 0.5, 6), new T.MeshStandardMaterial({ color: '#b6513a', roughness: 1 }));
-  roof.position.set(-6, 4.2, R + 3); group.add(roof);
-  return group;
+
+  const wallTex = tex.brick({ size: 256, color: [168, 92, 64] }), plaster = tex.concrete({ size: 256, color: [236, 230, 214], joints: 0 }), tiles = tex.brick({ size: 256, color: [150, 64, 46] });
+  const wood = tex.wood({ size: 256, planks: 6, len: 2, color: [140, 98, 62] });
+  const matBrick = (w, h) => pbr(wallTex, w / 2, h / 2, { normalScale: new T.Vector2(0.9, 0.9) });
+  // pavilion (behind the batter's end, face towards the pitch)
+  const pav = new T.Group(); pav.position.set(-5, 0, R + 7); group.add(pav);
+  const part = (geo, mat, x, y, z, cast = true) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = cast; m.receiveShadow = true; pav.add(m); return m; };
+  const PW = 17, PD = 7, H1 = 3.2, H2 = 3.0;
+  part(boxGeo(PW, H1, PD, 2), pbr(wallTex, PW / 2, H1 / 2, { normalScale: new T.Vector2(0.9, 0.9) }), 0, H1 / 2, 0);
+  part(boxGeo(PW + 0.2, 0.25, PD + 0.2, 2), pbr(plaster, 4, 1), 0, H1 + 0.12, 0);
+  part(boxGeo(PW - 3, H2, PD - 1.5, 2), pbr(plaster, 5, 1), 0, H1 + 0.25 + H2 / 2, 0.3);
+  const roofM = pbr(tiles, 6, 2, { normalScale: new T.Vector2(1, 1), color: '#e8b8a0' });
+  for (const sgn of [-1, 1]) { const r = part(new T.BoxGeometry(PW - 2, 0.16, 4.4), roofM, 0, H1 + H2 + 1.1, sgn * 1.85 + 0.3); r.rotation.x = -sgn * 0.5; }
+  part(new T.BoxGeometry(PW - 2.1, 0.2, 0.3), new T.MeshStandardMaterial({ color: '#8a3a28', roughness: 0.8 }), 0, H1 + H2 + 2.02, 0.3);
+  for (const sgn of [-1, 1]) part(new T.BoxGeometry(0.2, 2.4, 6.2), new T.MeshStandardMaterial({ color: '#efe8d6', roughness: 0.9 }), sgn * (PW - 3) / 2, H1 + 0.25 + H2 + 0.5, 0.3);
+  // veranda: slab, roof, columns, railing along the front (z negative = towards the pitch)
+  part(boxGeo(PW + 1, 0.16, 2.6, 2), pbr(wood, 6, 1), 0, H1 + 0.08, -PD / 2 - 1.1);
+  part(new T.BoxGeometry(PW + 1.4, 0.14, 3.2), roofM, 0, H1 + 2.7, -PD / 2 - 1.2).rotation.x = 0.12;
+  const colM = new T.MeshStandardMaterial({ color: '#f1ece0', roughness: 0.7 });
+  for (let i = 0; i <= 8; i++) { const x = -PW / 2 - 0.3 + i * (PW + 0.6) / 8; part(new T.CylinderGeometry(0.07, 0.07, 2.65, 10), colM, x, H1 + 0.16 + 1.32, -PD / 2 - 2.3); }
+  part(new T.BoxGeometry(PW + 0.8, 0.07, 0.07), colM, 0, H1 + 1.15, -PD / 2 - 2.3, false);
+  // windows, doors
+  const glass = new T.MeshStandardMaterial({ color: '#1f2d3a', roughness: 0.08, metalness: 0.4 });
+  for (let i = 0; i < 5; i++) { part(new T.BoxGeometry(1.3, 1.7, 0.08), glass, -6.4 + i * 3.2, H1 + 1.4, -(PD - 1.5) / 2 + 0.3 - 0.04, false); }
+  for (let i = 0; i < 3; i++) part(new T.BoxGeometry(1.5, 1.8, 0.08), glass, -4.5 + i * 4.5, 1.2, -PD / 2 - 0.04, false);
+  part(new T.BoxGeometry(1.4, 2.3, 0.1), new T.MeshStandardMaterial({ color: '#4a2f1d', roughness: 0.6 }), 0, 1.15, -PD / 2 - 0.05, false);
+  // flagpole
+  part(new T.CylinderGeometry(0.04, 0.05, 5.5, 8), new T.MeshStandardMaterial({ color: '#cfd3d6', metalness: 0.6, roughness: 0.4 }), 5.5, H1 + H2 + 4.0, 0.3);
+  const flagTex = canvasTex(96, 64, (x, w, h) => { x.fillStyle = '#1d4e9b'; x.fillRect(0, 0, w, h); x.fillStyle = '#f2c230'; x.fillRect(0, h * 0.4, w, h * 0.2); x.fillStyle = '#fff'; x.beginPath(); x.arc(w * 0.25, h * 0.5, 9, 0, TAU); x.fill(); });
+  const flag = part(new T.PlaneGeometry(1.5, 1.0), new T.MeshStandardMaterial({ map: flagTex, side: T.DoubleSide, roughness: 0.9 }), 6.25, H1 + H2 + 5.8, 0.3, false);
+  update.push((t) => { flag.rotation.y = 0.25 * Math.sin(t * 1.6); });
+
+  // sightscreen behind the bowler's end (rolling frame, white board) and a small scoreboard beside the pavilion
+  const ss = new T.Group(); ss.position.set(0, 0, -R + 1.2); group.add(ss);
+  const ssW = 9, ssH = 4.6;
+  const board = new T.Mesh(new T.BoxGeometry(ssW, ssH, 0.14), new T.MeshStandardMaterial({ color: '#f5f4ee', roughness: 0.85 })); board.position.y = ssH / 2 + 0.5; board.castShadow = true; board.receiveShadow = true; ss.add(board);
+  const frameM = new T.MeshStandardMaterial({ color: '#3a3f44', roughness: 0.5, metalness: 0.6 });
+  for (const sx of [-ssW / 2, ssW / 2]) { const f = new T.Mesh(new T.BoxGeometry(0.12, ssH + 0.6, 0.3), frameM); f.position.set(sx, (ssH + 0.6) / 2 + 0.2, 0.1); f.castShadow = true; ss.add(f); }
+  for (const sy of [0.5, ssH + 0.5]) { const f = new T.Mesh(new T.BoxGeometry(ssW + 0.1, 0.1, 0.2), frameM); f.position.set(0, sy, 0.05); ss.add(f); }
+  for (const sx of [-ssW / 2 + 0.3, ssW / 2 - 0.3]) { const w = new T.Mesh(new T.CylinderGeometry(0.22, 0.22, 0.16, 14), frameM); w.rotation.z = Math.PI / 2; w.position.set(sx, 0.22, 0.1); ss.add(w); }
+  const sb = new T.Group(); sb.position.set(-19, 0, R + 4); sb.rotation.y = 0; group.add(sb);
+  const sbTex = canvasTex(256, 128, (x, w, h) => { x.fillStyle = '#16301e'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.font = '700 40px monospace'; x.textAlign = 'center'; x.fillText('RUNS  54', w / 2, 52); x.fillText('WKTS   2', w / 2, 100); });
+  const sbp = new T.Mesh(new T.PlaneGeometry(3.4, 1.7), new T.MeshStandardMaterial({ map: sbTex, roughness: 0.7 })); sbp.position.set(0, 3.6, -0.18); sbp.rotation.y = Math.PI; sb.add(sbp);
+  const sbBody = new T.Mesh(new T.BoxGeometry(3.7, 2.0, 0.3), frameM); sbBody.position.set(0, 3.6, 0); sbBody.castShadow = true; sb.add(sbBody);
+  for (const sx of [-1.5, 1.5]) { const l = new T.Mesh(new T.BoxGeometry(0.14, 2.8, 0.14), frameM); l.position.set(sx, 1.4, 0); l.castShadow = true; sb.add(l); }
+
+  // advertising hoardings just outside the rope (not in front of the sightscreen or pavilion)
+  const hoard = [];
+  const hoardTex = canvasTex(128, 32, (x, w, h) => { x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(0, h - 3, w, 3); for (let i = 0; i < 4; i++) { x.fillStyle = 'rgba(0,0,0,.14)'; x.fillRect(8 + i * 30, 8, 18, 14); } });
+  for (let i = 0; i < 44; i++) {
+    const a = (i / 44) * TAU + 0.05, x = Math.sin(a) * (R + 1.4), z = Math.cos(a) * (R + 1.4);
+    if (z > R - 6 && Math.abs(x + 5) < 12) continue;       // pavilion
+    if (z < -R + 4 && Math.abs(x) < 6) continue;           // sightscreen
+    hoard.push([x, 0.4, z, a + Math.PI, 1, 0, 0, ['#2f6fbf', '#e0a82e', '#c8452f', '#2e8b57', '#f2f2f2', '#7a4fb0'][i % 6]]);
+  }
+  group.add(instances(new T.BoxGeometry(2.6, 0.8, 0.06), new T.MeshStandardMaterial({ map: hoardTex, roughness: 0.7 }), hoard));
+
+  // ---- kit and clutter at the edges: benches, bags, bottles, balls, a roller, spare stumps, leaves
+  const bench = [], benchLeg = [];
+  for (const [x, z, ry] of [[-14, R - 3.2, 0], [-9, R - 3.2, 0], [27, 12, -Math.PI / 2], [27, -4, -Math.PI / 2]]) {
+    const c = Math.cos(ry), sn = Math.sin(ry), at = (lx, lz) => [x + lx * c + lz * sn, z - lx * sn + lz * c];
+    for (let k = 0; k < 3; k++) { const [px, pz] = at(0, -0.15 + k * 0.15); bench.push(placed(boxGeo(2.0, 0.04, 0.13, 1.5), px, 0.46, pz, 0, ry, 0)); }
+    for (const lx of [-0.85, 0.85]) { const [px, pz] = at(lx, 0); benchLeg.push(placed(boxGeo(0.05, 0.46, 0.4), px, 0.23, pz, 0, ry, 0)); }
+  }
+  const benchM = new T.Mesh(mergeGeos(bench), pbr(wood, 1, 1)); benchM.castShadow = true; benchM.receiveShadow = true; group.add(benchM);
+  const legM = new T.Mesh(mergeGeos(benchLeg), frameM); legM.castShadow = true; group.add(legM);
+  const fab = tex.rubber({ size: 128, color: [255, 255, 255], rough: 0.8 });
+  const bagMat = (c) => new T.MeshStandardMaterial({ color: c, map: fab.map, normalMap: fab.normalMap, roughnessMap: fab.roughnessMap, roughness: 1 });
+  const kit = [[-14.8, R - 3.7, 0.3, '#1f4e9b'], [-13.2, R - 3.75, -0.2, '#c8452f'], [-9.4, R - 3.7, 0.5, '#1d1f24'], [-8.2, R - 3.6, 0.1, '#e0a82e']];
+  for (const [x, z, ry, c] of kit) {
+    const body = new T.Mesh(new T.CylinderGeometry(0.17, 0.17, 0.95, 14), bagMat(c));
+    body.rotation.z = Math.PI / 2; body.rotation.y = ry; body.position.set(x, 0.17, z); body.castShadow = true; body.receiveShadow = true; group.add(body);
+    // a bat sticking out of the bag and a bottle beside it
+    const bat = new T.Mesh(new T.BoxGeometry(0.1, 0.8, 0.03), new T.MeshStandardMaterial({ map: wood.map, color: '#e8d2a8', roughness: 0.6 })); bat.position.set(x + 0.1, 0.55, z - 0.05); bat.rotation.set(0.2, ry, 0.25); bat.castShadow = true; group.add(bat);
+    const bt = new T.Mesh(new T.CylinderGeometry(0.035, 0.035, 0.22, 12), new T.MeshStandardMaterial({ color: '#8fd0ea', roughness: 0.12, transparent: true, opacity: 0.8 })); bt.position.set(x + 0.45, 0.11, z + 0.35); bt.castShadow = true; group.add(bt);
+  }
+  // balls strewn near the practice area, a roller and a bundle of spare stumps
+  const ballGeo = new T.SphereGeometry(0.036, 12, 9), balls = [];
+  for (let i = 0; i < 12; i++) { const a = R0() * TAU, r = R - 1 - R0() * 5; balls.push([Math.sin(a) * r, 0.036, Math.cos(a) * r, 0, 1, 0, 0, i % 4 === 0 ? '#f5f5ef' : '#c2272d']); }
+  for (const [x, z] of [[-6.5, R - 4.2], [-5.9, R - 4.4], [-7.1, R - 4.5], [3.2, -R + 4.2], [3.7, -R + 4.0]]) balls.push([x, 0.036, z, 0, 1, 0, 0, '#c2272d']);
+  group.add(instances(ballGeo, new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.45 }), balls, { cast: false }));
+  const roller = new T.Group(); roller.position.set(11, 0, R - 2.5); roller.rotation.y = 0.5;
+  const drum = new T.Mesh(new T.CylinderGeometry(0.45, 0.45, 1.1, 20), new T.MeshStandardMaterial({ color: '#3b6a3c', roughness: 0.55, metalness: 0.3 })); drum.rotation.z = Math.PI / 2; drum.position.y = 0.45; drum.castShadow = true; roller.add(drum);
+  const handle = new T.Mesh(new T.CylinderGeometry(0.02, 0.02, 1.4, 8), frameM); handle.position.set(0, 0.95, 0.5); handle.rotation.x = 0.9; roller.add(handle);
+  group.add(roller);
+  const spare = new T.Group(); spare.position.set(-3, 0, R - 3.4);
+  for (let i = 0; i < 3; i++) { const sg = makeStumps(); sg.rotation.z = Math.PI / 2; sg.position.set(0, 0.02 + i * 0.002, 0); sg.rotation.y = 0.1 * i; sg.position.z = i * 0.18; spare.add(sg); }
+  group.add(spare);
+  // dry leaves and a few cones for a practice corner
+  const leafGeo = new T.CircleGeometry(0.07, 6); leafGeo.rotateX(-Math.PI / 2); leafGeo.scale(1, 1, 1.5);
+  const leaves = [], lcol = ['#9a6b2a', '#b98a35', '#7f5a24', '#a67c3a'];
+  for (let i = 0; i < Math.round(160 * Q); i++) { const a = R0() * TAU, r = 6 + R0() * (R + 3); leaves.push([Math.sin(a) * r, 0.012 + R0() * 0.004, Math.cos(a) * r, R0() * TAU, 0.8 + R0() * 0.8, 0, 0, lcol[i % 4]]); }
+  group.add(instances(leafGeo, new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, side: T.DoubleSide }), leaves, { cast: false }));
+  const pcones = [];
+  for (let i = 0; i < 5; i++) pcones.push([20 + i * 1.2, 0, -R + 7 + (i % 2) * 0.6, 0, 1]);
+  group.add(instances(coneGeo, new T.MeshStandardMaterial({ color: '#ffd23f', roughness: 0.5 }), pcones));
+
+  group.userData.update = (t) => { for (const f of update) f(t); };
+  return { group, floor: null, lights: [] };
 }
 
 export function buildLights(scene, shadowSize = 2048) {
@@ -108,7 +286,7 @@ export function buildLights(scene, shadowSize = 2048) {
   sun.castShadow = true;
   sun.shadow.mapSize.set(shadowSize, shadowSize);
   const c = sun.shadow.camera;
-  c.left = -12; c.right = 12; c.top = 12; c.bottom = -12; c.near = 1; c.far = 40;
+  c.left = -13; c.right = 13; c.top = 13; c.bottom = -13; c.near = 1; c.far = 44;
   sun.shadow.bias = -0.0006;
   sun.shadow.normalBias = 0.04;
   sun.shadow.radius = 3;

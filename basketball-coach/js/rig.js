@@ -21,6 +21,11 @@ export const BASE_POSE = {
   rth: [0.05, -1, 0], rsh: [0, -1, 0.02], lth: [-0.05, -1, 0], lsh: [0, -1, 0.02],
 };
 
+const GAIT_K = 0.9, GAIT_ASIN = Math.asin(GAIT_K);
+// Smooth minimum of the two ankle heights (polynomial, blend width k, centred so it is wrong by at most k/8 either way). Used
+// for the pelvis while walking so it has no kink where the two ankles swap places.
+const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25 + k * 0.125; };
+
 const _a = new T.Vector3();
 const _b = new T.Vector3();
 
@@ -256,12 +261,14 @@ const dirOf = (arr, out) => out.set(arr[0], arr[1], arr[2]).normalize();
 function legs(p, gait) {
   const out = {};
   let rth = dirOf(p.rth, new T.Vector3()), rsh = dirOf(p.rsh, new T.Vector3()), lth = dirOf(p.lth, new T.Vector3()), lsh = dirOf(p.lsh, new T.Vector3());
-  if (gait && gait.amp > 0.02) {
+  if (gait && gait.amp > 1e-4) {
     const A = 0.62 * gait.amp;
     for (const [th, sh, ph] of [[rth, rsh, gait.phase], [lth, lsh, gait.phase + Math.PI]]) {
-      const c = Math.cos(ph), lift = Math.max(0, -Math.sin(ph));
-      th.x += gait.mx * c * A; th.z += gait.mz * c * A; th.y += lift * 0.5 * gait.amp;
-      sh.z += lift * 1.0 * gait.amp; sh.y += lift * 0.25 * gait.amp;
+      // thigh swing is a rounded triangle wave: the stance leg then moves back at a near-constant speed (no skating)
+      const c = Math.asin(GAIT_K * Math.cos(ph)) / GAIT_ASIN;
+      const sw = Math.max(0, -Math.sin(ph)), lift = sw * sw; // swing-phase lift, smooth (C1) at lift-off and touch-down
+      th.x += gait.mx * c * A; th.z += gait.mz * c * A; th.y += lift * 0.34 * gait.amp;
+      sh.z += lift * 0.62 * gait.amp; sh.y += lift * 0.18 * gait.amp;
       th.normalize(); sh.normalize();
     }
   }
@@ -271,7 +278,10 @@ function legs(p, gait) {
   out.kneeL = hipL.clone().addScaledVector(lth, LEN.thigh);
   out.ankL = out.kneeL.clone().addScaledVector(lsh, LEN.shin);
   out.hipR = hipR; out.hipL = hipL;
-  out.dy = -(Math.min(out.ankR.y, out.ankL.y) - LEN.sole);
+  // standing the pelvis sits exactly on the lower ankle (feet land on their footprints); the smooth minimum fades in with the gait
+  const hard = Math.min(out.ankR.y, out.ankL.y), soft = smin(out.ankR.y, out.ankL.y, 0.08);
+  const b = gait ? Math.min(1, gait.amp * 3) : 0, bb = b * b * (3 - 2 * b);
+  out.dy = -(hard + (soft - hard) * bb - LEN.sole);
   return out;
 }
 

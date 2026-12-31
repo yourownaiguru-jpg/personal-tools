@@ -19,12 +19,16 @@ Plain static files, no build step. `vendor/three.min.js` (three.js r128) is bund
 |---|---|
 | `index.html`, `style.css` | Page and styles |
 | `js/app.js` | Tabs, plan, session runner, progress (localStorage key `football-coach.v1`) |
-| `js/viewer.js` | 3D stage: playback of a lesson, ball flights (rolling, lofted, bounces, trails), camera |
+| `js/viewer.js` | 3D stage: playback of a lesson on smooth per-actor timelines, ball flights (rolling, lofted, bounces, trails), spring-damped camera and clock |
+| `js/timeline.js` | Hermite timelines per actor and the continuous walking / running cycle |
+| `js/fx.js` | Cinematic look: procedural sky and environment map, soft shadows, floor reflection, light shafts, bloom, colour grade, quality governor |
+| `js/scenery.js` | Procedural PBR textures (grass, brick, concrete, bark), trees, grass tufts, flowers, pebbles, skyline, fence |
 | `js/rig.js`, `js/poses.js` | The child model (no equipment held), posed by limb directions, and the named poses |
 | `js/world.js` | Small-sided pitch, full pitch and apartment yard, goals, cones, ball, labels, zones and arrows |
 | `js/lessons.js` | The 3D lessons (a lesson = a list of steps) |
 | `js/drills.js`, `js/curriculum.js`, `js/rules.js` | Drill library, the 52-week plan and levels, rules and tips |
 | `tests/validate.mjs` | `node tests/validate.mjs` checks the plan, drills and lessons agree |
 | `tests/smoke.html`, `tests/lab.html` | Browser smoke test and a pose / lesson contact-sheet lab |
+| `tests/jerk.html`, `tests/look.html`, `tests/fx.html`, `tests/scenery.html` | Motion-smoothness diagnostic, the real viewer on one lesson (for screenshots), the look pipeline demo, the venues |
 
 General coaching guidance, not medical advice.

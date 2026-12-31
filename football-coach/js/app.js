@@ -36,7 +36,9 @@ let currentLesson = null;
 function ensureViewer() {
   if (viewer) return viewer;
   try {
-    viewer = new Viewer(stageEl);
+    // ?scene=low|mid|high thins out grass, trees and the crowd (phones default to a lighter scene)
+    const sq = { low: 0.35, mid: 0.6, high: 1 }[new URLSearchParams(location.search).get('scene')];
+    viewer = new Viewer(stageEl, sq ? { quality: sq } : {});
   } catch (e) {
     stageEl.append(h('p', { class: 'card', text: 'Your browser could not start 3D graphics. The plan and the rules still work.' }));
     return null;

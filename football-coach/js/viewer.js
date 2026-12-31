@@ -1,6 +1,8 @@
 // The 3D stage: renders a lesson (a list of steps) with players, the ball, marks and a camera you can drag.
 /* global THREE */
-import { createActor, applyState, fullPose, lerpPose, pointWorld } from './rig.js';
+import { createActor, applyState, fullPose, pointWorld } from './rig.js';
+import { NCH, buildTrack, unpackPose } from './timeline.js';
+import { Look, PRESETS } from './fx.js';
 import { buildPitch, buildLights, makeBall, buildMark, makeLabel, tubeFor, BALL_R, VENUE_CFG } from './world.js';
 import { POSES } from './poses.js';
 
@@ -22,8 +24,12 @@ export const VENUE_CAMS = {
   yard: { behind: { at: [0, 0.6, 0], d: 9, az: 0, el: 24 }, top: { at: [0, 0, 0], d: 15, az: 0, el: 88 } },
 };
 
-const ease = (u) => u * u * (3 - 2 * u);
-const lerp = (a, b, u) => a + (b - a) * u;
+// a low late-afternoon sun behind the far goal: long soft shadows, god-rays when the camera looks along the pitch
+const FOOT_SKY = { sunDir: [0.42, 0.5, -0.62], sunColor: '#fff0cf', top: '#1c60c4', horizon: '#a9d0f2', clouds: 0.5 };
+const FOOT_LOOK = { exposure: 0.92, envIntensity: 0.55, sun: { intensity: 1.0 }, hemi: 0.55, grade: { saturation: 1.2, contrast: 1.08 } };
+const POP_TIME = 0.12;  // seconds for a teleporting ball to grow in
+const CLOCK_TAU = 0.07; // seconds: smoothing of the drawn clock while playing
+const CAM_OMEGA = 7.5;  // 1/s: stiffness of each of the two camera springs (about 1 s to settle in all)
 const shortAngle = (a, b) => { let d = (b - a) % 360; if (d > 180) d -= 360; if (d < -180) d += 360; return d; };
 
 export function resolvePose(spec) {
@@ -55,8 +61,17 @@ export class Viewer {
     this.scene.fog = new T.Fog('#bfe3f5', 30, 70);
     this.camera = new T.PerspectiveCamera(38, 1, 0.1, 700);
     this.sun = buildLights(this.scene, small ? 1024 : 2048);
-    this.pitch = buildPitch(this.scene);
+    // opts.quality (0.3 .. 1) thins out grass, trees and the crowd; phones get less by default
+    this.quality = opts.quality ?? (small ? 0.55 : 1);
+    this.pitch = buildPitch(this.scene, { quality: this.quality });
     this.venue = 'small';
+    // cinematic look (sky, env map, grade, reflections, shafts); plain rendering if it cannot start
+    this.look = null;
+    try {
+      const pre = PRESETS[opts.look || 'outdoor'] || PRESETS.outdoor;
+      this.look = new Look(this.renderer, this.scene, this.camera, { ...pre, sky: { ...pre.sky, ...FOOT_SKY }, ...FOOT_LOOK, shadow: { ...pre.shadow, size: small ? 1024 : 2048 } });
+      if (opts.fxQuality) this.look.setQuality(opts.fxQuality);
+    } catch (e) { this.look = null; if (window.console) console.warn('Look disabled:', e && e.message); }
     this.actors = {};
     this.ball = makeBall();
     this.ball.visible = false;
@@ -84,7 +99,10 @@ export class Viewer {
   // ---------------------------------------------------------------- lesson loading
   load(lesson, stepIndex = 0) {
     this.lesson = lesson;
+    // build every venue the lesson visits now, so nothing hitches in the middle of the lesson
+    for (const v of new Set([lesson.venue || 'small', ...lesson.steps.map((s) => s.venue).filter(Boolean)])) if (VENUE_CFG[v]) this.pitch.build(v);
     this.setVenue(lesson.venue || 'small');
+    if (this.look) { this.look.clearBlobs(); this.look.addBlob(this.ball, 0.14, { fade: true, opacity: 0.5 }); }
     // actors
     for (const a of Object.values(this.actors)) this.scene.remove(a.root);
     this.actors = {};
@@ -99,6 +117,7 @@ export class Viewer {
       }
       this.scene.add(a.root);
       this.actors[id] = a;
+      if (this.look) this.look.addBlob(a.root, 0.55 * (cfg.scale || 1));
     }
     // resolve state timeline
     const ids = Object.keys(this.actors);
@@ -132,6 +151,19 @@ export class Viewer {
       clock += st._dur + st._hold;
     });
     this.total = clock;
+    // one smooth timeline per actor (see timeline.js)
+    const spans = lesson.steps.map((st, i) => ({ s: this.starts[i], e: this.starts[i] + st._dur }));
+    this.tracks = {};
+    for (const id of ids) {
+      // a step that changes venue and moves someone a long way is a cut (the two venues have different coordinates), not a 40 m dash
+      const own = spans.map((sp, i) => {
+        const a = i === 0 ? this.startStates[id] : this.stepStates[i - 1][id], b = this.stepStates[i][id];
+        const cut = this.stepVenue[i] !== (i === 0 ? (lesson.venue || 'small') : this.stepVenue[i - 1]) && Math.hypot(b.x - a.x, b.z - a.z) > 8;
+        return cut ? { s: sp.s, e: sp.s + 0.02 } : sp;
+      });
+      this.tracks[id] = buildTrack(id, this.startStates, this.stepStates, own, this.total);
+    }
+    this._rt = 0; this._rv = 0; this._relax = 0;
     // ball flights (need actor poses at the contact times). st.ball is one flight or a list of flights.
     this.flights = [];
     lesson.steps.forEach((st, i) => {
@@ -149,6 +181,13 @@ export class Viewer {
     // before the first flight the ball waits where that flight starts (or where the lesson says)
     const first = this.flights.find((f) => !f.hide);
     this.ball0 = lesson.init && lesson.init.ball ? new T.Vector3(...lesson.init.ball) : (lesson.init && lesson.init.ball === null ? null : first ? first.p0.clone() : null);
+    // a flight that does not start where the ball was (it landed elsewhere, or it was hidden) pops in instead of teleporting
+    let at = this.ball0 ? this.ball0.clone() : null;
+    for (const fl of this.flights) {
+      if (fl.hide) { at = null; continue; }
+      fl.pop = !at || at.distanceTo(fl.p0) > 0.35;
+      at = fl.p1;
+    }
     // marks + trails per step
     this.marksRoot.clear();
     this.trailRoot.clear();
@@ -171,7 +210,7 @@ export class Viewer {
     // camera
     this.userCam = false;
     this.camGoal = camCfg(lesson.cam || 'behind');
-    this.cam = { ...this.camGoal, at: [...this.camGoal.at] };
+    this.cam = { ...this.camGoal, at: [...this.camGoal.at] }; this._cv = null;
     this._lastStep = -1;
     this.seekStep(stepIndex);
   }
@@ -204,10 +243,23 @@ export class Viewer {
     this.venue = name; this._venueSet = true;
     this.pitch.set(name);
     const c = VENUE_CFG[name];
-    this.scene.background.set(c.bg); this.scene.fog.color.set(c.bg); this.scene.fog.near = c.fog[0]; this.scene.fog.far = c.fog[1];
+    if (this.look) { this.scene.background = null; this.scene.fog.color.copy(this.look.sky.uHorizon.value); } else { this.scene.background = this.scene.background || new T.Color(); this.scene.background.set(c.bg); this.scene.fog.color.set(c.bg); }
+    this.scene.fog.near = c.fog[0]; this.scene.fog.far = c.fog[1];
     const sc = this.sun.shadow.camera;
-    sc.left = -c.shadow; sc.right = c.shadow; sc.top = c.shadow; sc.bottom = -c.shadow; sc.far = name === 'full' ? 220 : 40; sc.updateProjectionMatrix();
-    this.sun.position.set(c.shadow * 0.45, c.shadow, c.shadow * 0.6);
+    sc.left = -c.shadow; sc.right = c.shadow; sc.top = c.shadow; sc.bottom = -c.shadow; sc.far = c.shadow * 5; sc.near = 1; sc.updateProjectionMatrix();
+    if (this.look) { // the yard is lit from behind the player (its far wall and the flats face the camera); the pitches keep the low sun behind the far goal
+      if (!this._sun0) this._sun0 = this.look.sky.uSunDir.value.clone();
+      this.look.sky.uSunDir.value.copy(c.sun ? new T.Vector3(...c.sun).normalize() : this._sun0);
+    }
+    const sd = this.look ? this.look.sky.uSunDir.value : new T.Vector3(...this.pitch.sun).normalize();
+    this.sun.position.copy(sd).multiplyScalar(c.shadow * 2.2);
+    if (this.look) {
+      const L = this.look;
+      L.setFloor(c.refl > 0 ? this.pitch.floors[name] : null);
+      if (c.refl > 0) { L.P.reflectFloor.strength = c.refl; L.reflU.uReflStrength.value = c.refl; }
+      L.clearShafts();
+      for (const p of this.pitch.lights[name] || []) L.addShaft(p);
+    }
     this.needsRender = true;
   }
   presetCam(name) { return (VENUE_CAMS[this.venue] || VENUE_CAMS.small)[name]; }
@@ -243,36 +295,28 @@ export class Viewer {
     }
   }
 
+  // pure function of t: places every actor exactly where the timelines say
   _evalActors(t) {
-    const i = this.stepAt(t);
-    const st = this.lesson.steps[i];
-    const u = Math.min(1, Math.max(0, (t - this.starts[i]) / st._dur));
-    const e = ease(u);
-    const from = i === 0 ? this.startStates : this.stepStates[i - 1];
-    const to = this.stepStates[i];
+    const o = this._o || (this._o = new Float64Array(NCH)), vel = this._vel || (this._vel = [0, 0]), g = this._g || (this._g = {});
     for (const id of Object.keys(this.actors)) {
-      const a = from[id], b = to[id];
-      const dx = b.x - a.x, dz = b.z - a.z, dist = Math.hypot(dx, dz);
-      const face = a.face + shortAngle(a.face, b.face) * e;
-      let gait = null;
-      if (dist > 0.3 && u > 0 && u < 1) {
-        const du = 0.02, sp = Math.max(0, (ease(Math.min(1, u + du)) - ease(Math.max(0, u - du))) / (Math.min(1, u + du) - Math.max(0, u - du))) * dist / st._dur;
-        const amp = Math.min(1, sp / 1.2) * Math.min(1, dist / 0.8);
-        const fr = face * Math.PI / 180, c = Math.cos(fr), sn = Math.sin(fr);
-        const lx = (dx * c - dz * sn) / dist, lz = (dx * sn + dz * c) / dist;
-        gait = { phase: (dist * e) / 0.5 * Math.PI, amp, mx: lx, mz: lz };
-      }
-      applyState(this.actors[id], {
-        x: lerp(a.x, b.x, e), z: lerp(a.z, b.z, e),
-        face, pose: lerpPose(a.pose, b.pose, e), gait,
-      });
+      const tr = this.tracks[id];
+      const k = tr.eval(t, o, vel);
+      const gait = tr.gait(t, o, vel, k, g);
+      applyState(this.actors[id], { x: o[0], z: o[1], face: o[2], pose: unpackPose(o), gait });
     }
   }
 
+  // seek: the logical clock and the clock we draw are the same, and nothing is smoothed
   setTime(t, { stepEvent = true } = {}) {
     this.t = Math.max(0, Math.min(this.total, t));
-    this._evalActors(this.t);
-    const i = this.stepAt(this.t);
+    this._rt = this.t; this._rv = 0; this._relax = 0;
+    this._show(this.t, stepEvent);
+  }
+
+  // draw the scene at (render) time t
+  _show(t, stepEvent = true) {
+    this._evalActors(t);
+    const i = this.stepAt(t);
     // marks
     if (i !== this._lastStep) {
       this.markGroups.forEach((g, k) => { g.visible = k === i; });
@@ -284,16 +328,18 @@ export class Viewer {
     }
     // ball
     let f = null;
-    for (const fl of this.flights) if (this.t >= fl.t0) f = fl;
+    for (const fl of this.flights) if (t >= fl.t0) f = fl;
     const sh = this.ball;
     if (!f) {
+      sh.scale.setScalar(1);
       if (this.ball0) { sh.visible = true; sh.position.copy(this.ball0); sh.quaternion.identity(); }
       else sh.visible = false;
     } else if (f.hide) {
       sh.visible = false;
     } else {
       sh.visible = true;
-      const u = Math.min(1, (this.t - f.t0) / f.len);
+      sh.scale.setScalar(f.pop ? Math.sqrt(Math.min(1, Math.max(0.02, (t - f.t0) / POP_TIME))) : 1);
+      const u = Math.min(1, (t - f.t0) / f.len);
       this._flightPos(f, u, sh.position);
       // spin the ball as it travels (rolls without slipping on the ground)
       const dx = sh.position.x - f.p0.x, dz = sh.position.z - f.p0.z;
@@ -306,7 +352,7 @@ export class Viewer {
       const fl = tr.userData.flight;
       const idx = this.flights.indexOf(fl);
       const curIdx = f ? this.flights.indexOf(f) : -1;
-      const prog = fl === f ? Math.min(1, (this.t - fl.t0) / fl.len) : (idx < curIdx ? 1 : 0);
+      const prog = fl === f ? Math.min(1, (t - fl.t0) / fl.len) : (idx < curIdx ? 1 : 0);
       tr.visible = prog > 0 && idx >= curIdx - 1 && fl.step >= i - 1;
       tr.material.opacity = idx === curIdx ? 0.9 : 0.28;
       tr.geometry.setDrawRange(0, Math.floor((tr.userData.total * prog) / 3) * 3);
@@ -349,22 +395,58 @@ export class Viewer {
     const dt = Math.min(0.1, (now - this._last) / 1000);
     this._last = now;
     if (!this.active || !this.lesson) return;
+    // The springs below run on a steady frame interval (a running average of dt), not on each jittery timestamp: that is
+    // what removes the jitter. A one-off hitch moves things only a little and they catch up smoothly.
+    this._dtF = (this._dtF || 1 / 60) + (Math.min(dt, 0.05) - (this._dtF || 1 / 60)) * 0.08;
+    const df = Math.min(this._dtF, 0.05);
     if (this.playing) {
       let t = this.t + dt * this.speed;
-      if (t >= this.total) { t = this.total; this.setTime(t); this.playing = false; this._playChanged(); if (this.onend) this.onend(); }
-      else this.setTime(t);
+      if (t >= this.total) { t = this.total; this.t = t; this.playing = false; this._relax = 0.6; this._playChanged(); if (this.onend) this.onend(); }
+      else this.t = t;
       if (this.ontick) this.ontick(this.t, this.total);
     }
-    // ease the camera towards its goal
-    const k = 1 - Math.pow(0.0015, dt);
-    const c = this.cam, g = this.camGoal;
-    const moving = Math.abs(shortAngle(c.az, g.az)) > 0.05 || Math.abs(c.el - g.el) > 0.05 || Math.abs(c.d - g.d) > 0.01 || c.at.some((v, j) => Math.abs(v - g.at[j]) > 0.002);
-    if (moving) {
-      c.az += shortAngle(c.az, g.az) * k; c.el = lerp(c.el, g.el, k); c.d = lerp(c.d, g.d, k);
-      c.at = c.at.map((v, j) => lerp(v, g.at[j], k));
-      this.needsRender = true;
+    // the clock we draw chases the logical clock with a critically damped spring: uneven frame times are absorbed and
+    // everything (bodies, ball, marks) stays on one consistent time. Seeking snaps it, pausing lets it settle.
+    if (this.playing || this._relax > 0) {
+      const w = 2 / CLOCK_TAU, x = w * df, ex = Math.exp(-x);
+      const d = this._rt - this.t, tmp = (this._rv + w * d) * df;
+      this._rt = this.t + (d + tmp) * ex; this._rv = (this._rv - w * tmp) * ex;
+      if (!this.playing) { this._relax -= df; if (Math.abs(this._rt - this.t) < 2e-4 || this._relax <= 0) { this._rt = this.t; this._rv = 0; this._relax = 0; } }
+      this._show(Math.max(0, Math.min(this.total, this._rt)));
     }
-    if (this.needsRender) { this._placeCamera(); this.renderer.render(this.scene, this.camera); this.needsRender = false; }
+    // the camera chases its goal through two critically damped springs in series (exact for any frame time): velocity AND
+    // acceleration start from zero, so a camera cut glides in instead of kicking off.
+    const c = this.cam, g = this.camGoal;
+    if (!this._cv) this._cv = { mid: { az: c.az, el: c.el, d: c.d, x: c.at[0], y: c.at[1], z: c.at[2] }, v1: { az: 0, el: 0, d: 0, x: 0, y: 0, z: 0 }, v2: { az: 0, el: 0, d: 0, x: 0, y: 0, z: 0 } };
+    const cv = this._cv, m = cv.mid;
+    const w = CAM_OMEGA, ex = Math.exp(-w * df);
+    const spring = (cur, goal, vel, key) => {
+      const d = cur - goal, tmp = (vel[key] + w * d) * df;
+      vel[key] = (vel[key] - w * tmp) * ex;
+      return goal + (d + tmp) * ex;
+    };
+    const err = Math.abs(shortAngle(c.az, g.az)) + Math.abs(c.el - g.el) + Math.abs(c.d - g.d) + Math.abs(c.at[0] - g.at[0]) + Math.abs(c.at[1] - g.at[1]) + Math.abs(c.at[2] - g.at[2]);
+    const vel = Object.values(cv.v1).concat(Object.values(cv.v2)).reduce((a, b) => a + Math.abs(b), 0);
+    if (err > 0.004 || vel > 0.01) {
+      m.az = g.az - shortAngle(m.az, g.az); c.az = m.az - shortAngle(c.az, m.az); // each stage takes the shortest way round
+      m.az = spring(m.az, g.az, cv.v1, 'az'); m.el = spring(m.el, g.el, cv.v1, 'el'); m.d = spring(m.d, g.d, cv.v1, 'd');
+      m.x = spring(m.x, g.at[0], cv.v1, 'x'); m.y = spring(m.y, g.at[1], cv.v1, 'y'); m.z = spring(m.z, g.at[2], cv.v1, 'z');
+      c.az = spring(c.az, m.az, cv.v2, 'az'); c.el = spring(c.el, m.el, cv.v2, 'el'); c.d = spring(c.d, m.d, cv.v2, 'd');
+      c.at = [spring(c.at[0], m.x, cv.v2, 'x'), spring(c.at[1], m.y, cv.v2, 'y'), spring(c.at[2], m.z, cv.v2, 'z')];
+      this.needsRender = true;
+    } else if (err > 0) {
+      c.az = g.az; c.el = g.el; c.d = g.d; c.at = [...g.at]; this._cv = null; this.needsRender = true;
+    }
+    if (this.look) {
+      this.look.update(dt);
+      if (this.pitch.update) this.pitch.update(this.look.time);
+      if (this.look.idleFps && now - (this._idleAt || 0) > 1000 / this.look.idleFps) { this._idleAt = now; this.needsRender = true; }
+    }
+    if (this.needsRender) {
+      this._placeCamera();
+      if (this.look) this.look.render(); else this.renderer.render(this.scene, this.camera);
+      this.needsRender = false;
+    }
   }
 
   _placeCamera() {
@@ -381,7 +463,7 @@ export class Viewer {
     const w = this.host.clientWidth || 600, h = this.host.clientHeight || 400;
     if (this._w === w && this._h === h) return;
     this._w = w; this._h = h;
-    this.renderer.setSize(w, h, false);
+    if (this.look) this.look.resize(w, h, Math.min(window.devicePixelRatio || 1, 2)); else this.renderer.setSize(w, h, false);
     this.canvas.style.width = '100%'; this.canvas.style.height = '100%';
     this.camera.aspect = w / h;
     // wide stage: normal fov; tall/narrow stage: widen so the pitch still fits
@@ -409,7 +491,7 @@ export class Viewer {
       const dx = e.clientX - last.x, dy = e.clientY - last.y;
       last = { x: e.clientX, y: e.clientY };
       this.userCam = true;
-      this.camGoal.az -= dx * 0.4; this.cam.az = this.camGoal.az;
+      this.camGoal.az -= dx * 0.4; this.cam.az = this.camGoal.az; this._cv = null;
       this.camGoal.el = Math.max(4, Math.min(88, this.camGoal.el + dy * 0.3)); this.cam.el = this.camGoal.el;
       this.needsRender = true;
     });
@@ -433,7 +515,7 @@ export class Viewer {
   _zoom(f) {
     this.userCam = true;
     this.camGoal.d = Math.max(2.2, Math.min(28, this.camGoal.d * f));
-    this.cam.d = this.camGoal.d;
+    this.cam.d = this.camGoal.d; this._cv = null;
     this.needsRender = true;
   }
 
@@ -442,6 +524,7 @@ export class Viewer {
     if (this._ro) this._ro.disconnect();
     window.removeEventListener('resize', this._resize);
     this.sheet = true;
+    if (this.look) { this.look.quality = 'low'; this.look.level = 3; this.look._applyQuality(true); } // contact sheets: plain pass (sky, grade by tonemapper), tiles via scissor
     this.load(lesson, 0);
     const n = lesson.steps.length;
     const rows = Math.ceil(n / cols);
@@ -458,12 +541,12 @@ export class Viewer {
       const st = lesson.steps[i];
       this.setTime(this.starts[i] + st._dur + 0.0001, { stepEvent: false });
       const camc = camCfg(st.cam || lesson.cam || 'behind', this);
-      this.cam = { ...camc, at: [...camc.at] };
+      this.cam = { ...camc, at: [...camc.at] }; this._cv = null;
       this._placeCamera();
       const cx = (i % cols) * tileW, cy = H - (Math.floor(i / cols) + 1) * tileH;
       this.renderer.setViewport(cx, cy, tileW, tileH);
       this.renderer.setScissor(cx, cy, tileW, tileH);
-      this.renderer.render(this.scene, this.camera);
+      if (this.look) this.look.render(); else this.renderer.render(this.scene, this.camera);
     }
     this.active = false;
   }
@@ -472,6 +555,7 @@ export class Viewer {
     cancelAnimationFrame(this._raf);
     window.removeEventListener('resize', this._resize);
     if (this._ro) this._ro.disconnect();
+    if (this.look) this.look.dispose();
     this.renderer.dispose();
   }
 }
