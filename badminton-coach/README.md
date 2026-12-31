@@ -1,0 +1,30 @@
+# Badminton Coach
+
+**[Open the tool](https://yourownaiguru-jpg.github.io/personal-tools/badminton-coach/)**
+
+A free, year-long badminton plan for parents coaching children (assumed right-handed; a left-handed child just mirrors it) at home, in an apartment block or a society court. No login, no ads, no tracking: everything runs in the browser, and progress is saved only on that device.
+
+- **52 weeks, two 60-minute sessions a week** (104 sessions). Session A leans to technique and footwork; session B to tactics and games. A "36-minute plan" switch shortens any session.
+- **Three levels**: Beginner (weeks 1–13), Intermediate (14–39), Advanced (40–52). "Start at your level" jumps to the right week. Every drill also has an *easier (ages 6–8)* and a *harder (9+)* version.
+- **88 drills** with how-to, coaching words and common mistakes: warm-up, grip, footwork, clear, drop, smash, net play, defence, backhand, serves, games, rules, tactics and fitness. Four check-ups (weeks 13, 26, 39, 52).
+- **Rules for singles and doubles** (scoring, serve, which box, faults, lets, manners) and a side-by-side comparison.
+- **20 animated 3D lessons** with cartoon children: court, grip, ready stance and split step, six-corner footwork, clear, drop, smash, net, defence, backhand, serve, singles tactics, doubles attack/defence/rotation, scoring and service boxes, faults, warm-up, feeding shuttles, small-space set-up. Guided, behind, side and top cameras; drag to look around.
+- **Session timer** with beeps, a printable week, and a set-up and safety guide.
+
+## How it works
+
+Plain static files, no build step. `vendor/three.min.js` (three.js r128) is bundled; there are no network calls and a strict Content-Security-Policy.
+
+| File | What it is |
+|---|---|
+| `index.html`, `style.css` | Page and styles |
+| `js/app.js` | Tabs, plan, session runner, progress (localStorage) |
+| `js/viewer.js` | 3D stage: playback of a lesson, shuttle flights, camera |
+| `js/rig.js`, `js/poses.js` | The child model, posed by limb directions, and the named poses |
+| `js/world.js` | Hall, court, net, labels, zones and arrows |
+| `js/lessons.js` | The 3D lessons (a lesson = a list of steps) |
+| `js/drills.js`, `js/curriculum.js`, `js/rules.js` | Drill library, the 52-week plan and levels, rules and tips |
+| `tests/validate.mjs` | `node tests/validate.mjs` checks the plan, drills and lessons agree |
+| `tests/smoke.html`, `tests/lab.html` | Browser smoke test and a pose contact-sheet lab |
+
+General coaching guidance, not medical advice.
