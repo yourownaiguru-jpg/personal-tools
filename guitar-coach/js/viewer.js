@@ -84,6 +84,7 @@ function makePick() {
   sh.moveTo(0, 0.026); sh.bezierCurveTo(0.004, 0.019, 0.016, 0.006, 0.0145, 0.0); sh.lineTo(-0.0145, 0.0); sh.bezierCurveTo(-0.016, 0.006, -0.004, 0.019, 0, 0.026);
   const m = new T.Mesh(new T.ShapeGeometry(sh, 6), new T.MeshStandardMaterial({ color: '#e2554a', roughness: 0.35, side: T.DoubleSide }));
   m.castShadow = true;
+  m.scale.set(1.3, 1.3, 1);  // a little bigger so the pick reads at kid-sized camera distances
   return m;
 }
 

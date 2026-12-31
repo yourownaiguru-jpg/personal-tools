@@ -29,7 +29,7 @@ Drums 39/0, Keyboard 42/0, Tabla 44/0). In Chrome, badminton's 15-minute start o
 6. **Guitar: chord diagrams.** Done for the seven chords taught (Em, Am, D, A, E, C, G) from the lesson shapes:
    a fretboard with x (not played), o (open) and finger numbers, shown under the caption on chord steps.
    Song sheets: done for nine tunes (Learn tab, "Song sheets"): lyrics with chord names, the tune as note names, a strum guide, a tip and a print button. Tests: node tests/songs.mjs.
-7. **Guitar: hand fix.** Partly done: the floating "T" thumb badge, which made it look as if the thumb was on the fretboard, now shows only in the fretting-hand lesson. The fingertips already land on the strings; the forearm and pick sizes still look thick.
+7. **Guitar: hand fix.** Partly done: the floating "T" thumb badge, which made it look as if the thumb was on the fretboard, now shows only in the fretting-hand lesson. The fingertips already land on the strings. The forearm is now slimmer (about 5 cm across, was 6-7 cm) and the pick is a little bigger, checked in Chrome. The rest of the hand detail is item 13.
    Original note:  In the C-chord step the fretting hand floats off the neck, the numbered badges
    hover above the strings, and the thumb badge shows on the wrong side of the neck. Fix the rig's hand
    pose and keep the thumb behind the neck.
