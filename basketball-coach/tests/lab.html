@@ -30,4 +30,5 @@ lesson.steps.forEach((s, i) => {
   t.textContent = (i + 1) + '. ' + (s.cap || ''); wrap.appendChild(t);
 });
 window.__ready = true;
+if (q.has('png')) { const t = document.createElement('textarea'); t.id = 'png'; t.style.display = 'none'; t.textContent = v.canvas.toDataURL('image/png'); document.body.append(t); }
 </script>
