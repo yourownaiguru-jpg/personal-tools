@@ -151,7 +151,7 @@ export const LESSONS = [
 
   // ------------------------------------------------------------------ OVERHEAD CLEAR
   {
-    id: 'clear', title: 'The overhead clear', cam: { at: 'A', d: 5.8, az: 90, el: 8 },
+    id: 'clear', title: 'The overhead clear', cam: { at: 'A', d: 3.6, az: 90, el: 8 },   // closer: the opener should show the player, not the whole court
     blurb: 'The most important shot: a high, deep shot from your back court that lands near the opponent\'s back line.',
     actors: pick('A', 'B'),
     init: { A: s(0.4, 5.3, 'ready'), B: f(-0.2, -4.4, 'overheadHit'), shuttle: [0.1, 2.6, -4.2] },

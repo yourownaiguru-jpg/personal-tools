@@ -171,7 +171,7 @@ export const LESSONS = [
 
   // ------------------------------------------------------------------ STRAIGHT DRIVE
   {
-    id: 'straight', title: 'The straight drive', cam: cb(5, 215, 9),
+    id: 'straight', title: 'The straight drive', cam: cb(3.4, 215, 9),
     blurb: 'Step to the pitch of the ball, bend the front knee, swing straight through and finish high.',
     actors: pick('AH', 'B'), init: { AH: bt('batStance'), B: bw('bowlFollow', -8.6) },
     steps: [

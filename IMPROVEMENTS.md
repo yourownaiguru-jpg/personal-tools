@@ -24,8 +24,8 @@ Drums 39/0, Keyboard 42/0, Tabla 44/0). In Chrome, badminton's 15-minute start o
    open on Clear (badminton), Dribbling (basketball), Jab (boxing), Straight drive (cricket), Dribbling (football),
    Reverse punch (karate), Straight punch (kung fu), Middle punch (taekwondo), Forehand (tennis), Strumming (guitar),
    Finger numbers (keyboard), One good stroke (drums) and Na (tabla).
-   Checked in the browser: basketball opens on Dribbling. Not yet checked: that each one frames a close-up of the
-   hands or the body (the camera distance is set per lesson), so look at each opener's first frame.
+   Checked in the browser: basketball opens on Dribbling. Badminton clear now opens closer on the player (distance 5.8 to 3.6) and
+   Cricket straight drive closer on the batter (5 to 3.4). Both checked in Chrome; smoke tests 23/0 each.
 6. **Guitar: chord diagrams.** Done for the seven chords taught (Em, Am, D, A, E, C, G) from the lesson shapes:
    a fretboard with x (not played), o (open) and finger numbers, shown under the caption on chord steps.
    Song sheets: done for nine tunes (Learn tab, "Song sheets"): lyrics with chord names, the tune as note names, a strum guide, a tip and a print button. Tests: node tests/songs.mjs.
