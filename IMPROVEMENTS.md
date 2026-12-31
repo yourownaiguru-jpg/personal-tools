@@ -36,14 +36,14 @@ Drums 39/0, Keyboard 42/0, Tabla 44/0). In Chrome, badminton's 15-minute start o
     such as the bed in the small-room pad lesson.
 12. **Tabla: parent hand poses** for clapping and waving, and the kneel and half-lotus poses, need a
     proper look.
-14. **Hand and finger detail.** The hands are simple blocks and the finger curl is crude in most coaches.
-13. **Mobile layout.** Phone widths were not checked for Guitar, Keyboard, Tabla or Guitar's sound panel.
-14. **Real-device checks** of audio timing and speed on a phone are still untested.
-15. **Real content review.** A teacher or coach should review the drill lists (108 guitar, 100 tabla,
+13. **Hand and finger detail.** The hands are simple blocks and the finger curl is crude in most coaches.
+14. **Mobile layout.** Phone widths were not checked for Guitar, Keyboard, Tabla or Guitar's sound panel.
+15. **Real-device checks** of audio timing and speed on a phone are still untested.
+16. **Real content review.** A teacher or coach should review the drill lists (108 guitar, 100 tabla,
     92 keyboard, 89 drums) and the tabla stroke choices, which differ between schools.
-16. **Ask the friend** three questions: what did you expect, where did you stop, would you use it
+17. **Ask the friend** three questions: what did you expect, where did you stop, would you use it
     with a child?
-19. **Stop adding new tools for now.** Polish two or three flagship tools instead: Language Coach,
+18. **Stop adding new tools for now.** Polish two or three flagship tools instead: Language Coach,
     Guitar and one sport.
 
 ## Language Coach
