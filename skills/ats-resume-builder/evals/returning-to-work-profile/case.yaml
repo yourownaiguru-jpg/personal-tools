@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: returning-to-work-profile
+expected_outcome: |
+  Builds a skills-first returning-to-work resume, states the break plainly, hides nothing, and invents no skills.
