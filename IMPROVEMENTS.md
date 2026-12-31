@@ -23,7 +23,7 @@ Drums 39/0, Keyboard 42/0, Tabla 44/0). In Chrome, badminton's 15-minute start o
 5. **Open every coach on a key-move lesson, not an overview.** Done for 12 coaches: first-time visitors (no level chosen)
    open on Clear (badminton), Dribbling (basketball), Jab (boxing), Straight drive (cricket), Dribbling (football),
    Reverse punch (karate), Straight punch (kung fu), Middle punch (taekwondo), Forehand (tennis), Strumming (guitar),
-   Finger numbers (keyboard) and One good stroke (drums). Tabla is not done: its boot code is structured differently.
+   Finger numbers (keyboard), One good stroke (drums) and Na (tabla).
    Checked in the browser: basketball opens on Dribbling. Not yet checked: that each one frames a close-up of the
    hands or the body (the camera distance is set per lesson), so look at each opener's first frame.
 6. **Guitar: chord diagrams.** Done for the seven chords taught (Em, Am, D, A, E, C, G) from the lesson shapes:
@@ -32,8 +32,8 @@ Drums 39/0, Keyboard 42/0, Tabla 44/0). In Chrome, badminton's 15-minute start o
 7. **Guitar: hand fix.** In the C-chord step the fretting hand floats off the neck, the numbered badges
    hover above the strings, and the thumb badge shows on the wrong side of the neck. Fix the rig's hand
    pose and keep the thumb behind the neck.
-8. **Guitar: tab strip and sound.** The tab strip looks empty before the first step plays. Turn sound
-   on after the first tap, and say so on the page.
+8. **Guitar: tab strip and sound.** Done: on a chord step the strip now shows the chord as tab (0 open, x not played),
+   and the first tap anywhere turns sound on unless the player muted it.
 9. **Guitar: microphone tuner (optional).** Analyse the pitch on the phone; nothing uploaded. This is
    the most useful single addition for guitar.
 10. **Keyboard: stool poses.** "Too low" and "too high" look alike. Parent point and thumbs-up barely
@@ -55,3 +55,8 @@ Drums 39/0, Keyboard 42/0, Tabla 44/0). In Chrome, badminton's 15-minute start o
 ## Language Coach
 - Listen-and-check on a real phone for Tamil and Kannada (voices vary).
 - Native-speaker review of the word lists.
+
+## Notes from checking the openers (2026-12-31)
+- A forced close-up camera on the opener was tried and reverted: it did not take effect in badminton and cricket and gave a gray screen in football. The right fix is to shorten the camera distance in each opener lesson's own `cam`.
+- Badminton (clear) and cricket (straight drive) open on wide shots with a small child; the others were not re-checked. Headless Chrome renders some football lessons as sky, so judge openers in a real browser.
+- Football and karate showed a permanent "Loading the 3D lesson…" banner (a bug from the quick wins); fixed.

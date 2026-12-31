@@ -73,7 +73,9 @@ function syncCaption(i) {
   // Chord diagram: shown only on steps about one named chord.
   const name = typeof st.L === 'string' ? st.L : (st.m && st.m.chord);
   const box = $('#cap-chord'); if (box) box.replaceChildren(); const d = name && chordDiagram(name); if (d && box) box.append(d);
+  stripChord = name && CHORDS[name] ? name : null;
 }
+let stripChord = null;
 
 // A small fretboard for a named chord: x = not played, o = open, numbers = finger. Built with DOM nodes only.
 function chordDiagram(name) {
@@ -109,6 +111,8 @@ function setCamButtons(name) { document.querySelectorAll('.cams .chip').forEach(
 
 // ---- controls
 $('#b-play').addEventListener('click', () => { if (!viewer) return; startSound(); viewer.toggle(); });
+// Quick win: the first tap anywhere turns sound on (unless the player chose to mute), so the first lesson is not silent.
+document.addEventListener('pointerdown', () => { if (!synth.enabled && !(state.prefs && state.prefs.muted)) startSound(); }, { once: true });
 $('#b-next').addEventListener('click', () => viewer && (viewer.pause(), viewer.next()));
 $('#b-prev').addEventListener('click', () => viewer && (viewer.pause(), viewer.prev()));
 $('#b-sound').addEventListener('click', () => { if (!synth.enabled) startSound(); else { synth.setMuted(!synth.muted); state.prefs.muted = synth.muted; save(); updateSoundUi(); } });
@@ -189,7 +193,19 @@ function drawStrip() {
     if (t < 0) { sctx.fillStyle = colors.mute; sctx.textAlign = 'left'; sctx.fillText('count-in', headX + 6, H - 8); }
   }
   sctx.strokeStyle = colors.acc; sctx.lineWidth = 2; sctx.beginPath(); sctx.moveTo(headX, top - 14); sctx.lineTo(headX, top + 5 * gap + 12); sctx.stroke();
-  if (!perf || !perf.events.length) { sctx.fillStyle = colors.mute; sctx.textAlign = 'center'; sctx.fillText('No music in this step. Watch and read.', W / 2, H - 8); }
+  if (!perf || !perf.events.length) {
+    const c = stripChord && CHORDS[stripChord];
+    if (c) {
+      // A chord step with nothing to play yet: show the shape as tab (0 = open, x = not played), so the strip is not empty.
+      const x = W / 2;
+      for (let s = 1; s <= 6; s++) {
+        const hit = c.fret.find(([ss]) => ss === s), y = top + (s - 1) * gap;
+        const lbl = hit ? String(hit[1]) : c.mute.includes(s) ? 'x' : '0';
+        sctx.fillStyle = colors.card; sctx.fillRect(x - 6, y - 7, 12, 14); sctx.fillStyle = colors.ink; sctx.fillText(lbl, x, y + 0.5);
+      }
+      sctx.fillStyle = colors.mute; sctx.fillText(stripChord + ': hold this shape, then press play', W / 2, H - 8);
+    } else { sctx.fillStyle = colors.mute; sctx.textAlign = 'center'; sctx.fillText('No music in this step. Watch and read.', W / 2, H - 8); }
+  }
 }
 window.addEventListener('resize', () => drawStrip());
 
