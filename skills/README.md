@@ -10,6 +10,7 @@ skill — the idea behind Anthropic's push to "build skills, not agents".
 | Skill | What it does | Download |
 |---|---|---|
 | [`email-10cs-review/`](./email-10cs-review) | Reviews any draft email against the 10 C's of communication (Clear, Concise, Concrete, Correct, Coherent, Complete, Courteous, Considerate, Credible, Compelling), scores each out of 5, lists the top 3 fixes and returns a rewritten draft. Never invents facts: missing details become placeholders like `[date]`. | [ZIP](./email-10cs-review.zip) |
+| [`ats-resume-builder/`](./ats-resume-builder) | Turns a pasted resume or career notes (plus an optional job description) into a single-column, ATS-friendly resume. Mirrors job-description keywords only where they are truthfully yours, shows a keyword match table and an ATS-readiness score, and rewrites bullets as action + scope + result. Never invents employers, dates, degrees or numbers: missing metrics become placeholders like `[add %]`. Includes India-aware notes and fresher, returning-to-work and career-switcher layouts. | [ZIP](./ats-resume-builder.zip) |
 
 ## How to install a skill
 
@@ -23,6 +24,9 @@ cp -R personal-tools/skills/email-10cs-review ~/.claude/skills/
 ```
 
 Then just ask, for example *"Can you check this email before I send it?"*, or type `/email-10cs-review`.
+
+To install the resume skill the same way, copy `personal-tools/skills/ats-resume-builder` instead, then ask, for
+example, *"Make my resume ATS-friendly for this job description"*, or type `/ats-resume-builder`.
 If it doesn't show up, run `/reload-skills`. To share it with a team instead, put the folder in your
 project's `.claude/skills/` and commit it.
 
@@ -42,4 +46,4 @@ your assistant what to do. These skills contain plain instructions only, no scri
 
 ## Tests
 Each skill has an `evals/` folder with the example prompts and grading checks used while building it
-with Claude's skill-creator. The example emails are fictional.
+with Claude's skill-creator. The example emails and resumes are fictional.
