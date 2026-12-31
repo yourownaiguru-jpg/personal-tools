@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#888">
+<pre id="out" style="position:fixed;right:0;top:0;background:#fff;margin:0;font:11px monospace;z-index:9">checking</pre>
+<iframe id="f" style="border:0;background:#fff" width="390" height="1500"></iframe>
+<script>
+// opens the app at phone width and reports whether the page scrolls sideways
+f.src = '../index.html' + (new URLSearchParams(location.search).get('h') || '#/week/5');
+f.addEventListener('load', () => setTimeout(() => {
+  const d = f.contentDocument.documentElement, w = d.scrollWidth;
+  document.getElementById('out').textContent = (w <= 391 ? 'PASS' : 'FAIL') + ' no sideways scroll at 390px (scrollWidth ' + w + ')\nDONE';
+}, 1500));
+</script>
