@@ -260,7 +260,7 @@ function beep(freq = 880, ms = 180) {
 function runSession(w, s) {
   const blocks = blocksFor(s);
   const root = $('#run'); root.hidden = false;
-  let i = 0, left = blocks[0].mins * 60, paused = false, finished = false;
+  let i = 0, left = blocks[0].mins * 60, paused = false, finished = false, round = 1;
   try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then((l) => { wakeLock = l; }).catch(() => {}); } catch (e) { /* optional */ }
   const close = () => { clearInterval(runTimer); runTimer = null; root.hidden = true; root.replaceChildren(); if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; } };
   const fmt = (t) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
@@ -275,22 +275,26 @@ function runSession(w, s) {
     const b = blocks[i], d = DRILLS[b.id], total = b.mins * 60;
     root.append(h('div', { class: 'run-card', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Session timer' },
       h('div', { class: 'row' }, h('span', { class: 'lab', text: `Session ${s.id.toUpperCase()} · block ${i + 1} of ${blocks.length}` }), h('span', { class: 'spacer' }), h('button', { class: 'btn small', onclick: close }, 'Close')),
-      h('h2', { text: d.name }), h('div', null, h('span', { class: 'kind', text: KIND[d.kind] })),
+      h('h2', { text: d.name }), h('div', null, h('span', { class: 'kind', text: KIND[d.kind] }), d.kind === 'warmup' ? h('span', { class: 'lab', text: ` · Round ${round}: repeat as often as you like, press Next when ready` }) : null),
       h('div', { class: 'run-time', id: 'rt', text: fmt(left) }), h('div', { class: 'run-bar' }, h('i', { id: 'rb', style: `width:${100 * (1 - left / total)}%` })),
       h('p', { text: d.how }), h('ul', null, d.cues.map((c) => h('li', { text: c }))),
       d.scene && LESSON_BY_ID[d.scene] ? h('div', null, h('button', { class: 'btn small', onclick: () => { showLesson(d.scene); close(); stageEl.scrollIntoView({ block: 'start' }); } }, '▶ See it in 3D')) : null,
       h('div', { class: 'row' },
-        h('button', { class: 'btn', onclick: () => { if (i > 0) { i--; left = blocks[i].mins * 60; draw(); } }, disabled: i === 0 }, '◀ Back'),
+        h('button', { class: 'btn', onclick: () => { if (i > 0) { i--; left = blocks[i].mins * 60; round = 1; draw(); } }, disabled: i === 0 }, '◀ Back'),
         h('button', { class: 'btn primary', onclick: () => { paused = !paused; draw(); } }, paused ? '▶ Resume' : '❚❚ Pause'),
         h('button', { class: 'btn', onclick: () => next() }, i === blocks.length - 1 ? 'Finish ▶' : 'Next ▶'))));
   };
-  const next = () => { beep(660, 120); if (i >= blocks.length - 1) { finished = true; beep(990, 400); } else { i++; left = blocks[i].mins * 60; } draw(); };
+  const next = () => { beep(660, 120); if (i >= blocks.length - 1) { finished = true; beep(990, 400); } else { i++; left = blocks[i].mins * 60; round = 1; } draw(); };
   draw();
   clearInterval(runTimer);
   runTimer = setInterval(() => {
     if (paused || finished) return;
     left--;
-    if (left <= 0) { next(); return; }
+    if (left <= 0) {
+      // Warm-up drills repeat on their own until the child or parent presses Next, so the same exercise can be done several rounds.
+      if (DRILLS[blocks[i].id].kind === 'warmup') { round++; left = blocks[i].mins * 60; beep(520, 200); draw(); return; }
+      next(); return;
+    }
     const rt = $('#rt'), rb = $('#rb'); const total = blocks[i].mins * 60;
     if (rt) rt.textContent = fmt(left); if (rb) rb.style.width = `${100 * (1 - left / total)}%`;
     if (left === 10) beep(520, 100);
