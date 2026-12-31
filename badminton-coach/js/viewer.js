@@ -276,7 +276,7 @@ export class Viewer {
   // ---------------------------------------------------------------- loop, camera, input
   _loop(now) {
     this._raf = requestAnimationFrame((n) => this._loop(n));
-    const dt = Math.min(0.1, (now - this._last) / 1000);
+    const dt = Math.max(0, Math.min(0.1, (now - this._last) / 1000));
     this._last = now;
     if (!this.active || !this.lesson) return;
     if (this.playing) {
