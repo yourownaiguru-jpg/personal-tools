@@ -34,7 +34,7 @@ f.addEventListener('load', async()=>{
   ok('year: 52 week chips', d.querySelectorAll('.wchip').length===52);
   ok('year: progress 1 of 104', d.querySelector('#panel').textContent.includes('1 of 104'));
   d.querySelector('.tab[data-tab="learn"]').click(); await wait(100);
-  ok('learn: 23 lessons', d.querySelectorAll('.lcard').length===23);
+  ok('learn: 24 lessons', d.querySelectorAll('.lcard').length===24);
   // play every lesson and step through it without errors
   let errs=[]; w.addEventListener('error',e=>errs.push(e.message));
   for (const l of bd.LESSONS){ bd.showLesson(l.id,{play:false}); const v=bd.viewer; for(let i=0;i<l.steps.length;i++){ v.seekStep(i);} v.setTime(v.total*0.5); v.play(); v.setTime(v.total); }

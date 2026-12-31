@@ -335,5 +335,78 @@ export const POSES = {
   // parent rolling or tossing a ball underarm
   feed: { lean: 20, ru: [0.25, -0.7, -0.65], rf: [0.1, -0.6, -0.8], lu: [-0.3, -0.7, -0.6], lf: [-0.1, -0.5, -0.8] },
   feedHold: { lean: 10, ru: [0.3, -0.6, -0.6], rf: [0.2, -0.4, -0.9], lu: [-0.3, -0.6, -0.6], lf: [-0.2, -0.4, -0.9] },
+  // ---------------------------------------------------------------- STEPPING AND FOOTWORK (v2)
+  // knees well bent, like sitting back on a low chair, weight on the toes, arms forward for balance
+  bend: {
+    lean: 24, hp: 8,
+    rth: [0.22, -0.62, -0.75], rsh: [0.04, -0.88, 0.47], lth: [-0.22, -0.62, -0.75], lsh: [-0.04, -0.88, 0.47],
+    ru: [0.5, -0.55, -0.6], rf: [0.3, -0.2, -0.9], lu: [-0.5, -0.55, -0.6], lf: [-0.3, -0.2, -0.9],
+  },
+  // the tiny hop before you move: both feet off the floor, wide base, about to land on the toes
+  splitStep: {
+    lean: 10, hp: 8, lift: 0.07, ...wide,
+    rth: [0.32, -0.88, -0.3], rsh: [0.04, -0.85, 0.5], lth: [-0.32, -0.88, -0.3], lsh: [-0.04, -0.85, 0.5],
+    ru: [0.6, -0.6, -0.4], rf: [0.4, -0.3, -0.85], lu: [-0.6, -0.6, -0.4], lf: [-0.4, -0.3, -0.85],
+  },
+  // one stride: right foot forward, left foot pushing off behind (arms swing the opposite way)
+  strideR: {
+    lean: 10, hp: 5,
+    rth: [0.08, -0.7, -0.71], rsh: [0.04, -0.95, 0.3], lth: [-0.08, -0.75, 0.66], lsh: [-0.04, -0.55, 0.83], lfp: 30,
+    ru: [0.3, -0.75, 0.55], rf: [0.2, -0.55, -0.4], lu: [-0.3, -0.7, -0.6], lf: [-0.2, -0.3, -0.9],
+  },
+  strideL: {
+    lean: 10, hp: 5,
+    lth: [-0.08, -0.7, -0.71], lsh: [-0.04, -0.95, 0.3], rth: [0.08, -0.75, 0.66], rsh: [0.04, -0.55, 0.83], rfp: 30,
+    lu: [-0.3, -0.75, 0.55], lf: [-0.2, -0.55, -0.4], ru: [0.3, -0.7, -0.6], rf: [0.2, -0.3, -0.9],
+  },
+  // the last step before a PASS: left foot lands beside the ball, standing knee bent, kicking foot trailing
+  plantPass: {
+    lean: 8, twist: -6,
+    lth: [-0.1, -0.84, -0.5], lsh: [-0.03, -0.9, 0.42],
+    rth: [0.12, -0.9, 0.3], rsh: [0.06, -0.7, 0.7], rfy: -40,
+    ru: [0.7, -0.6, 0.1], rf: [0.5, -0.4, -0.7], lu: [-0.75, -0.35, -0.2], lf: [-0.5, -0.4, -0.75],
+  },
+  // the long last step before a SHOT: left foot plants beside the ball, knee bent, right leg swinging back
+  plantShoot: {
+    lean: 8, twist: -8, hp: -8,
+    lth: [-0.1, -0.8, -0.58], lsh: [-0.03, -0.92, 0.38],
+    rth: [0.1, -0.7, 0.7], rsh: [0.05, -0.2, 0.98], rfp: 40,
+    ru: [0.85, -0.3, -0.4], rf: [0.7, -0.2, -0.7], lu: [-0.6, -0.4, -0.7], lf: [-0.35, -0.2, -0.9],
+  },
+  // JOCKEY side-steps: step 1 the lead foot slides out, step 2 the trailing foot slides in (never cross the feet)
+  jockeyOut: {
+    lean: 14, twist: 10,
+    rth: [0.7, -0.7, -0.15], rsh: [0.1, -0.95, 0.25], lth: [-0.12, -0.85, -0.3], lsh: [-0.04, -0.88, 0.45],
+    ru: [0.85, -0.4, -0.2], rf: [0.75, -0.2, -0.6], lu: [-0.8, -0.4, -0.2], lf: [-0.7, -0.2, -0.65],
+  },
+  jockeyIn: {
+    lean: 14, twist: 10,
+    rth: [0.22, -0.85, -0.42], rsh: [0.05, -0.88, 0.47], lth: [-0.22, -0.85, -0.42], lsh: [-0.05, -0.88, 0.47],
+    ru: [0.85, -0.4, -0.2], rf: [0.75, -0.2, -0.6], lu: [-0.8, -0.4, -0.2], lf: [-0.7, -0.2, -0.65],
+  },
+  // LADDER feet: in (feet close, light hop) and out (feet wide)
+  ladderIn: {
+    lean: 12, hp: 6, lift: 0.03,
+    rth: [0.05, -0.95, -0.2], rsh: [0.02, -0.9, 0.4], lth: [-0.05, -0.95, -0.2], lsh: [-0.02, -0.9, 0.4],
+    ru: [0.55, -0.65, -0.4], rf: [0.35, -0.3, -0.85], lu: [-0.55, -0.65, -0.4], lf: [-0.35, -0.3, -0.85],
+  },
+  ladderOut: {
+    lean: 12, hp: 6, lift: 0.03,
+    rth: [0.55, -0.82, -0.12], rsh: [0.1, -0.92, 0.35], lth: [-0.55, -0.82, -0.12], lsh: [-0.1, -0.92, 0.35],
+    ru: [0.65, -0.6, -0.4], rf: [0.45, -0.3, -0.85], lu: [-0.65, -0.6, -0.4], lf: [-0.45, -0.3, -0.85],
+  },
+  // GOALKEEPER shuffle: lead foot steps out to the side, hands stay up and ready
+  gkSlide: {
+    lean: 14, hp: 4,
+    rth: [0.72, -0.68, -0.12], rsh: [0.1, -0.95, 0.25], lth: [-0.14, -0.85, -0.3], lsh: [-0.04, -0.88, 0.45],
+    ru: [0.55, -0.5, -0.65], rf: [0.2, 0.55, -0.8], lu: [-0.55, -0.5, -0.65], lf: [-0.2, 0.55, -0.8],
+  },
+  // a one-leg balance with the other foot hovering over the ball
+  balance: {
+    lean: 8, hp: -8,
+    rth: [0.1, -0.78, -0.62], rsh: [0.05, -0.95, 0.3], rfp: -20,
+    lth: [-0.05, -0.99, 0.0], lsh: [-0.02, -1, 0.05],
+    ru: [0.9, -0.2, -0.2], rf: [0.8, -0.1, -0.4], lu: [-0.9, -0.2, -0.2], lf: [-0.8, -0.1, -0.4],
+  },
   // sitting or resting is shown with 'hands'
 };
