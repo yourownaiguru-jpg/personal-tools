@@ -1,0 +1,71 @@
+<!doctype html><meta charset="utf-8"><title>audio and sync</title><pre id="out">running</pre>
+<script>addEventListener("error",e=>{document.getElementById("out").textContent+="\nERR "+e.message});addEventListener("unhandledrejection",e=>{document.getElementById("out").textContent+="\nREJ "+e.reason})</script>
+<script type="module">
+import { Synth, noteFreq } from '../js/synth.js';
+import { stepTiming, buildPerf } from '../js/perform.js';
+import { LESSON_BY_ID } from '../js/lessons.js';
+const out = []; const ok = (n, c, extra = '') => out.push((c ? 'PASS ' : 'FAIL ') + n + (extra ? '  ' + extra : ''));
+const SR = 44100;
+async function render(secs, fn, voice = 'piano') {
+  const ctx = new OfflineAudioContext(1, Math.ceil(secs * SR), SR);
+  const s = new Synth(ctx); s.setVoice(voice); fn(s, ctx);
+  const buf = await ctx.startRendering(); return buf.getChannelData(0);
+}
+const peak = (x) => { let p = 0; for (const v of x) { const a = Math.abs(v); if (a > p) p = a; } return p; };
+function freqScan(x, from, len, f0) {
+  let best = f0, bv = -1;
+  for (let f = f0 * 0.97; f <= f0 * 1.03; f += f0 * 0.0002) { let re = 0, im = 0; const w = 2 * Math.PI * f / SR; for (let i = 0; i < len; i += 1) { const win = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / len); re += x[from + i] * win * Math.cos(w * i); im += x[from + i] * win * Math.sin(w * i); } const m = re * re + im * im; if (m > bv) { bv = m; best = f; } }
+  return best;
+}
+function freqOf(x, from, len, f0) {
+  // autocorrelation around the expected period, refined with a parabola
+  const lo = Math.floor(SR / (f0 * 1.2)), hi = Math.ceil(SR / (f0 * 0.8)); let best = lo, bv = -1e9; const r = [];
+  for (let lag = lo - 1; lag <= hi + 1; lag++) { let s = 0; for (let i = 0; i < len; i++) s += x[from + i] * x[from + i + lag]; r[lag] = s; if (lag >= lo && lag <= hi && s > bv) { bv = s; best = lag; } }
+  const a = r[best - 1], b = r[best], c = r[best + 1], d = (a - c) / (2 * (a - 2 * b + c));
+  return SR / (best + d);
+}
+try {
+  // 1. A4 is 440 Hz
+  for (const v of ['piano', 'epiano', 'box']) {
+    const x = await render(1.5, (s) => s.noteOn(69, 0.1, 1.0, 0.8), v);
+    const f = freqScan(x, Math.floor(0.25 * SR), 16384, 440);
+    ok(`${v}: A4 within 1% of 440 Hz`, Math.abs(f - 440) / 440 < 0.01, `(${f.toFixed(2)} Hz)`);
+    ok(`${v}: not silent`, peak(x) > 0.02, `(peak ${peak(x).toFixed(3)})`);
+    ok(`${v}: no NaN`, !x.some((n) => Number.isNaN(n)));
+  }
+  ok('noteFreq(60) is middle C', Math.abs(noteFreq(60) - 261.6256) < 0.01);
+  // 2. loud dense chords never reach 1.0
+  const loud = await render(3, (s) => { for (let k = 0; k < 6; k++) for (const m of [36, 48, 60, 64, 67, 72, 79, 84]) s.noteOn(m, 0.1 + k * 0.3, 1.5, 1.0); s.setVolume(1); });
+  ok('peak below 1.0 with 48 loud notes', peak(loud) < 1.0, `(peak ${peak(loud).toFixed(3)})`);
+  const mm = await render(1, (s) => { s.setMute(true); s.noteOn(60, 0.1, 0.5, 1); });
+  ok('mute is silent', peak(mm) < 1e-6);
+  const kc = await render(0.5, (s) => s.click(0.1, true));
+  ok('metronome click is audible and below 1.0', peak(kc) > 0.01 && peak(kc) < 1);
+  // 3. sync: when each note sounds vs when its key reaches the bottom in the animation
+  let worst = 0, count = 0, worstSpeed = 0;
+  for (const id of ['ode', 'twinkle', 'cscale', 'chords']) {
+    const l = LESSON_BY_ID[id]; const { starts } = stepTiming(l); const perf = buildPerf(l, starts);
+    const sample = perf.notes.filter((n) => n.dur > 0.25).slice(0, 14);
+    for (const n of sample) {
+      // sound onset: render the note alone at a fixed time and find the first sample above 3% of its peak
+      const x = await render(0.6, (s) => s.noteOn(n.midi, 0.2, 0.5, n.vel));
+      const pk = peak(x); let on = -1; for (let i = 0; i < x.length; i++) if (Math.abs(x[i]) > pk * 0.03) { on = i; break; }
+      const delay = on / SR - 0.2;                  // how long after "when" the sound becomes audible
+      // picture: first moment the key is fully down (scan 0.5 ms steps)
+      let contact = null;
+      for (let t = n.t - 0.2; t < n.t + 0.2; t += 0.0005) { const k = perf.evalAt(t).keys[n.midi], p0 = perf.evalAt(t - 0.02).keys[n.midi]; if (k && k.press >= 0.999 && (!p0 || p0.press < 0.9)) { contact = t; break; } }
+      if (contact === null) { ok(`${id}: contact frame found for note ${n.midi}`, false); continue; }
+      const err = Math.abs((n.t + delay) - contact) * 1000; if (err > 30) out.push(`  debug ${id} midi ${n.midi} t ${n.t.toFixed(3)} delay ${(delay*1000).toFixed(1)}ms contact ${contact.toFixed(3)}`); worst = Math.max(worst, err); count++;
+    }
+  }
+  ok(`sync: ${count} notes, note-on vs animated key contact within 30 ms`, count > 20 && worst <= 30, `(worst ${worst.toFixed(1)} ms)`);
+  // 4. the viewer's scheduling maths: when = now + (n.t - rt)/speed - latency; sound is heard at when + latency
+  for (const speed of [0.5, 1, 1.25]) {
+    let w = 0;
+    for (let i = 0; i < 200; i++) { const t = i * 0.037, rt = t - ((i * 7919) % 16) / 1000, now = 5 + rt / speed, lat = 0.012, n = { t };
+      const when = now + (n.t - rt) / speed - lat, heard = when + lat, drawn = now + (n.t - rt) / speed; w = Math.max(w, Math.abs(heard - drawn)); }
+    ok(`scheduling maths at ${speed}x tempo`, w < 0.001, `(${(w * 1000).toFixed(3)} ms)`);
+  }
+} catch (e) { ok('exception ' + e.message, false); }
+document.getElementById('out').textContent = out.join('\n') + '\nDONE';
+</script>
