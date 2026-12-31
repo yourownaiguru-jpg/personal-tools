@@ -102,7 +102,7 @@ export class Viewer {
     this._ceil = null; this._cut = null;
     // the cinematic look is built once, with the first room; the floor and the window shafts follow the room
     if (!this.look && this._lookOK) {
-      try { this.look = new Look(this.renderer, this.scene, this.camera, ROOM_PRESET); }
+      try { this.look = new Look(this.renderer, this.scene, this.camera, ROOM_PRESET); if (this._w) this.look.resize(this._w, this._h, Math.min(window.devicePixelRatio || 1, 2)); }  // size the new pipeline now; resize() skips unchanged sizes, so it would stay at 1x1
       catch (e) { this.look = null; this._lookOK = false; if (window.console) console.warn('Look disabled:', e && e.message); }
     }
     if (this.look) {
