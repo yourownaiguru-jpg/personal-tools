@@ -13,6 +13,8 @@ fresh on a phone-sized screen, plus what the build notes admit. Items marked **d
    Note: the timer header still says "Session 1A · block 1 of 3" for the quick run. Change the label later.
 4. **Warm-ups repeat** until Next is pressed (merged earlier, PR #56).
 
+The 15-minute card is wired into all 13 coaches, including the four music coaches.
+
 Checks: all 13 smoke tests pass on a clean profile (sports and martial arts 23/0 each, Guitar 37/0,
 Drums 39/0, Keyboard 42/0, Tabla 44/0). In Chrome, badminton's 15-minute start opens at 4:00 with 3 blocks.
 
@@ -34,15 +36,12 @@ Drums 39/0, Keyboard 42/0, Tabla 44/0). In Chrome, badminton's 15-minute start o
     such as the bed in the small-room pad lesson.
 12. **Tabla: parent hand poses** for clapping and waving, and the kneel and half-lotus poses, need a
     proper look.
-13. **Guitar, Keyboard, Drums, Tabla: the 15-minute card** is not wired into their own session runners
-    yet (they have different runner code). The Guitar card calls `runSession('quick', …)`; the others
-    still need the same treatment.
 14. **Hand and finger detail.** The hands are simple blocks and the finger curl is crude in most coaches.
-15. **Mobile layout.** Phone widths were not checked for Guitar, Keyboard, Tabla or Guitar's sound panel.
-16. **Real-device checks** of audio timing and speed on a phone are still untested.
-17. **Real content review.** A teacher or coach should review the drill lists (108 guitar, 100 tabla,
+13. **Mobile layout.** Phone widths were not checked for Guitar, Keyboard, Tabla or Guitar's sound panel.
+14. **Real-device checks** of audio timing and speed on a phone are still untested.
+15. **Real content review.** A teacher or coach should review the drill lists (108 guitar, 100 tabla,
     92 keyboard, 89 drums) and the tabla stroke choices, which differ between schools.
-18. **Ask the friend** three questions: what did you expect, where did you stop, would you use it
+16. **Ask the friend** three questions: what did you expect, where did you stop, would you use it
     with a child?
 19. **Stop adding new tools for now.** Polish two or three flagship tools instead: Language Coach,
     Guitar and one sport.
