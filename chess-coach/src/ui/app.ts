@@ -1,4 +1,5 @@
-import { EVENT_BANDS } from '../coach/eventTips'
+import { prepIndexHtml, prepBandHtml, mountExamples } from './prepare'
+import { PREP_BANDS } from '../coach/prepare'
 /** Chess Coach UI: start screen, game screen, Coach's chat (debrief), stats. Plain DOM, no framework. */
 import type { Color, Debrief, GameReview, HintResult, LevelConfig, Move, PromotionType } from '../shared/types'
 import { Board3D } from './board3d'
@@ -56,7 +57,8 @@ export class App {
     this.main = root.querySelector('#screen') as HTMLElement
     ;(root.querySelector('#nav-stats') as HTMLElement).onclick = () => this.showStats()
     window.addEventListener('storage', e => { if (e.key === GAME_KEY || e.key === null) this.checkTabConflict() })
-    this.showStart()
+    window.addEventListener('hashchange', () => this.route())
+    if (/^#prepare/.test(location.hash)) this.route(); else this.showStart()
   }
 
   // ------------------------------------------------------------------ helpers
@@ -77,6 +79,22 @@ export class App {
   private $<T extends HTMLElement = HTMLElement>(sel: string): T { return this.main.querySelector(sel) as T }
 
   // ------------------------------------------------------------------ start screen
+  // Hash routes: #prepare (index) and #prepare/<band id>. Any other hash shows the start screen.
+  private inPrepare = false
+  private route() {
+    const m = /^#prepare(?:\/(\w+))?$/.exec(location.hash)
+    if (!m) { if (this.inPrepare) { this.inPrepare = false; this.showStart() } return }
+    const band = m[1] ? PREP_BANDS.find(b => b.id === m[1]) : undefined
+    if (m[1] && !band) { location.hash = '#prepare'; return }
+    this.inPrepare = true
+    this.enter(band ? prepBandHtml(band) : prepIndexHtml(), 'h2')
+    mountExamples(this.main)
+    this.main.querySelectorAll<HTMLElement>('[data-prep]').forEach((a) => a.addEventListener('click', (e) => {
+      e.preventDefault()
+      location.hash = a.dataset.prep === 'back' ? '' : '#prepare'
+    }))
+  }
+
   private showStart() {
     const s = this.settings
     const saved = loadGame()
@@ -92,22 +110,16 @@ export class App {
         <p class="muted small">White moves first.</p>
       </section>
       <section class="card"><h2>Pick your coach buddy</h2><div class="levels" role="radiogroup" aria-label="Level">${levelCards}</div></section>
-      <section class="card event-tips"><h2>Preparing for an event?</h2>
-        <p class="muted small">Tips for playing opponents in each rating band. Open the band you are facing.</p>
-        ${EVENT_BANDS.map(b => `<details><summary><b>${escapeHtml(b.label)}</b></summary>
-          <p>${escapeHtml(b.typical)}</p>
-          <p><b>Aim for</b></p><ul>${b.plan.map(t => `<li>${escapeHtml(t)}</li>`).join('')}</ul>
-          <p><b>Watch out for</b></p><ul>${b.watchOut.map(t => `<li>${escapeHtml(t)}</li>`).join('')}</ul>
-          <p><b>Before the game:</b> ${escapeHtml(b.beforeGame)}</p></details>`).join('')}
-      </section>
       <section class="card"><h2>Helpers</h2>
         <label class="toggle"><input type="checkbox" id="opt-whisper" ${s.whispers ? 'checked' : ''}><span><b>Coach whispers</b><small>A kind heads-up if a move looks risky, so you can take it back.</small></span></label>
         <label class="toggle"><input type="checkbox" id="opt-hints" ${s.hints ? 'checked' : ''}><span><b>Show hints</b><small>A Hint button during the game, in three small steps.</small></span></label>
       </section>
       <div class="actions">
         <button type="button" class="btn primary big" id="start">Start game</button>
+        <button type="button" class="btn big" id="prepare">Prepare for an event</button>
         ${saved ? `<button type="button" class="btn big" id="continue">Continue game</button>` : ''}
       </div>`, '#start')
+    this.$('#prepare').onclick = () => { location.hash = '#prepare' }
     const readSettings = () => {
       const colour = (this.$<HTMLInputElement>('input[name=colour]:checked')?.value ?? 'w') as Settings['colour']
       const levelId = Number(this.$<HTMLInputElement>('input[name=level]:checked')?.value ?? 1)
