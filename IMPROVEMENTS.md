@@ -64,6 +64,6 @@ Drums 39/0, Keyboard 42/0, Tabla 44/0). In Chrome, badminton's 15-minute start o
 - Football and karate showed a permanent "Loading the 3D lesson…" banner (a bug from the quick wins); fixed.
 
 ## Status after the last round
-- Done: items 2 (Drums fixed), 4 (openers), 5 (drum sweep: all 21 lessons size correctly), item 2 of the last list (forearm and pick), and the drums and guitar smoke tests.
-- Open: item 1 (polish flagship tools), item 3 (hand and finger detail across coaches). Both are large design jobs; each needs a decision on scope.
-- Worktrees: about 22 old worktrees remain under /Users/mahadev/Desktop/Claude/. Their branches have commits that are not ancestors of main (squash merges), so they were not removed automatically.
+- Done this round: the drum blank-view fix (item 11), closer opening shots for Badminton clear and Cricket straight drive (item 4), a check of all 21 drum lessons (item 5), and a slimmer forearm and bigger pick for the guitar (item 7).
+- Open: polish the flagship tools (item 18) and hand and finger detail across coaches (item 13). Both are large design jobs that need a decision on scope.
+- Cleanup: about 22 old worktrees remain under /Users/mahadev/Desktop/Claude/. Their branches have commits that are not ancestors of main (squash merges), so they were not removed automatically.
