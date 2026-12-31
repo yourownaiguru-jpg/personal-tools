@@ -325,6 +325,8 @@ renderLevels();
   else if (!state.level) state.week = state.week || 1;
 }
 render();
-const first = new URLSearchParams(location.search).get('lesson') || (weekOf(state.week) && weekOf(state.week).scene) || 'stance';
+// Quick win: first-time visitors open on the key move for this sport, not the intro lesson.
+const OPENER = 'straight';
+const first = new URLSearchParams(location.search).get('lesson') || (!state.level && OPENER) || (weekOf(state.week) && weekOf(state.week).scene) || 'stance';
 showLesson(first, { play: !reduced });
 if (new URLSearchParams(location.search).has('debug')) window.__bd = { get viewer() { return viewer; }, state, LESSONS, WEEKS, DRILLS, showLesson, go };

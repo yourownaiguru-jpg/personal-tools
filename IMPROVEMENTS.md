@@ -20,9 +20,15 @@ Drums 39/0, Keyboard 42/0, Tabla 44/0). In Chrome, badminton's 15-minute start o
 
 ## Not done yet (planned)
 
-5. **Open every coach on a close-up of the key move** (dribble, strum, swing, strike), not an overview.
-   Needs a per-sport choice of the first lesson, so it was left for a short session.
-6. **Guitar: chord diagrams** beside each chord step, and a song sheet for each tune.
+5. **Open every coach on a key-move lesson, not an overview.** Done for 12 coaches: first-time visitors (no level chosen)
+   open on Clear (badminton), Dribbling (basketball), Jab (boxing), Straight drive (cricket), Dribbling (football),
+   Reverse punch (karate), Straight punch (kung fu), Middle punch (taekwondo), Forehand (tennis), Strumming (guitar),
+   Finger numbers (keyboard) and One good stroke (drums). Tabla is not done: its boot code is structured differently.
+   Checked in the browser: basketball opens on Dribbling. Not yet checked: that each one frames a close-up of the
+   hands or the body (the camera distance is set per lesson), so look at each opener's first frame.
+6. **Guitar: chord diagrams.** Done for the seven chords taught (Em, Am, D, A, E, C, G) from the lesson shapes:
+   a fretboard with x (not played), o (open) and finger numbers, shown under the caption on chord steps.
+   Still to do: a song sheet for each tune.
 7. **Guitar: hand fix.** In the C-chord step the fretting hand floats off the neck, the numbered badges
    hover above the strings, and the thumb badge shows on the wrong side of the neck. Fix the rig's hand
    pose and keep the thumb behind the neck.

@@ -4,6 +4,7 @@ import { LESSONS, LESSON_BY_ID } from './lessons.js';
 import { DRILLS } from './drills.js';
 import { WEEKS, PHASES, LEVELS, CHECKUPS, levelOfWeek, levelStartWeek, sessionMinutes, shortVersion, dailyMinutes } from './curriculum.js';
 import { PARENT, SIZES, CARE, SAFETY, ROUTINE, TEACHER_NOTE } from './guide.js';
+import { CHORDS } from './chords.js';
 
 // ------------------------------------------------------------------ tiny DOM helper (text only, no innerHTML)
 function h(tag, attrs, ...kids) {
@@ -69,6 +70,22 @@ function syncCaption(i) {
   $('#cap-title').textContent = st.cap;
   $('#cap-text').textContent = st.txt || '';
   [...$('#dots').children].forEach((d, k) => { d.classList.toggle('on', k === i); d.classList.toggle('past', k < i); });
+  // Chord diagram: shown only on steps about one named chord.
+  const name = typeof st.L === 'string' ? st.L : (st.m && st.m.chord);
+  const box = $('#cap-chord'); if (box) box.replaceChildren(); const d = name && chordDiagram(name); if (d && box) box.append(d);
+}
+
+// A small fretboard for a named chord: x = not played, o = open, numbers = finger. Built with DOM nodes only.
+function chordDiagram(name) {
+  const c = CHORDS[name]; if (!c) return null;
+  const strings = [6, 5, 4, 3, 2, 1];
+  const grid = h('div', { class: 'chord-grid', role: 'img', 'aria-label': `${name} chord: ` + c.fret.map(([s, f, n]) => `finger ${n} on string ${s} fret ${f}`).join(', ') + (c.open.length ? `; open strings ${c.open.join(', ')}` : '') + (c.mute.length ? `; do not play ${c.mute.join(', ')}` : '') });
+  strings.forEach((s) => grid.append(h('div', { class: 'cell top', text: c.mute.includes(s) ? 'x' : c.open.includes(s) ? 'o' : '' })));
+  [1, 2, 3].forEach((f) => strings.forEach((s) => {
+    const hit = c.fret.find(([ss, ff]) => ss === s && ff === f);
+    grid.append(h('div', { class: 'cell' + (hit ? ' dot' : ''), text: hit ? hit[2] : '' }));
+  }));
+  return h('div', { class: 'chord' }, h('div', { class: 'chord-name', text: name + ' chord' }), grid, h('div', { class: 'chord-strings', 'aria-hidden': 'true', text: 'E A D G B E (thickest first)' }));
 }
 
 function showLesson(id, { play = false, scroll = false } = {}) {
@@ -435,7 +452,9 @@ renderLevels();
   if (t === 'week' && a) state.week = Math.max(1, Math.min(52, +a || 1));
 }
 render(); updateSoundUi();
-const first = new URLSearchParams(location.search).get('lesson') || (weekOf(state.week) && weekOf(state.week).scene) || 'meet';
+// Quick win: first-time visitors open on the key move for this sport, not the intro lesson.
+const OPENER = 'strum';
+const first = new URLSearchParams(location.search).get('lesson') || (!state.level && OPENER) || (weekOf(state.week) && weekOf(state.week).scene) || 'meet';
 showLesson(first, { play: false });
 if (viewer && !reduced) viewer.play();  // the picture moves at once; sound starts only after a tap
 if (new URLSearchParams(location.search).has('debug')) window.__gc = { get viewer() { return viewer; }, synth, state, LESSONS, WEEKS, DRILLS, showLesson, go };
