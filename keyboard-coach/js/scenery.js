@@ -185,9 +185,9 @@ export function procTextures() {
       const size = o.size || 512, key = 'wood' + JSON.stringify(o);
       return bake(key, size, woodGen({ ...o, size, base: rgbOf(o.color, [178, 140, 100]) }), 5);
     },
-    court(o = {}) {
+    greenSheet(o = {}) {
       const size = o.size || 256;
-      return bake('court' + JSON.stringify(o), size, rubberGen({ base: rgbOf(o.color, [56, 140, 106]), seed: 51, rough: o.rough ?? 0.52, fleck: 0.02 }), 1.2);
+      return bake('greensheet' + JSON.stringify(o), size, rubberGen({ base: rgbOf(o.color, [56, 140, 106]), seed: 51, rough: o.rough ?? 0.52, fleck: 0.02 }), 1.2);
     },
     rubber(o = {}) {
       const size = o.size || 256;
@@ -818,7 +818,7 @@ export function makeHallDetails(opts = {}) {
       for (const lz of [-0.78, 0.78]) { legs.push(placed(boxGeo(0.05, 0.46, 0.4), ...at(0, 0.23, lz), 0, ry, 0)); }
     }
     for (const m of [addMesh(slats, benchWood), addMesh(legs, steel)]) if (m) m.castShadow = true;
-    // bags, bottles, a stray shuttle tube
+    // bags, bottles, a stray tube
     const cols = ['#e2572b', '#2a64b8', '#1d1f24', '#d9a521'];
     const fab = tex.rubber({ size: 128, color: [255, 255, 255], rough: 0.8 });
     benchPos.forEach(([x, z, ry], i) => {
@@ -830,7 +830,7 @@ export function makeHallDetails(opts = {}) {
       bt.position.set(...at(0.1, 0.58, 0.45)); bt.castShadow = true; group.add(bt);
       const cap = new T.Mesh(new T.CylinderGeometry(0.02, 0.026, 0.045, 10), new T.MeshStandardMaterial({ color: '#202428', roughness: 0.5 })); cap.position.set(bt.position.x, bt.position.y + 0.12, bt.position.z); group.add(cap);
     });
-    // water bottles standing on the floor beside the court posts
+    // water bottles standing on the floor beside the posts
     const floorBottles = kind === 'indoor' ? [[-3.7, 0.2, 0xe6f2ff], [3.8, -0.4, 0xbfe9c8], [-3.9, 1.6, 0xffe2b5]] : [[-3.6, 0.1, 0xe6f2ff], [3.7, -0.5, 0xffe2b5]];
     const bm = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.12, transparent: true, opacity: 0.8 });
     const bgeo = new T.CylinderGeometry(0.036, 0.036, 0.22, 12), cgeo = new T.CylinderGeometry(0.02, 0.026, 0.05, 10), capM = new T.MeshStandardMaterial({ color: '#1e2226', roughness: 0.5 });

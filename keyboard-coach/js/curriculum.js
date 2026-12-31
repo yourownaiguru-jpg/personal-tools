@@ -16,7 +16,7 @@ export const LEVELS = [
 export const levelOfWeek = (n) => (n <= 13 ? 'beginner' : n <= 39 ? 'intermediate' : 'advanced');
 export const levelStartWeek = (id) => LEVELS.find((l) => l.id === id).weeks[0];
 
-const WARM = ['d-shake', 'd-hands', 'd-posture', 'd-breathe', 'd-fingerlift', 'd-walk', 'd-armweight', 'd-bubble', 'd-wrist', 'd-stretch'];
+const WARM = ['d-shake', 'd-hands', 'd-posture', 'd-breathe', 'd-fingerlift', 'd-walk', 'd-armweight', 'd-bubble', 'd-wrist'];
 const COOL = ['d-cool', 'd-bow', 'd-stretch', 'd-tidy'];
 const MINS = [5, 10, 10, 10, 5];
 

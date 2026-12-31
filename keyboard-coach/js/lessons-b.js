@@ -1,6 +1,6 @@
 // Lessons 2: scales, chords, left hand, songs, black keys, pedal, practice, parent, small space.
 import { pick, C, CP, S } from './lessons-util.js';
-const H = (o) => ({ cam: 'hands', hold: 1.2, ...o });
+const H = (o) => ({ cam: 'hands', ...o });
 const base = (t, extra) => ({ actors: pick('A'), init: { A: { pose: 'sitReady', ik: '' } }, cam: 'hands', ...t, ...extra });
 
 export const LESSONS_B = [
@@ -93,14 +93,14 @@ export const LESSONS_B = [
     S('End with a favourite', 'Finish each practice by playing something you love. Smile. Come back tomorrow.', H({ play: { bpm: 84, pos: { R: 'C4' }, rh: 'E4.3 E4.3 F4.4 G4.5 G4.5 F4.4 E4.3 D4.2', lead: 0.6 } })),
   ] }),
 
-  { id: 'parent', title: 'Parent beside the child', cam: 'parent', blurb: 'Where to sit, what to look at, and what to say.', actors: pick('A', 'P'), init: { A: { pose: 'sitReady', ik: '' }, P: { pose: 'sitBeside' } }, steps: [
-    S('Sit to the side and behind', 'Sit slightly behind and to one side, where you can see the hands and the screen. Do not hover over them.', { cam: 'parent', hold: 2.6, A: { pose: 'sitReady' }, P: { pose: 'sitBeside' }, play: { pos: CP } }),
-    S('Watch for three things', 'Back tall, wrists level, fingers curved. Say what you see: "I like how round your fingers are".', { cam: 'parent', hold: 1.2, A: { pose: 'sitReady' }, P: { pose: 'point' }, play: { bpm: 64, pos: CP, rh: 'C4.1 D4.2 E4.3 F4.4 G4.5*2', lead: 0.6 } }),
-    S('Praise effort, then fix one thing', 'Pick one small thing to fix per attempt. A teacher can correct what a screen cannot, so book a few lessons if you can.', { cam: 'parent', hold: 2.4, A: { pose: 'sitReady' }, P: { pose: 'thumbsUp' }, play: { pos: CP } }),
+  { id: 'parent', title: 'Parent beside the child', cam: 'parent', blurb: 'Where to sit, what to look at, and what to say.', actors: pick('A', 'P'), init: { A: { pose: 'sitReady', ik: '' }, P: { pose: 'sitBeside', x: 0.7, z: 0.12 } }, steps: [
+    S('Sit to the side and behind', 'Sit slightly behind and to one side, where you can see the hands and the screen. Do not hover over them.', { cam: 'parent', hold: 2.6, A: { pose: 'sitReady' }, P: { pose: 'sitBeside', x: 0.7, z: 0.12 }, play: { pos: CP } }),
+    S('Watch for three things', 'Back tall, wrists level, fingers curved. Say what you see: "I like how round your fingers are".', { cam: 'parent', A: { pose: 'sitReady' }, P: { pose: 'point', x: 0.7, z: 0.12 }, play: { bpm: 64, pos: CP, rh: 'C4.1 D4.2 E4.3 F4.4 G4.5*2', lead: 0.6 } }),
+    S('Praise effort, then fix one thing', 'Pick one small thing to fix per attempt. A teacher can correct what a screen cannot, so book a few lessons if you can.', { cam: 'parent', hold: 2.4, A: { pose: 'sitReady' }, P: { pose: 'thumbsUp', x: 0.7, z: 0.12 }, play: { pos: CP } }),
   ] },
 
   { id: 'small', title: 'Small space set-up', cam: 'room', blurb: 'A keyboard on a desk or stand in a flat, with a small stool and a clear space for the feet.', venue: 'small', actors: pick('A'), init: { A: { pose: 'sitReady', ik: '' } }, steps: [
     S('A corner is enough', 'A narrow keyboard, a desk or X-stand, and a stool tucked away after practice. Keep the keyboard height so the forearms are level.', { cam: 'room', hold: 3, A: { pose: 'sitReady' }, play: { pos: CP } }),
-    S('Quiet practice', 'Headphones or a volume knob keep neighbours happy. Keep the volume low enough to hear yourself and speak.', { cam: 'hands', hold: 1.2, A: { pose: 'sitReady' }, play: { bpm: 70, pos: CP, rh: 'E4.3 D4.2 C4.1 D4.2 E4.3*2', lead: 0.5 } }),
+    S('Quiet practice', 'Headphones or a volume knob keep neighbours happy. Keep the volume low enough to hear yourself and speak.', { cam: 'hands', A: { pose: 'sitReady' }, play: { bpm: 70, pos: CP, rh: 'E4.3 D4.2 C4.1 D4.2 E4.3*2', lead: 0.5 } }),
   ] },
 ];

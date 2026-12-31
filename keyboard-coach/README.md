@@ -1,32 +1,36 @@
-# Badminton Coach
+# Keyboard Coach
 
-**[Open the tool](https://yourownaiguru-jpg.github.io/personal-tools/badminton-coach/)**
+**[Open the tool](https://yourownaiguru-jpg.github.io/personal-tools/keyboard-coach/)**
 
-A free, year-long badminton plan for parents coaching children (assumed right-handed; a left-handed child just mirrors it) at home, in an apartment block or a society court. No login, no ads, no tracking: everything runs in the browser, and progress is saved only on that device.
+A free, year-long keyboard and piano plan for parents teaching children aged 6 to 14 (parents do not need to be musicians), at home on a 61-key keyboard. Two guided sessions a week of about 40 minutes, plus a 10-minute practice card for the other days. Everything runs in the browser: no login, no ads, no tracking, no network calls.
 
-- **52 weeks, two 60-minute sessions a week** (104 sessions). Session A leans to technique and footwork; session B to tactics and games. A "36-minute plan" switch shortens any session.
-- **Three levels**: Beginner (weeks 1–13), Intermediate (14–39), Advanced (40–52). "Start at your level" jumps to the right week. Every drill also has an *easier (ages 6–8)* and a *harder (9+)* version.
-- **88 drills** with how-to, coaching words and common mistakes: warm-up, grip, footwork, clear, drop, smash, net play, defence, backhand, serves, games, rules, tactics and fitness. Four check-ups (weeks 13, 26, 39, 52).
-- **Rules for singles and doubles** (scoring, serve, which box, faults, lets, manners) and a side-by-side comparison.
-- **20 animated 3D lessons** with cartoon children: court, grip, ready stance and split step, six-corner footwork, clear, drop, smash, net, defence, backhand, serve, singles tactics, doubles attack/defence/rotation, scoring and service boxes, faults, warm-up, feeding shuttles, small-space set-up. Guided, behind, side and top cameras; drag to look around.
-- **Session timer** with beeps, a printable week, and a set-up and safety guide.
+- **52 weeks, 104 sessions**: Beginner (weeks 1-13), Intermediate (14-39), Advanced (40-52), with check-ups at weeks 13, 26, 39 and 52.
+- **92 drills**, each with how to do it, coaching words, what to watch for, an easier version (ages 6-8) and a harder one (9+), and a link to a 3D scene.
+- **27 animated 3D lessons** (109 steps): the keyboard, posture and stool height, hand shape, finger numbers, middle C, first songs, touch, rhythm, reading, scales (thumb-under), chords C F G Am, left-hand patterns, hands together, black keys and G major, pedal (advanced, hedged), practice routine, parent beside the child, small-space set-up.
+- **Sound made in the browser** (`js/synth.js`, Web Audio, no samples): piano, electric piano and music box voices, metronome with count-in and beat dots, tempo control (25 to 125%), loop-this-bar, volume and mute. Audio starts only after a tap.
+- **Picture and sound share one clock**: the hands are driven by inverse kinematics from a pure function of time (`js/perform.js`), so the key reaches the bottom exactly when the note sounds; output latency is corrected when scheduling.
+- Finger numbers (colour-coded 1-5) on the 3D fingers, highlighted target keys, key names, and a scrolling notation strip.
+- Music basics, note values, parent guide, buying and size guide, care and tuning, safety (hearing, wrists, posture, breaks).
 
-## How it works
+A teacher can correct what a screen cannot. This is general guidance for home practice, not medical advice. All tunes are public domain or original.
 
-Plain static files, no build step. `vendor/three.min.js` (three.js r128) is bundled; there are no network calls and a strict Content-Security-Policy.
+## Files
 
-| File | What it is |
-|---|---|
-| `index.html`, `style.css` | Page and styles |
-| `js/app.js` | Tabs, plan, session runner, progress (localStorage) |
-| `js/viewer.js` | 3D stage: playback of a lesson, shuttle flights, camera |
-| `js/rig.js`, `js/poses.js` | The child model, posed by limb directions, and the named poses |
-| `js/steps.js` | Footstep plans: where and when each foot lands in a travelling step (the numbered footprints), and the bend tags |
-| `js/world.js` | Hall, court, net, labels, zones and arrows |
-| `js/lessons.js` | The 3D lessons (a lesson = a list of steps) |
-| `js/drills.js`, `js/curriculum.js`, `js/rules.js` | Drill library, the 52-week plan and levels, rules and tips |
-| `tests/validate.mjs` | `node tests/validate.mjs` checks the plan, drills and lessons agree |
-| `tests/smoke.html`, `tests/lab.html` | Browser smoke test and a pose contact-sheet lab |
-| `tests/steps.html`, `tests/jerk.html` | Footwork diagnostic (planned vs detected plants, footprint error, sliding, knee angles) and motion smoothness |
+| File | What it does |
+| --- | --- |
+| `index.html`, `style.css` | Page, strict CSP (`connect-src 'self'`, `media-src 'self'`), styles |
+| `js/app.js` | UI: plan, tabs, session timer, sound controls, progress (localStorage key `keyboard-coach.v1`) |
+| `js/curriculum.js`, `js/drills.js`, `js/lessons*.js`, `js/basics.js` | Content |
+| `js/perform.js` | Score DSL (`C4.1*2`, chords with `+`, rests `_`) and the shared performance clock |
+| `js/synth.js` | Offline-capable Web Audio synthesiser |
+| `js/viewer.js`, `js/rig.js`, `js/world.js`, `js/poses.js`, `js/kbd.js`, `js/strip.js` | 3D stage, seated figure with hand IK, procedural keyboard and room, notation strip |
+| `js/fx.js`, `js/scenery.js`, `js/timeline.js`, `vendor/three.min.js` | Look, procedural textures, tracks, three.js r128 |
 
-General coaching guidance, not medical advice.
+## Tests
+
+- `node tests/validate.mjs`: plan, drills, lessons, scores and key ranges.
+- `tests/smoke.html`: UI smoke test (open through a local server; every line should say PASS).
+- `tests/audio.html`: OfflineAudioContext checks (A4 = 440 Hz within 1%, not silent, peak below 1.0) and sync between note-on and the animated key contact.
+- `tests/mobile.html`: no sideways scroll at 390 px. `tests/lab.html`: lesson contact sheets for visual review.
+
+Run locally: `python3 -m http.server 8931 --directory keyboard-coach`.

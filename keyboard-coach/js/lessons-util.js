@@ -1,7 +1,7 @@
 // Shared helpers for the 3D lessons (see lessons.js for the format).
 const kid = (label, shirt, extra = {}) => ({ label, shirt, shorts: '#243b53', hair: '#2b1d14', ...extra });
 export const ACT = {
-  A: kid('You', '#e0563a', { seat: 'stool', seatColor: '#8b3a3a', band: '#ffffff' }),
+  A: kid('', '#e0563a', { seat: 'stool', seatColor: '#8b3a3a', band: '#ffffff' }),
   P: { label: 'Parent', shirt: '#2f6f4f', shorts: '#3b3b3b', hair: '#3a2a1c', scale: 1.16, skin: '#d99d6d', seat: 'bench', seatColor: '#4a5a6a', labelBg: 'rgba(47,111,79,.9)' },
 };
 export const pick = (...ids) => Object.fromEntries(ids.map((i) => [i, ACT[i]]));

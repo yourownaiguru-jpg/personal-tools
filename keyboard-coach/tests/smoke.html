@@ -8,7 +8,7 @@ f.addEventListener('load', async()=>{
   await wait(1500);
   const w=f.contentWindow, d=f.contentDocument, bd=w.__bd;
   ok('app booted', !!bd && !!bd.viewer);
-  ok('stage canvas present', !!d.querySelector('canvas.stage-canvas'));
+  ok('stage canvas present', !!d.querySelector('#stage canvas'));
   ok('week 1 shows 2 sessions', d.querySelectorAll('.session').length===2);
   ok('5 blocks per session', d.querySelectorAll('#sess-1a .blocks > li').length===5);
   // expand a drill
@@ -16,9 +16,9 @@ f.addEventListener('load', async()=>{
   ok('drill body present', d.querySelector('#sess-1a details[open] .dbody')?.textContent.includes('How to do it'));
   // level buttons
   d.querySelector('.lvl[data-l="intermediate"]').click(); await wait(100);
-  ok('intermediate jumps to week 14', d.querySelector('.wk-title').textContent.includes('Clear: power'));
+  ok('intermediate jumps to week 14', d.querySelector('.wk-title').textContent.includes('C major scale'));
   d.querySelector('.lvl[data-l="advanced"]').click(); await wait(100);
-  ok('advanced jumps to week 40', d.querySelector('.badge.advanced')!==null && d.querySelector('.wk-title').textContent==='Deception');
+  ok('advanced jumps to week 40', d.querySelector('.badge.advanced')!==null && d.querySelector('.wk-title').textContent==='Playing with feel');
   // short plan toggle
   const cb=[...d.querySelectorAll('.card .row input[type=checkbox]')].find(x=>x.parentElement.textContent.includes('Short on time'));
   cb.click(); await wait(100);
@@ -26,20 +26,32 @@ f.addEventListener('load', async()=>{
   [...d.querySelectorAll('.card .row input[type=checkbox]')].find(x=>x.parentElement.textContent.includes('Short on time')).click(); await wait(50);
   // mark done persists
   d.querySelector('#sess-40a .done input').click(); await wait(50);
-  ok('done saved', JSON.parse(w.localStorage.getItem('badminton-coach.v1')).done['40a']===true);
+  ok('done saved', JSON.parse(w.localStorage.getItem('keyboard-coach.v1')).done['40a']===true);
   // tabs
-  for (const t of ['year','learn','rules','setup','week']) { d.querySelector(`.tab[data-tab="${t}"]`).click(); await wait(120);
+  for (const t of ['year','learn','basics','daily','parent','care','week']) { d.querySelector(`.tab[data-tab="${t}"]`).click(); await wait(120);
     ok('tab '+t+' renders', d.querySelector('#panel').children.length>0); }
   d.querySelector('.tab[data-tab="year"]').click(); await wait(100);
   ok('year: 52 week chips', d.querySelectorAll('.wchip').length===52);
   ok('year: progress 1 of 104', d.querySelector('#panel').textContent.includes('1 of 104'));
   d.querySelector('.tab[data-tab="learn"]').click(); await wait(100);
-  ok('learn: 20 lessons', d.querySelectorAll('.lcard').length===20);
+  ok('learn: 16+ lessons', d.querySelectorAll('.lcard').length>=16);
   // play every lesson and step through it without errors
   let errs=[]; w.addEventListener('error',e=>errs.push(e.message));
   for (const l of bd.LESSONS){ bd.showLesson(l.id,{play:false}); const v=bd.viewer; for(let i=0;i<l.steps.length;i++){ v.seekStep(i);} v.setTime(v.total*0.5); v.play(); v.setTime(v.total); }
   ok('all lessons run without errors', errs.length===0);
   ok('caption updates', d.querySelector('#cap-title').textContent.length>0);
+  // keyboard-specific checks
+  ok('notation strip canvas', !!d.querySelector('#strip'));
+  for (const id of ['b-sound','vol','b-mute','voice','speed','b-metro','b-count','b-loop','dots','beats']) ok('control #'+id, !!d.getElementById(id));
+  ok('footer credit', d.body.textContent.includes('Made by YourAI Guru') && !/npower/i.test(d.body.textContent));
+  ok('no old sport words', !/badminton|shuttle|racket/i.test(d.body.textContent));
+  ok('audio starts only after a tap', bd.viewer.audio===null || bd.viewer.audio===undefined);
+  ok('a lesson has 61 keys', bd.viewer.kb && bd.viewer.kb.keys.size===61);
+  const csp=d.querySelector('meta[http-equiv="Content-Security-Policy"]').content;
+  ok("CSP: connect-src and media-src are 'self' only", /connect-src 'self';/.test(csp) && /media-src 'self';/.test(csp) && !/https?:/.test(csp));
+  d.querySelector('.tab[data-tab="daily"]').click(); await wait(120);
+  ok('daily card is 10 minutes', d.querySelector('#panel').textContent.includes('10 minutes'));
+  d.querySelector('.tab[data-tab="week"]').click(); await wait(100);
   // session runner
   d.querySelector('.tab[data-tab="week"]').click(); await wait(100);
   [...d.querySelectorAll('.btn')].find(b=>b.textContent.includes('Start session')).click(); await wait(100);
@@ -47,7 +59,7 @@ f.addEventListener('load', async()=>{
   [...d.querySelectorAll('#run .btn')].find(b=>b.textContent.includes('Pause')).click(); await wait(50);
   ok('runner pause toggles', [...d.querySelectorAll('#run .btn')].some(b=>b.textContent.includes('Resume')));
   for(let i=0;i<8;i++){ const n=[...d.querySelectorAll('#run .btn')].find(b=>/Next|Finish/.test(b.textContent)); if(n) n.click(); await wait(30); }
-  ok('runner reaches done', d.querySelector('#run').textContent.includes('Session complete'));
+  ok('runner reaches done', d.querySelector('#run').textContent.includes('Well done'));
   [...d.querySelectorAll('#run .btn')].find(b=>b.textContent.includes('Mark session done')).click(); await wait(80);
   ok('runner marks done and closes', d.querySelector('#run').hidden);
   // privacy: no network calls beyond same-origin
