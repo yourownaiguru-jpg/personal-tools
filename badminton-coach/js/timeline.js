@@ -3,8 +3,8 @@
 // state the actor has at the start and end of each step. Tangents are monotone (Fritsch-Carlson, non-uniform knot times):
 //  - a channel that holds still, or reverses direction, gets a zero tangent, so stops still ease in and out and nothing overshoots;
 //  - two consecutive moves in the same direction meet with a shared, continuous velocity (no stop-and-go at the step boundary).
-// The walking cycle is driven from this curve too: its phase is the integral of travel, its amplitude follows the speed,
-// so legs wind up and down with the body instead of switching on and off.
+// The feet are not part of this curve: while a travelling step plays, viewer.js locks them to a footstep plan (steps.js) whose
+// touch-down times are read off this curve, so the legs follow the body and not the other way round.
 import { NUM_KEYS, VEC_KEYS } from './rig.js';
 
 export const NCH = 3 + NUM_KEYS.length + VEC_KEYS.length * 3;
@@ -15,9 +15,6 @@ const D2R = Math.PI / 180;
 
 const shortAngle = (a, b) => { let d = (b - a) % 360; if (d > 180) d -= 360; if (d < -180) d += 360; return d; };
 const sstep = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
-
-// walking-cycle tuning
-export const GAIT = { speedLo: 0.08, speedHi: 1.0, distLo: 0.2, distHi: 0.8, stride: 7.7, minAmp: 0.45, blendIn: 0.16, blendOut: 0.22, maxRate: 22, maxK: 16, tab: 1 / 120 };
 
 export function packState(s, out = new Float64Array(NCH)) {
   out[0] = s.x; out[1] = s.z; out[2] = s.face;
@@ -84,17 +81,7 @@ export class Track {
         this.am[k][j] = cont * (w1 + w2) / (w1 / d0 + w2 / d1);
       }
     }
-    // how far the actor travels over each segment: scales the stride so tiny shuffles do not become a run
-    this.segDist = [];
-    for (let k = 0; k < n - 1; k++) this.segDist.push(Math.hypot(vals[k + 1][0] - vals[k][0], vals[k + 1][1] - vals[k][1]));
-    // end of the run of moves this segment belongs to (consecutive moves in the same direction run on through the knot)
-    this.runEnd = new Array(n - 1);
-    for (let k = n - 2; k >= 0; k--) {
-      const next = k + 1 < n - 1 && this.segDist[k + 1] > 0.05 && Math.hypot(this.m[k + 1][0], this.m[k + 1][1]) > 0.3;
-      this.runEnd[k] = next ? this.runEnd[k + 1] : times[k + 1];
-    }
     this._seg = 0;
-    this._buildPhase();
   }
 
   _find(t) {
@@ -132,50 +119,6 @@ export class Track {
       for (let c = 0; c < 2; c++) vel[c] = (d00 * a[c] + d10 * h * ma[c] + d01 * b[c] + d11 * h * mb[c]) / h;
     }
     return k;
-  }
-
-  // how strongly the legs should swing for this speed (0..1)
-  ampTarget(speed, k, t) {
-    return sstep(GAIT.speedLo, GAIT.speedHi, speed) * sstep(GAIT.distLo, GAIT.distHi, this.segDist[k] || 0) * sstep(0, GAIT.blendOut, this.runEnd[k] - t);
-  }
-  // cadence in radians of leg phase per metre: smaller steps shuffle faster so a planted foot still matches the ground speed
-  static cadence(amp) { return Math.min(GAIT.maxK, GAIT.stride / Math.max(GAIT.minAmp, amp)); }
-
-  // The swing amplitude blends IN over ~0.15 s (a critically damped follower of the speed-based target, so the legs wind up
-  // instead of snapping on) and OUT with the speed itself (so it is exactly 0 whenever the body is still: feet land on the footprints).
-  _buildPhase() {
-    const T = this.t, end = T[T.length - 1], dt = GAIT.tab;
-    const n = Math.ceil(end / dt) + 2;
-    const ph = new Float64Array(n), am = new Float64Array(n);
-    const o = new Float64Array(NCH), vel = [0, 0];
-    const w = 2 / GAIT.blendIn, x = w * dt, ex = Math.exp(-x);
-    let prev = 0, a = 0, av = 0;
-    for (let i = 0; i < n; i++) {
-      const k = this.eval(i * dt, o, vel);
-      const sp = Math.hypot(vel[0], vel[1]);
-      const tgt = this.ampTarget(sp, k, i * dt);
-      const d = a - tgt, tmp = (av + w * d) * dt;
-      a = tgt + (d + tmp) * ex; av = (av - w * tmp) * ex;
-      const amp = Math.max(0, Math.min(a, tgt));
-      am[i] = amp;
-      const rate = amp > 0 ? Math.min(GAIT.maxRate, sp * Track.cadence(amp)) : 0; // running faster lengthens the stride, it does not flutter the legs
-      if (i) ph[i] = ph[i - 1] + 0.5 * (rate + prev) * dt;
-      prev = rate;
-    }
-    this.phase = ph; this.ampTab = am;
-  }
-
-  // gait for time t given the evaluated state `o` (for the facing) and velocity `vel`
-  gait(t, o, vel, k, out = {}) {
-    const sp = Math.hypot(vel[0], vel[1]);
-    const f = Math.min(this.phase.length - 2, Math.max(0, t / GAIT.tab)), i = Math.floor(f), fr = f - i;
-    const amp = Math.min(this.ampTab[i] + (this.ampTab[i + 1] - this.ampTab[i]) * fr, this.ampTarget(sp, k, t));
-    if (amp <= 1e-4 || sp < 1e-6) return null;
-    out.phase = this.phase[i] + (this.phase[i + 1] - this.phase[i]) * fr;
-    out.amp = amp;
-    const r = o[2] * D2R, c = Math.cos(r), s = Math.sin(r);
-    out.mx = (vel[0] * c - vel[1] * s) / sp; out.mz = (vel[0] * s + vel[1] * c) / sp;
-    return out;
   }
 }
 

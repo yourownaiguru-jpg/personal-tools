@@ -5,6 +5,7 @@ import { NCH, buildTrack, unpackPose } from './timeline.js';
 import { buildHall, buildLights, makeShuttle, buildMark, makeLabel, tubeFor } from './world.js';
 import { POSES } from './poses.js';
 import { Look, PRESETS } from './fx.js';
+import { planStep, feetAt, bendOf, restFeet, STEP } from './steps.js';
 
 const T = THREE;
 const D2R = Math.PI / 180;
@@ -122,6 +123,7 @@ export class Viewer {
     this.startStates = clone(cur);
     this.stepStates = [];
     this.starts = [];
+    for (const id of ids) cur[id].pn = (lesson.init && lesson.init[id] && typeof lesson.init[id].pose === 'string') ? lesson.init[id].pose : 'stand';
     let clock = 0;
     lesson.steps.forEach((st) => {
       for (const id of ids) {
@@ -130,7 +132,7 @@ export class Viewer {
           if (spec.x !== undefined) cur[id].x = spec.x;
           if (spec.z !== undefined) cur[id].z = spec.z;
           if (spec.face !== undefined) cur[id].face = spec.face;
-          if (spec.pose !== undefined) cur[id].pose = resolvePose(spec.pose);
+          if (spec.pose !== undefined) { cur[id].pose = resolvePose(spec.pose); cur[id].pn = Array.isArray(spec.pose) ? spec.pose[0] : typeof spec.pose === 'string' ? spec.pose : null; }
         }
       }
       this.stepStates.push(clone(cur));
@@ -145,6 +147,20 @@ export class Viewer {
     this.tracks = {};
     for (const id of ids) this.tracks[id] = buildTrack(id, this.startStates, this.stepStates, spans, this.total);
     this._rt = 0; this._rv = 0; this._relax = 0;
+    // footstep plans: one per travelling step of each actor (see steps.js). The feet are locked to them while the step plays.
+    this.plans = {};
+    for (const id of ids) {
+      this.plans[id] = [];
+      lesson.steps.forEach((st, i) => {
+        const a = i === 0 ? this.startStates[id] : this.stepStates[i - 1][id], b = this.stepStates[i][id];
+        if (Math.hypot(b.x - a.x, b.z - a.z) < STEP.minDist || b.pose.lift > 0.03) return;
+        const spec = st[id] || {}, ts = this.starts[i], te = ts + st._dur;
+        const tab = this._progressTable(this.tracks[id], a, b, ts, te);
+        const plan = planStep({ a, b, ts, te, scale: (this.lesson.actors[id] || {}).scale || 1, n: spec.n, lead: spec.lead, text: st.txt, pOfT: tab.pOfT, tOfP: tab.tOfP, faceAt: tab.faceAt });
+        plan.step = i; plan.id = id;
+        this.plans[id].push(plan);
+      });
+    }
     // shuttle flights (need actor poses at the contact times)
     this.flights = [];
     lesson.steps.forEach((st, i) => {
@@ -173,6 +189,7 @@ export class Viewer {
       const g = new T.Group();
       (st.marks || []).forEach((m) => g.add(buildMark(m)));
       if (st.footprints !== false) this._footprints(g, k, ids);
+      this._bendMarks(g, k, ids);
       g.visible = false;
       this.marksRoot.add(g);
       return g;
@@ -214,37 +231,84 @@ export class Viewer {
     return i;
   }
 
-  // numbered footprints along each actor's path in this step: 1, 2, 3 ... alternating right (blue) and left (orange)
+  // time at which the pelvis has covered a fraction p of the straight path of this move, and the facing at a time
+  _progressTable(tr, a, b, ts, te) {
+    const K = 160, o = new Float64Array(NCH), dx = b.x - a.x, dz = b.z - a.z, D2 = dx * dx + dz * dz;
+    const P = new Float64Array(K + 1), F = new Float64Array(K + 1);
+    for (let k = 0; k <= K; k++) {
+      tr.eval(ts + (te - ts) * k / K, o);
+      P[k] = Math.max(k ? P[k - 1] : 0, ((o[0] - a.x) * dx + (o[1] - a.z) * dz) / D2); F[k] = o[2];
+    }
+    P[0] = 0; P[K] = 1;
+    return {
+      tOfP: (p) => {
+        let lo = 0, hi = K;
+        while (hi - lo > 1) { const m = (lo + hi) >> 1; if (P[m] <= p) lo = m; else hi = m; }
+        const f = P[hi] > P[lo] ? (p - P[lo]) / (P[hi] - P[lo]) : 0;
+        return ts + (te - ts) * (lo + Math.min(1, Math.max(0, f))) / K;
+      },
+      pOfT: (t) => {
+        const f = Math.max(0, Math.min(K, (t - ts) / (te - ts) * K)), i = Math.min(K - 1, Math.floor(f));
+        return P[i] + (P[i + 1] - P[i]) * (f - i);
+      },
+      faceAt: (t) => F[Math.max(0, Math.min(K, Math.round((t - ts) / (te - ts) * K)))],
+    };
+  }
+
+  // numbered footprints from the footstep plans: the number is the order in which the feet land, blue = right foot, orange = left foot
   _footprints(g, k, ids) {
     for (const id of ids) {
-      const a = k === 0 ? this.startStates[id] : this.stepStates[k - 1][id], b = this.stepStates[k][id];
-      const dist = Math.hypot(b.x - a.x, b.z - a.z);
-      if (dist < 0.45) continue;
-      const n = Math.max(2, Math.min(8, Math.round(dist / 0.55)));
-      const ang = Math.atan2(b.x - a.x, b.z - a.z);
-      for (let q = 1; q <= n; q++) {
-        const f = q / n, right = q % 2 === 1;
-        const side = (right ? 1 : -1) * 0.1;
-        const x = a.x + (b.x - a.x) * f + Math.cos(ang) * side, z = a.z + (b.z - a.z) * f - Math.sin(ang) * side;
-        const foot = new T.Mesh(new T.CircleGeometry(1, 20), new T.MeshBasicMaterial({ color: right ? '#2f7de1' : '#f08a24', transparent: true, opacity: 0.85, depthWrite: false }));
-        foot.scale.set(0.085, 0.17, 1); foot.rotation.x = -Math.PI / 2; foot.rotation.z = ang + Math.PI;
-        foot.position.set(x, 0.02, z);
-        g.add(foot);
-        const lab = makeLabel(String(q), { size: 0.3, bg: right ? 'rgba(30,90,170,.92)' : 'rgba(190,100,20,.92)' });
-        lab.position.set(x, 0.42, z);
-        g.add(lab);
+      for (const plan of this.plans[id]) {
+        if (plan.step !== k) continue;
+        for (const p of plan.plants) {
+          const right = p.foot === 'R';
+          const foot = new T.Mesh(footGeo(), new T.MeshBasicMaterial({ color: right ? '#2f7de1' : '#f08a24', transparent: true, opacity: 0.85, depthWrite: false }));
+          foot.rotation.x = -Math.PI / 2; foot.rotation.z = p.yaw * D2R;
+          const fx = -Math.sin(p.yaw * D2R) * 0.05, fz = -Math.cos(p.yaw * D2R) * 0.05; // the shoe centre is 5 cm ahead of the ankle
+          foot.position.set(p.x + fx, 0.02, p.z + fz);
+          foot.userData.plant = p.j; foot.userData.actor = id;
+          g.add(foot);
+          const lab = makeLabel(String(p.j), { size: 0.3, bg: right ? 'rgba(30,90,170,.92)' : 'rgba(190,100,20,.92)' });
+          lab.position.set(p.x + fx, 0.42, p.z + fz);
+          g.add(lab);
+        }
       }
+    }
+  }
+
+  // "bend here" tags: a ring on the floor at the foot that has to bend (lunge knee, landing, split step) and a short tag above it
+  _bendMarks(g, k, ids) {
+    const st = this.lesson.steps[k];
+    if (st.bend === false) return;
+    for (const id of ids) {
+      const spec = st[id];
+      if (!spec || spec.pose === undefined) continue;
+      const b = this.stepStates[k][id];
+      const bend = bendOf(b.pose, b.pn);
+      if (!bend) continue;
+      const feet = restFeet(b, (this.lesson.actors[id] || {}).scale || 1);
+      for (const f of bend.feet) {
+        const ring = new T.Mesh(new T.RingGeometry(0.2, 0.26, 36), new T.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: 0.95, depthWrite: false, side: T.DoubleSide }));
+        ring.rotation.x = -Math.PI / 2; ring.position.set(feet[f].x, 0.025, feet[f].z);
+        g.add(ring);
+      }
+      const mid = bend.feet.length === 2 ? { x: (feet.R.x + feet.L.x) / 2, z: (feet.R.z + feet.L.z) / 2 } : feet[bend.feet[0]];
+      const lab = makeLabel(bend.tag, { size: 0.26, bg: 'rgba(120,80,0,.92)' });
+      lab.position.set(mid.x, 0.8, mid.z);
+      g.add(lab);
     }
   }
 
   // pure function of t: places every actor exactly where the timelines say
   _evalActors(t) {
-    const o = this._o || (this._o = new Float64Array(NCH)), vel = this._vel || (this._vel = [0, 0]), g = this._g || (this._g = {});
+    const o = this._o || (this._o = new Float64Array(NCH));
+    const F = this._feet || (this._feet = {});
     for (const id of Object.keys(this.actors)) {
       const tr = this.tracks[id];
-      const k = tr.eval(t, o, vel);
-      const gait = tr.gait(t, o, vel, k, g);
-      applyState(this.actors[id], { x: o[0], z: o[1], face: o[2], pose: unpackPose(o), gait });
+      tr.eval(t, o);
+      let feet = null;
+      for (const plan of this.plans[id]) if (t >= plan.ts && t < plan.te) { feet = feetAt(plan, t, F); break; }
+      applyState(this.actors[id], { x: o[0], z: o[1], face: o[2], pose: unpackPose(o), feet });
     }
   }
 
@@ -515,6 +579,21 @@ export class Viewer {
     if (this.look) this.look.dispose();
     this.renderer.dispose();
   }
+}
+
+let _footGeo;
+// a flat footprint: round heel, wider ball, toes at +y (before it is laid on the floor)
+function footGeo() {
+  if (_footGeo) return _footGeo;
+  const sh = new T.Shape();
+  sh.moveTo(0, -0.17);
+  sh.bezierCurveTo(0.055, -0.17, 0.062, -0.08, 0.055, -0.02);
+  sh.bezierCurveTo(0.052, 0.06, 0.09, 0.1, 0.085, 0.15);
+  sh.bezierCurveTo(0.08, 0.2, 0.0, 0.21, -0.03, 0.19);
+  sh.bezierCurveTo(-0.09, 0.15, -0.075, 0.06, -0.06, -0.02);
+  sh.bezierCurveTo(-0.055, -0.08, -0.05, -0.17, 0, -0.17);
+  _footGeo = new T.ShapeGeometry(sh, 10);
+  return _footGeo;
 }
 
 function clone(o) { return JSON.parse(JSON.stringify(o)); }

@@ -29,7 +29,7 @@ export const POSES = {
   // wide push-off step to the side (chasse), racket arm out to reach
   sideReach: {
     lean: 10, tilt: 6,
-    rth: [0.8, -0.58, -0.1], rsh: [0.15, -0.95, 0.2], lth: [-0.25, -0.92, -0.2], lsh: [-0.05, -0.99, 0.1],
+    rth: [0.57, -0.78, -0.27], rsh: [0.44, -0.85, 0.29], lth: [-0.31, -0.85, -0.44], lsh: [-0.08, -0.78, 0.63], // both feet on the floor, wide push-off step
     ru: [0.85, -0.2, -0.45], rf: [0.5, 0.2, -0.85], rr: [0.35, 0.9, -0.5], rn: [-0.2, 0.1, -1],
     lu: [-0.8, -0.5, -0.2], lf: [-0.9, 0.2, -0.3],
   },
@@ -37,7 +37,7 @@ export const POSES = {
   // forward lunge to the net, right foot leading, racket arm stretched out
   lungeFwd: {
     lean: 24, twist: 0,
-    rth: [0.1, -0.35, -0.94], rsh: [0.0, -0.98, 0.25], lth: [-0.05, -0.92, 0.38], lsh: [0.0, -0.78, 0.62],
+    rth: [0.1, -0.2, -0.97], rsh: [0.0, -0.99, 0.1], lth: [-0.16, -0.73, 0.67], lsh: [-0.04, -0.44, 0.9], // front knee bent about 90 degrees, right over the ankle; back leg long, both feet on the floor
     ru: [0.3, 0.15, -0.95], rf: [0.2, 0.25, -0.95], rr: [0.1, 0.95, -0.45], rn: [0, -0.2, -1],
     lu: [-0.85, -0.3, 0.2], lf: [-0.9, -0.1, 0.4],
     rfy: 8, lfy: 20,
@@ -45,14 +45,14 @@ export const POSES = {
   // same lunge but racket low and forward (for a lift from the net)
   lungeLow: {
     lean: 28,
-    rth: [0.1, -0.35, -0.94], rsh: [0.0, -0.98, 0.25], lth: [-0.05, -0.92, 0.38], lsh: [0.0, -0.78, 0.62],
+    rth: [0.1, -0.2, -0.97], rsh: [0.0, -0.99, 0.1], lth: [-0.16, -0.73, 0.67], lsh: [-0.04, -0.44, 0.9], // front knee bent about 90 degrees, right over the ankle; back leg long, both feet on the floor
     ru: [0.3, -0.6, -0.75], rf: [0.2, -0.55, -0.8], rr: [0.0, 0.2, -1], rn: [0, 1, 0],
     lu: [-0.85, -0.3, 0.2], lf: [-0.9, -0.1, 0.4], rfy: 8, lfy: 20,
   },
   // lunge, racket swung up to finish a lift
   lungeLift: {
     lean: 22,
-    rth: [0.1, -0.4, -0.92], rsh: [0.0, -0.98, 0.22], lth: [-0.05, -0.92, 0.38], lsh: [0.0, -0.8, 0.6],
+    rth: [0.1, -0.28, -0.95], rsh: [0.0, -0.99, 0.1], lth: [-0.13, -0.7, 0.7], lsh: [-0.07, -0.55, 0.83],
     ru: [0.25, 0.1, -0.95], rf: [0.1, 0.8, -0.6], rr: [0, 1, -0.2], rn: [0, 0.3, -1],
     lu: [-0.85, -0.3, 0.2], lf: [-0.9, -0.1, 0.4], rfy: 8, lfy: 20,
   },
@@ -103,7 +103,7 @@ export const POSES = {
   // NET: racket stretched high at the tape (kill / push)
   netKill: {
     lean: 18,
-    rth: [0.1, -0.5, -0.86], rsh: [0.0, -0.98, 0.2], lth: [-0.05, -0.92, 0.38], lsh: [0.0, -0.78, 0.62],
+    rth: [0.1, -0.45, -0.89], rsh: [0.0, -0.98, 0.2], lth: [-0.1, -0.81, 0.58], lsh: [-0.04, -0.6, 0.8],
     ru: [0.2, 0.55, -0.8], rf: [0.1, 0.55, -0.85], rr: [0.0, 0.85, -0.5], rn: [0, -0.5, -0.85],
     lu: [-0.85, -0.3, 0.2], lf: [-0.9, -0.1, 0.4], rfy: 8, lfy: 20,
   },
@@ -193,7 +193,7 @@ export const POSES = {
   },
   lungeWalk: {
     lean: 2,
-    rth: [0.08, -0.45, -0.89], rsh: [0, -0.97, 0.25], lth: [-0.05, -0.85, 0.5], lsh: [0, -0.35, 0.94],
+    rth: [0.08, -0.45, -0.89], rsh: [0, -0.97, 0.25], lth: [-0.13, -0.85, 0.52], lsh: [-0.04, -0.55, 0.84],
     ru: [0.2, 0.9, 0.0], rf: [0.1, 1, 0], rr: [0, 1, 0], rn: [0, 0, -1],
     lu: [-0.2, 0.9, 0], lf: [-0.1, 1, 0],
   },
