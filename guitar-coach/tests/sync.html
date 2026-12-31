@@ -1,0 +1,62 @@
+<!doctype html><meta charset="utf-8"><title>sync</title><pre id="out">running</pre>
+<div id="host" style="width:300px;height:200px"></div>
+<script src="../vendor/three.min.js"></script>
+<script type="module">
+// Sound and picture agree: for every note of every lesson, (a) the pick tip crosses the string within 30 ms of the moment the sound starts,
+// (b) the fretting fingertip is on its fret (within 5 mm) when the sound starts, (c) the arms and fingers can reach where they should.
+import { Viewer } from '../js/viewer.js';
+import { LESSONS } from '../js/lessons.js';
+import { pressPoint, stringY, stringZ } from '../js/guitar.js';
+const out = [];
+const v = new Viewer(document.getElementById('host'));
+v.active = false;
+let worstTh = 0, n = 0, worstT = 0, sumT = 0, worstF = 0, worstIK = 0, missed = 0, fingNotes = 0, badF = 0;
+const bad = [];
+const X = -0.425;
+for (const l of LESSONS) {
+  v.load(l, 0); v.active = false;
+  for (const ev of v.perf.events) {
+    if (ev.kind !== 'pluck' && ev.kind !== 'strum') continue;
+    // expected fingers for this event
+    const press = ev.kind === 'strum' ? null : null;
+    for (const nt of ev.notes) {
+      n++;
+      // (a) pick crossing
+      let tc = null, prev = null;
+      for (let t = nt.t - 0.2; t <= nt.t + 0.2; t += 0.002) {
+        v.setTime(t, { stepEvent: false });
+        const d = v.diag();
+        const sy = stringY(nt.s, X, 0.58);
+        if (prev !== null && (prev - sy) * (d.pick.y - sy) <= 0 && d.pick.z < 0.0125) { tc = t; break; }
+        prev = d.pick.y;
+      }
+      if (tc === null) { missed++; bad.push(`${l.id}: no pick crossing for string ${nt.s} at ${nt.t.toFixed(2)}`); continue; }
+      const dt = Math.abs(tc - nt.t) * 1000; sumT += dt; worstT = Math.max(worstT, dt);
+      if (dt > 30) bad.push(`${l.id}: pick off by ${dt.toFixed(0)} ms at ${nt.t.toFixed(2)}`);
+    }
+    // (b) fingers at the first onset of the event
+    v.setTime(ev.t + 0.001, { stepEvent: false });
+    const d = v.diag();
+    { const w = Math.max(d.ik.armL, d.ik.armR, d.ik.handL, d.ik.handR); worstTh = Math.max(worstTh, d.ik.thumb); if (w > 0.01) bad.push(`${l.id}: reach shortfall ${(w * 1000).toFixed(1)} mm at ${ev.t.toFixed(2)} (armL ${(d.ik.armL * 1000).toFixed(1)}, armR ${(d.ik.armR * 1000).toFixed(1)}, handL ${(d.ik.handL * 1000).toFixed(1)}, handR ${(d.ik.handR * 1000).toFixed(1)})`); worstIK = Math.max(worstIK, w); }
+    for (const nt of ev.notes) {
+      if (!nt.fret) continue;
+      const fin = ev.kind === 'pluck' ? nt.finger : (CHORDFIN(ev.chord, nt.s));
+      if (!fin) continue;
+      const p = pressPoint(nt.s, nt.fret, 0.58), q = d.tips[fin - 1];
+      const err = Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z) * 1000;
+      fingNotes++; worstF = Math.max(worstF, err);
+      if (err > 5) { badF++; bad.push(`${l.id}: finger ${fin} is ${err.toFixed(1)} mm from string ${nt.s} fret ${nt.fret} at ${ev.t.toFixed(2)}`); }
+    }
+  }
+}
+import { CHORDS } from '../js/guitar.js';
+function CHORDFIN(chord, s) { const p = CHORDS[chord].press.find((q) => q[0] === s); return p ? p[2] : 0; }
+const pass = (c) => (c ? 'PASS ' : 'FAIL ');
+out.push(pass(missed === 0) + `pick contact found for every note (${n} notes, ${missed} missing)`);
+out.push(pass(worstT <= 30) + `pick crosses the string within 30 ms of the note (worst ${worstT.toFixed(1)} ms, mean ${(sumT / Math.max(1, n - missed)).toFixed(1)} ms)`);
+out.push(pass(badF === 0) + `fingertips on their frets within 5 mm (${fingNotes} fretted notes, worst ${worstF.toFixed(1)} mm, ${badF} off)`);
+out.push(pass(worstIK < 0.01) + `hovering fingers and arms reach where they should (worst shortfall ${(worstIK * 1000).toFixed(2)} mm)`);
+out.push(pass(worstTh < 0.008) + `thumb stays behind the neck (worst gap ${(worstTh * 1000).toFixed(1)} mm)`);
+bad.slice(0, 30).forEach((b) => out.push('  ' + b));
+document.getElementById('out').textContent = out.join('\n') + '\nDONE';
+</script>
