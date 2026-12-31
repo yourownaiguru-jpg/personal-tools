@@ -1,3 +1,4 @@
+import { EVENT_BANDS } from '../coach/eventTips'
 /** Chess Coach UI: start screen, game screen, Coach's chat (debrief), stats. Plain DOM, no framework. */
 import type { Color, Debrief, GameReview, HintResult, LevelConfig, Move, PromotionType } from '../shared/types'
 import { Board3D } from './board3d'
@@ -91,6 +92,14 @@ export class App {
         <p class="muted small">White moves first.</p>
       </section>
       <section class="card"><h2>Pick your coach buddy</h2><div class="levels" role="radiogroup" aria-label="Level">${levelCards}</div></section>
+      <section class="card event-tips"><h2>Preparing for an event?</h2>
+        <p class="muted small">Tips for playing opponents in each rating band. Open the band you are facing.</p>
+        ${EVENT_BANDS.map(b => `<details><summary><b>${escapeHtml(b.label)}</b></summary>
+          <p>${escapeHtml(b.typical)}</p>
+          <p><b>Aim for</b></p><ul>${b.plan.map(t => `<li>${escapeHtml(t)}</li>`).join('')}</ul>
+          <p><b>Watch out for</b></p><ul>${b.watchOut.map(t => `<li>${escapeHtml(t)}</li>`).join('')}</ul>
+          <p><b>Before the game:</b> ${escapeHtml(b.beforeGame)}</p></details>`).join('')}
+      </section>
       <section class="card"><h2>Helpers</h2>
         <label class="toggle"><input type="checkbox" id="opt-whisper" ${s.whispers ? 'checked' : ''}><span><b>Coach whispers</b><small>A kind heads-up if a move looks risky, so you can take it back.</small></span></label>
         <label class="toggle"><input type="checkbox" id="opt-hints" ${s.hints ? 'checked' : ''}><span><b>Show hints</b><small>A Hint button during the game, in three small steps.</small></span></label>
