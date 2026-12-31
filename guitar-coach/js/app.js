@@ -1,8 +1,9 @@
-import { Viewer, camCfg, CAMS } from './viewer.js';
+import { Viewer } from './viewer.js';
+import { Synth, midiToFreq } from './synth.js';
 import { LESSONS, LESSON_BY_ID } from './lessons.js';
 import { DRILLS } from './drills.js';
-import { WEEKS, PHASES, LEVELS, CHECKUPS, levelOfWeek, levelStartWeek, sessionMinutes, shortVersion } from './curriculum.js';
-import { RULES, COMPARE, SETUP } from './rules.js';
+import { WEEKS, PHASES, LEVELS, CHECKUPS, levelOfWeek, levelStartWeek, sessionMinutes, shortVersion, dailyMinutes } from './curriculum.js';
+import { PARENT, SIZES, CARE, SAFETY, ROUTINE, TEACHER_NOTE } from './guide.js';
 
 // ------------------------------------------------------------------ tiny DOM helper (text only, no innerHTML)
 function h(tag, attrs, ...kids) {
@@ -20,35 +21,46 @@ function h(tag, attrs, ...kids) {
 const $ = (s) => document.querySelector(s);
 
 // ------------------------------------------------------------------ saved progress (this browser only)
-const KEY = 'badminton-coach.v1';
-let state = { level: null, week: 1, done: {}, checks: {}, short: false };
-try { const raw = localStorage.getItem(KEY); if (raw) state = { ...state, ...JSON.parse(raw) }; } catch (e) { /* storage may be blocked */ }
+const KEY = 'guitar-coach.v1';
+const FRESH = () => ({ level: null, week: 1, done: {}, checks: {}, short: false, prefs: { volume: 0.8, muted: false, metronome: false, countIn: true, mirror: false, tempo: 1 } });
+let state = FRESH();
+try { const raw = localStorage.getItem(KEY); if (raw) { const s = JSON.parse(raw); state = { ...state, ...s, prefs: { ...state.prefs, ...(s.prefs || {}) } }; } } catch (e) { /* storage may be blocked */ }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* ignore */ } }
 
-const KIND = { warmup: 'Warm-up', skill: 'Skill', game: 'Game', rules: 'Rules', tactics: 'Tactics', fitness: 'Fitness', cooldown: 'Cool-down' };
+const KIND = { warmup: 'Warm-up', skill: 'Skill', play: 'Play', theory: 'Theory', cooldown: 'Cool-down' };
 const LEVEL_NAME = Object.fromEntries(LEVELS.map((l) => [l.id, l.name]));
 const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// ------------------------------------------------------------------ 3D stage
+// ------------------------------------------------------------------ sound (starts only after a tap) and 3D stage
+const synth = new Synth();
+synth.volume = state.prefs.volume; synth.muted = state.prefs.muted;
 const stageEl = $('#stage');
-let viewer = null;
-let currentLesson = null;
+let viewer = null, currentLesson = null, visible = true, autoLoop = true, loopTimer = null;
+
 function ensureViewer() {
   if (viewer) return viewer;
-  try {
-    viewer = new Viewer(stageEl);
-  } catch (e) {
-    stageEl.append(h('p', { class: 'card', text: 'Your browser could not start 3D graphics. The plan and the rules still work.' }));
+  try { viewer = new Viewer(stageEl); } catch (e) {
+    stageEl.append(h('p', { class: 'card', text: 'Your browser could not start 3D graphics. The plan and the guides still work.' }));
     return null;
   }
-  viewer.onstep = (i) => syncCaption(i);
-  viewer.onplay = (p) => { $('#b-play').innerHTML = p ? '&#10074;&#10074;' : '&#9654;'; };
-  viewer.onend = () => { if (autoLoop) loopTimer = setTimeout(() => { if (viewer && !viewer.playing && viewer.t >= viewer.total - 0.01 && visible) viewer.play(); }, 2200); };
+  viewer.synth = synth;
+  viewer.onstep = (i) => { syncCaption(i); drawStrip(); };
+  viewer.onplay = (p) => { $('#b-play').textContent = p ? '❚❚' : '▶'; $('#b-play').setAttribute('aria-label', p ? 'Pause' : 'Play'); drawStrip(); };
+  viewer.onend = () => { if (autoLoop && !viewer.loop) loopTimer = setTimeout(() => { if (viewer && !viewer.playing && viewer.t >= viewer.total - 0.01 && visible) viewer.play(); }, 2400); };
+  viewer.ontick = () => { drawStrip(); updateBeat(); };
+  viewer.setMirror(!!state.prefs.mirror); viewer.setMetronome(!!state.prefs.metronome);
+  viewer.countIn = !!state.prefs.countIn; viewer.speed = state.prefs.tempo;
   if ('IntersectionObserver' in window) new IntersectionObserver((e) => { visible = e[0].isIntersecting; viewer.active = visible && !document.hidden; viewer.needsRender = true; }, { threshold: 0.01 }).observe(stageEl);
   document.addEventListener('visibilitychange', () => { viewer.active = visible && !document.hidden; viewer.needsRender = true; });
   return viewer;
 }
-let visible = true, autoLoop = true, loopTimer = null;
+function startSound() { const ok = synth.start(); updateSoundUi(); return ok; }
+function updateSoundUi() {
+  const on = synth.enabled && !synth.muted;
+  const b = $('#b-sound'); b.textContent = on ? 'Sound on' : synth.enabled ? 'Muted' : 'Turn sound on';
+  b.setAttribute('aria-pressed', String(on));
+  $('#mute').checked = synth.muted;
+}
 
 function syncCaption(i) {
   const l = currentLesson; if (!l) return;
@@ -59,41 +71,110 @@ function syncCaption(i) {
   [...$('#dots').children].forEach((d, k) => { d.classList.toggle('on', k === i); d.classList.toggle('past', k < i); });
 }
 
-function showLesson(id, { play = !reduced, scroll = false } = {}) {
+function showLesson(id, { play = false, scroll = false } = {}) {
   const l = LESSON_BY_ID[id]; if (!l) return;
   const v = ensureViewer(); if (!v) return;
   clearTimeout(loopTimer);
   currentLesson = l;
   const dots = $('#dots'); dots.replaceChildren();
-  l.steps.forEach((s, i) => dots.append(h('button', { class: 'dot', 'aria-label': `Step ${i + 1}: ${s.cap}`, onclick: () => { v.seekStep(i); } })));
+  l.steps.forEach((s, i) => dots.append(h('button', { class: 'dot', 'aria-label': `Step ${i + 1}: ${s.cap}`, onclick: () => { v.pause(); v.seekStep(i); } })));
   v.load(l, 0);
+  v.setLoop($('#loop').checked);
   setCamButtons('auto');
   syncCaption(0);
-  if (play) v.play(); else v.pause();
+  $('#lesson-title').textContent = l.title;
+  if (play) { startSound(); v.play(); } else v.pause();
+  drawStrip(); updateBeat();
   if (scroll) stageEl.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
   document.querySelectorAll('.lcard').forEach((c) => c.classList.toggle('on', c.dataset.id === id));
 }
 function setCamButtons(name) { document.querySelectorAll('.cams .chip').forEach((b) => b.classList.toggle('on', b.dataset.cam === name)); }
 
-$('#b-play').addEventListener('click', () => viewer && viewer.toggle());
+// ---- controls
+$('#b-play').addEventListener('click', () => { if (!viewer) return; startSound(); viewer.toggle(); });
 $('#b-next').addEventListener('click', () => viewer && (viewer.pause(), viewer.next()));
 $('#b-prev').addEventListener('click', () => viewer && (viewer.pause(), viewer.prev()));
-$('#speed').addEventListener('change', (e) => { if (viewer) viewer.speed = +e.target.value; });
+$('#b-sound').addEventListener('click', () => { if (!synth.enabled) startSound(); else { synth.setMuted(!synth.muted); state.prefs.muted = synth.muted; save(); updateSoundUi(); } });
+$('#mute').addEventListener('change', (e) => { const m = e.target.checked; synth.setMuted(m); state.prefs.muted = m; save(); startSound(); });
+$('#vol').value = String(state.prefs.volume);
+$('#vol').addEventListener('input', (e) => { synth.setVolume(+e.target.value); state.prefs.volume = +e.target.value; save(); });
+$('#metro').checked = !!state.prefs.metronome;
+$('#metro').addEventListener('change', (e) => { startSound(); state.prefs.metronome = e.target.checked; save(); if (viewer) viewer.setMetronome(e.target.checked); });
+$('#countin').checked = !!state.prefs.countIn;
+$('#countin').addEventListener('change', (e) => { state.prefs.countIn = e.target.checked; save(); if (viewer) viewer.countIn = e.target.checked; });
+$('#loop').addEventListener('change', (e) => { if (viewer) viewer.setLoop(e.target.checked); });
+$('#mirror').checked = !!state.prefs.mirror;
+$('#mirror').addEventListener('change', (e) => { state.prefs.mirror = e.target.checked; save(); if (viewer) viewer.setMirror(e.target.checked); });
+$('#speed').value = String(state.prefs.tempo);
+$('#speed').addEventListener('change', (e) => { state.prefs.tempo = +e.target.value; save(); if (viewer) viewer.speed = +e.target.value; drawStrip(); });
 document.querySelectorAll('.cams .chip').forEach((b) => b.addEventListener('click', () => {
   if (!viewer) return;
   const c = b.dataset.cam; setCamButtons(c);
-  if (c === 'auto') viewer.autoCamera();
-  else {
-    viewer.userCam = false;
-    viewer.camGoal = camCfg(c === 'behind' ? CAMS.behind : c === 'side' ? { at: 'A', d: 6.6, az: 90, el: 9 } : { at: [0, 0, 0.6], d: 18.5, az: 0, el: 88 }, viewer);
-    viewer.userCam = true; viewer.needsRender = true;
-  }
+  if (c === 'auto') viewer.autoCamera(); else viewer.setCamera(c);
 }));
 window.addEventListener('keydown', (e) => {
-  if (e.target.closest && e.target.closest('input, select, textarea')) return;
+  if (e.target.closest && e.target.closest('input, select, textarea, button')) return;
   if (!viewer) return;
-  if (e.key === ' ' && e.target === document.body) { e.preventDefault(); viewer.toggle(); }
+  if (e.key === ' ') { e.preventDefault(); startSound(); viewer.toggle(); }
 });
+
+// ---- beat dots
+function updateBeat() {
+  const dots = [...document.querySelectorAll('#beatdots i')]; if (!dots.length) return;
+  let on = -1;
+  if (viewer && viewer.perf) {
+    const t = viewer._rt ?? viewer.t, k = viewer.perf.beatAt(t);
+    if (k >= 0 && viewer.playing) on = viewer.perf.beats[k].beat - 1;
+    else if (viewer.playing && t < 0) { const ci = viewer.perf.countIn.filter((c) => c.t <= t + 1e-6).length; on = ci - 1; }
+  }
+  dots.forEach((d, i) => { d.classList.toggle('on', i === on); d.classList.toggle('first', i === 0); });
+}
+
+// ---- notation strip: tab lines that scroll with the beat
+const strip = $('#strip');
+let sctx = strip ? strip.getContext('2d') : null, colors = null;
+function readColors() { const cs = getComputedStyle(document.documentElement); const g = (n, d) => cs.getPropertyValue(n).trim() || d; colors = { ink: g('--ink', '#1d2b27'), mute: g('--muted', '#6b7a75'), line: g('--line', '#c9d6d1'), acc: g('--accent', '#0f7b6c'), card: g('--card', '#ffffff'), warn: g('--warm', '#d9822b') }; }
+if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { colors = null; drawStrip(); });
+function fitStrip() { if (!strip) return; const r = strip.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1); const w = Math.max(200, Math.round(r.width * dpr)), hh = Math.round(strip.clientHeight * dpr); if (strip.width !== w || strip.height !== hh) { strip.width = w; strip.height = hh; } return dpr; }
+function drawStrip() {
+  if (!strip || !sctx) return;
+  if (!colors) readColors();
+  const dpr = fitStrip() || 1, W = strip.width / dpr, H = strip.height / dpr;
+  sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  sctx.clearRect(0, 0, W, H);
+  const perf = viewer && viewer.perf;
+  const t = viewer ? (viewer._rt ?? viewer.t) : 0;
+  const top = 30, gap = Math.min(14, (H - 44) / 5), px = 110, headX = W * 0.22;
+  sctx.font = '600 12px system-ui, sans-serif'; sctx.textBaseline = 'middle'; sctx.textAlign = 'center';
+  sctx.strokeStyle = colors.line; sctx.lineWidth = 1;
+  for (let s = 1; s <= 6; s++) { const y = top + (s - 1) * gap; sctx.beginPath(); sctx.moveTo(0, y); sctx.lineTo(W, y); sctx.stroke(); }
+  sctx.fillStyle = colors.mute; sctx.textAlign = 'left'; sctx.font = '10px system-ui, sans-serif';
+  ['e', 'B', 'G', 'D', 'A', 'E'].forEach((n, i) => sctx.fillText(n, 3, top + i * gap));
+  sctx.font = '600 12px system-ui, sans-serif'; sctx.textAlign = 'center';
+  if (perf) {
+    const xOf = (tt) => headX + (tt - t) * px;
+    for (const b of perf.beats) { const x = xOf(b.t); if (x < 14 || x > W + 4) continue; sctx.strokeStyle = b.accent ? colors.mute : colors.line; sctx.beginPath(); sctx.moveTo(x, top - 8); sctx.lineTo(x, top + 5 * gap + 8); sctx.stroke(); }
+    for (const e of perf.events) {
+      const x = xOf(e.t); if (x < 12 || x > W + 20) continue;
+      const act = Math.abs(e.t - t) < 0.13, past = e.t < t - 0.13;
+      sctx.fillStyle = act ? colors.warn : past ? colors.mute : colors.ink;
+      if (e.kind === 'clap') { sctx.beginPath(); sctx.arc(x, top + 2.5 * gap, act ? 7 : 5, 0, 7); sctx.fill(); continue; }
+      if (e.kind === 'strum') {
+        sctx.fillText(e.dir === 'U' ? '↑' : '↓', x, 11); if (e.chord && e.chord !== 'open') { sctx.font = '700 11px system-ui, sans-serif'; sctx.fillText(e.chord, x, H - 8); sctx.font = '600 12px system-ui, sans-serif'; }
+      }
+      for (const n of e.notes) {
+        const y = top + (n.s - 1) * gap, lbl = String(n.fret);
+        sctx.fillStyle = colors.card; sctx.fillRect(x - 6, y - 7, 12, 14);
+        sctx.fillStyle = act ? colors.warn : past ? colors.mute : colors.ink; sctx.fillText(lbl, x, y + 0.5);
+      }
+      if (e.kind === 'tone') { const w = Math.min(e.dur * px, W); sctx.fillStyle = act ? colors.warn : colors.acc; sctx.globalAlpha = 0.35; sctx.fillRect(x, top + (e.notes[0].s - 1) * gap - 4, w, 8); sctx.globalAlpha = 1; }
+    }
+    if (t < 0) { sctx.fillStyle = colors.mute; sctx.textAlign = 'left'; sctx.fillText('count-in', headX + 6, H - 8); }
+  }
+  sctx.strokeStyle = colors.acc; sctx.lineWidth = 2; sctx.beginPath(); sctx.moveTo(headX, top - 14); sctx.lineTo(headX, top + 5 * gap + 12); sctx.stroke();
+  if (!perf || !perf.events.length) { sctx.fillStyle = colors.mute; sctx.textAlign = 'center'; sctx.fillText('No music in this step. Watch and read.', W / 2, H - 8); }
+}
+window.addEventListener('resize', () => drawStrip());
 
 // ------------------------------------------------------------------ helpers
 const weekOf = (n) => WEEKS[n - 1];
@@ -101,6 +182,7 @@ const sessionDone = (id) => !!state.done[id];
 function doneCount(level) { return WEEKS.filter((w) => !level || w.level === level).reduce((a, w) => a + w.sessions.filter((s) => sessionDone(s.id)).length, 0); }
 function total(level) { return WEEKS.filter((w) => !level || w.level === level).length * 2; }
 function badge(level) { return h('span', { class: 'badge ' + level }, LEVEL_NAME[level]); }
+const link = (scene, label) => (scene && LESSON_BY_ID[scene] ? h('button', { class: 'btn small', onclick: () => showLesson(scene, { scroll: true }) }, label || '▶ ' + LESSON_BY_ID[scene].title) : null);
 
 // ------------------------------------------------------------------ level chooser
 function renderLevels() {
@@ -116,7 +198,7 @@ function firstOpenWeek(level) {
 }
 
 // ------------------------------------------------------------------ tabs / routing
-const TABS = ['week', 'year', 'learn', 'rules', 'setup'];
+const TABS = ['week', 'year', 'learn', 'practice', 'parent', 'gear'];
 let tab = 'week';
 function go(t, arg) {
   tab = TABS.includes(t) ? t : 'week';
@@ -130,7 +212,7 @@ window.addEventListener('hashchange', () => { const [, t, a] = location.hash.spl
 function render() {
   document.querySelectorAll('.tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
   const p = $('#panel'); p.replaceChildren();
-  ({ week: renderWeek, year: renderYear, learn: renderLearn, rules: renderRules, setup: renderSetup })[tab](p);
+  ({ week: renderWeek, year: renderYear, learn: renderLearn, practice: renderPractice, parent: renderParent, gear: renderGear })[tab](p);
 }
 
 // ------------------------------------------------------------------ THIS WEEK
@@ -151,11 +233,12 @@ function renderWeek(p) {
     h('p', { class: 'goal' }, h('b', null, 'This week\'s goal: '), w.goal),
     h('p', { class: 'tip' }, h('b', null, 'Parent tip: '), w.tip),
     h('div', { class: 'row', style: 'margin-top:10px' },
-      LESSON_BY_ID[w.scene] ? h('button', { class: 'btn primary small', onclick: () => showLesson(w.scene, { scroll: true }) }, '▶ Watch this week\'s 3D lesson') : null,
+      LESSON_BY_ID[w.scene] ? h('button', { class: 'btn primary small', onclick: () => showLesson(w.scene, { scroll: true, play: true }) }, '▶ Watch this week\'s 3D lesson') : null,
       h('label', { class: 'row', style: 'gap:6px;font-weight:700' },
-        h('input', { type: 'checkbox', checked: state.short, onchange: (e) => { state.short = e.target.checked; save(); render(); } }), 'Short on time? 36-minute plan')));
+        h('input', { type: 'checkbox', checked: state.short, onchange: (e) => { state.short = e.target.checked; save(); render(); } }), 'Short on time? 24-minute plan')));
   p.append(nav);
   w.sessions.forEach((s, i) => p.append(sessionCard(w, s, i)));
+  p.append(dailyCard(w));
   if (w.checkup) p.append(checkupCard(w.checkup));
 }
 
@@ -163,17 +246,27 @@ function blocksFor(s) { return state.short ? shortVersion(s, DRILLS) : s.blocks;
 
 function sessionCard(w, s, i) {
   const blocks = blocksFor(s);
-  const mins = blocks.reduce((a, b) => a + b.mins, 0);
-  const focus = i === 0 ? 'Technique and footwork' : 'Tactics and games';
+  const mins = blocks.reduce((a, x) => a + x.mins, 0);
+  const focus = i === 0 ? 'New skill' : 'Practise and play';
   const card = h('div', { class: 'card session', id: 'sess-' + s.id },
     h('h3', null, `Session ${s.id.toUpperCase()}`, badge(s.level),
       h('label', { class: 'done' }, h('input', { type: 'checkbox', checked: sessionDone(s.id), onchange: (e) => { state.done[s.id] = e.target.checked; if (!e.target.checked) delete state.done[s.id]; save(); } }), 'Done')),
-    h('p', { class: 'sum', text: `${focus} · about ${mins} minutes` }));
+    h('p', { class: 'sum', text: `${focus} · about ${mins} minutes, child and parent together` }));
   const ul = h('ul', { class: 'blocks' });
-  blocks.forEach((b) => ul.append(blockItem(b)));
+  blocks.forEach((x) => ul.append(blockItem(x)));
   card.append(ul, h('div', { class: 'actions' },
-    h('button', { class: 'btn primary', onclick: () => runSession(w, s) }, '▶ Start session with timer'),
+    h('button', { class: 'btn primary', onclick: () => runSession(s.id, `Session ${s.id.toUpperCase()}`, blocks) }, '▶ Start session with timer'),
     h('button', { class: 'btn', onclick: () => { document.querySelectorAll('.blocks details').forEach((d) => { d.open = true; }); window.print(); } }, 'Print this week')));
+  return card;
+}
+
+function dailyCard(w) {
+  const id = w.n + 'd', mins = dailyMinutes(w);
+  const card = h('div', { class: 'card session daily', id: 'sess-' + id },
+    h('h3', null, 'Daily practice card', h('label', { class: 'done' }, h('input', { type: 'checkbox', checked: sessionDone(id), onchange: (e) => { if (e.target.checked) state.done[id] = true; else delete state.done[id]; save(); } }), 'Done today')),
+    h('p', { class: 'sum', text: `${mins} minutes on the days between sessions. Tune, play these two, finish with one good thing.` }));
+  const ul = h('ul', { class: 'blocks' }); w.daily.forEach((x) => ul.append(blockItem(x)));
+  card.append(ul, h('div', { class: 'actions' }, h('button', { class: 'btn primary', onclick: () => runSession(id, 'Daily practice card', w.daily) }, '▶ Start the 10-minute card')));
   return card;
 }
 
@@ -182,9 +275,9 @@ function blockItem(b) {
   const body = h('div', { class: 'dbody' },
     h('div', null, h('div', { class: 'lab', text: 'How to do it' }), h('p', { text: d.how })),
     h('div', null, h('div', { class: 'lab', text: 'Coaching words' }), h('ul', null, d.cues.map((c) => h('li', { text: c })))),
-    h('div', null, h('div', { class: 'lab', text: 'Watch out for' }), h('p', { text: d.watch })),
+    h('div', null, h('div', { class: 'lab', text: 'Watch and listen for' }), h('p', { text: d.watch })),
     h('div', { class: 'ad' }, h('div', null, h('b', null, 'Easier (ages 6–8): '), d.easier), h('div', null, h('b', null, 'Harder (9+): '), d.harder)),
-    d.scene && LESSON_BY_ID[d.scene] ? h('div', null, h('button', { class: 'btn small', onclick: () => showLesson(d.scene, { scroll: true }) }, '▶ See it in 3D: ' + LESSON_BY_ID[d.scene].title)) : null);
+    d.scene && LESSON_BY_ID[d.scene] ? h('div', null, link(d.scene, '▶ See it in 3D: ' + LESSON_BY_ID[d.scene].title)) : null);
   return h('li', null, h('details', null,
     h('summary', null, h('span', { class: 'mins', text: b.mins + ' min' }), h('span', { text: d.name }), h('span', { class: 'kind', text: KIND[d.kind] })), body));
 }
@@ -193,7 +286,7 @@ function checkupCard(n) {
   const items = CHECKUPS[n];
   const got = state.checks[n] || [];
   const card = h('div', { class: 'card' }, h('h3', { text: `Check-up ${n}: tick what your child can do` }),
-    h('p', { class: 'muted', text: 'Not yet ticked? No worry. Repeat those drills for a week or two.' }));
+    h('p', { class: 'muted', text: 'Not yet ticked? No worry. Repeat those drills for a week or two. This is a conversation, not an exam.' }));
   const ul = h('ul', { class: 'checks' });
   items.forEach((t, i) => ul.append(h('li', null, h('label', null,
     h('input', { type: 'checkbox', checked: got.includes(i), onchange: (e) => { const set = new Set(state.checks[n] || []); e.target.checked ? set.add(i) : set.delete(i); state.checks[n] = [...set]; save(); } }), t))));
@@ -206,7 +299,7 @@ function renderYear(p) {
   const all = doneCount(), tot = total();
   p.append(h('div', { class: 'card' },
     h('h2', { text: 'Your year at a glance' }),
-    h('p', { class: 'muted', text: `Two sessions a week for 52 weeks. ${all} of ${tot} sessions done.` }),
+    h('p', { class: 'muted', text: `Two sessions of about 40 minutes a week, plus a 10-minute daily card, for 52 weeks. ${all} of ${tot} sessions done.` }),
     h('div', { class: 'meter', role: 'img', 'aria-label': `${all} of ${tot} sessions done` }, h('i', { style: `width:${(100 * all) / tot}%` })),
     h('div', { class: 'legend', style: 'margin-top:10px' }, LEVELS.map((l) => h('span', { class: 'badge ' + l.id }, `${l.name} · weeks ${l.weeks[0]}–${l.weeks[1]}`))),
     h('div', { style: 'margin-top:10px' }, LEVELS.map((l) => h('p', { class: 'muted' }, h('b', { text: l.name + ': ' }), `${l.blurb} Start here if: ${l.who.toLowerCase()}`)))));
@@ -219,45 +312,62 @@ function renderYear(p) {
     p.append(h('div', { class: 'card phase' }, h('h3', { text: `Phase ${ph.n}: ${ph.name} (weeks ${ph.weeks[0]}–${ph.weeks[1]})` }), h('p', { class: 'muted', text: ph.blurb }), grid));
   });
   p.append(h('div', { class: 'card' }, h('h3', { text: 'Reset' }), h('p', { class: 'muted', text: 'Progress is stored only in this browser. You can clear it any time.' }),
-    h('button', { class: 'btn small', style: 'margin-top:8px', onclick: () => { if (confirm('Clear all saved progress on this device?')) { state = { level: null, week: 1, done: {}, checks: {}, short: false }; save(); renderLevels(); render(); } } }, 'Clear my progress')));
+    h('button', { class: 'btn small', style: 'margin-top:8px', onclick: () => { if (confirm('Clear all saved progress on this device?')) { state = FRESH(); save(); renderLevels(); render(); } } }, 'Clear my progress')));
 }
 
 // ------------------------------------------------------------------ 3D LESSONS
 function renderLearn(p) {
-  p.append(h('div', { class: 'card' }, h('h2', { text: '3D lessons' }), h('p', { class: 'muted', text: 'Tap a lesson, then watch it play in the 3D court. Use the camera buttons to see it from behind, the side or above, and drag to look around.' })));
+  p.append(h('div', { class: 'card' }, h('h2', { text: '3D lessons' }), h('p', { class: 'muted', text: 'Tap a lesson, then press play. The hands and the sound move together. Use the speed menu to slow it down, loop one step, switch to the left-handed view, and drag the picture to look around.' })));
   const grid = h('div', { class: 'lessons' });
   LESSONS.forEach((l) => grid.append(h('button', { class: 'lcard' + (currentLesson && currentLesson.id === l.id ? ' on' : ''), 'data-id': l.id, onclick: () => showLesson(l.id, { scroll: window.innerWidth < 980 }) }, h('b', { text: l.title }), h('span', { text: l.blurb }))));
   p.append(grid);
 }
 
-// ------------------------------------------------------------------ RULES
-function renderRules(p) {
-  p.append(h('div', { class: 'card' }, h('h2', { text: 'The rules, in plain words' }), h('p', { class: 'muted', text: 'Based on the official rules, with notes for children. Tap "Show in 3D" to see an idea on the court.' })));
-  RULES.forEach((r) => p.append(h('div', { class: 'card rules' }, h('div', { class: 'row' }, h('h3', { text: r.title }), h('span', { class: 'spacer' }), r.scene ? h('button', { class: 'btn small', onclick: () => showLesson(r.scene, { scroll: true }) }, 'Show in 3D') : null), h('ul', null, r.items.map((t) => h('li', { text: t }))))));
-  const t = h('table', { class: 'cmp' }, h('thead', null, h('tr', null, COMPARE[0].map((c) => h('th', { text: c })))), h('tbody', null, COMPARE.slice(1).map((r) => h('tr', null, r.map((c, i) => h(i ? 'td' : 'th', { text: c }))))));
-  p.append(h('div', { class: 'card' }, h('h3', { text: 'Singles and doubles side by side' }), h('div', { style: 'overflow-x:auto;margin-top:8px' }, t)));
+// ------------------------------------------------------------------ PRACTICE
+function renderPractice(p) {
+  p.append(h('div', { class: 'card' }, h('h2', { text: ROUTINE.title }), h('p', { class: 'muted', text: ROUTINE.note }),
+    h('ol', { class: 'routine' }, ROUTINE.steps.map(([a, b]) => h('li', null, h('b', { text: a + ' ' }), b)))));
+  const w = weekOf(state.week);
+  p.append(h('div', { class: 'card' }, h('h3', { text: `This week's daily card (week ${w.n}: ${w.theme})` }), h('p', { class: 'muted', text: 'Ten minutes. Five for each.' }),
+    h('ul', { class: 'blocks' }, w.daily.map((x) => blockItem(x))),
+    h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { class: 'btn primary', onclick: () => runSession(w.n + 'd', 'Daily practice card', w.daily) }, '▶ Start the 10-minute card'), link('warmup', '▶ Hand warm-up in 3D'))));
+  p.append(h('div', { class: 'card' }, h('h3', { text: 'Rules of thumb' }), h('ul', null, [
+    'Slow and clean beats fast and messy.', 'Tune first, every time.', 'Stop while it is still fun.', 'Short and often beats long and rare.', 'Use the Slow speed and the Loop button to repeat a hard step.',
+  ].map((t) => h('li', { text: t })))));
 }
 
-// ------------------------------------------------------------------ SET-UP & TIPS
-function renderSetup(p) {
-  p.append(h('div', { class: 'card' }, h('h2', { text: 'Set-up, safety and coaching tips' }), h('p', { class: 'muted', text: 'Everything you need to start in an apartment block, a society court or a small hall.' }),
-    h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { class: 'btn small', onclick: () => showLesson('space', { scroll: true }) }, '▶ Small-space set-up in 3D'), h('button', { class: 'btn small', onclick: () => showLesson('feed', { scroll: true }) }, '▶ How to feed shuttles'), h('button', { class: 'btn small', onclick: () => showLesson('warmup', { scroll: true }) }, '▶ Warm-up moves'))));
-  SETUP.forEach((s) => p.append(h('div', { class: 'card rules' }, h('h3', { text: s.title }), h('ul', null, s.items.map((t) => h('li', { text: t }))))));
+// ------------------------------------------------------------------ PARENT GUIDE
+function guideCard(g) { return h('div', { class: 'card rules' }, h('div', { class: 'row' }, h('h3', { text: g.title }), h('span', { class: 'spacer' }), link(g.scene, 'Show in 3D')), h('ul', null, g.items.map((t) => h('li', { text: t })))); }
+function renderParent(p) {
+  p.append(h('div', { class: 'card' }, h('h2', { text: 'Parent guide' }), h('p', { class: 'muted', text: 'You do not need to play. You need to sit nearby, count the beat, listen, and be kind.' }), h('p', { class: 'note', text: TEACHER_NOTE })));
+  PARENT.forEach((g) => p.append(guideCard(g)));
+}
+
+// ------------------------------------------------------------------ GEAR, CARE, TUNER AND SAFETY
+const TUNE = [[6, 'E', 40, 'Low E (6)'], [5, 'A', 45, 'A (5)'], [4, 'D', 50, 'D (4)'], [3, 'G', 55, 'G (3)'], [2, 'B', 59, 'B (2)'], [1, 'E', 64, 'High E (1)']];
+function renderGear(p) {
+  const tuner = h('div', { class: 'card' }, h('h2', { text: 'Tuner: reference tones' }),
+    h('p', { class: 'muted', text: 'Tap a string to hear its note. Pluck your string and turn the peg until it sounds like the same note. No microphone is used. Tune from the thickest to the thinnest.' }),
+    h('div', { class: 'tuner' }, TUNE.map(([s, n, m, label]) => h('button', { class: 'btn tone', 'aria-label': `Play ${label}, ${Math.round(midiToFreq(m))} hertz`, onclick: () => { startSound(); synth.tone(m, synth.now + 0.03, 3.2); } }, h('b', { text: n }), h('span', { text: label }), h('small', { text: Math.round(midiToFreq(m)) + ' Hz' })))),
+    h('div', { class: 'row', style: 'margin-top:8px' }, link('tune', '▶ Tuning in 3D')));
+  p.append(tuner);
+  p.append(h('div', { class: 'card' }, h('h2', { text: SIZES.title }),
+    h('div', { style: 'overflow-x:auto' }, h('table', { class: 'cmp' }, h('thead', null, h('tr', null, h('th', { text: 'Your child' }), h('th', { text: 'Guitar size' }))), h('tbody', null, SIZES.items.map(([a, b]) => h('tr', null, h('th', { text: a }), h('td', { text: b })))))),
+    h('ul', { style: 'margin-top:8px' }, SIZES.notes.map((t) => h('li', { text: t })))));
+  CARE.forEach((g) => p.append(guideCard(g)));
+  SAFETY.forEach((g) => p.append(guideCard(g)));
+  p.append(h('div', { class: 'card' }, h('h3', { text: 'Practice space' }), h('p', { class: 'muted', text: 'A small corner is enough: a stool, a music stand and a rug.' }), link('space', '▶ A practice corner in a small home')));
 }
 
 // ------------------------------------------------------------------ SESSION RUNNER (timer)
 let runTimer = null, wakeLock = null;
 function beep(freq = 880, ms = 180) {
-  try {
-    const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
-    const ctx = beep.ctx || (beep.ctx = new C());
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.frequency.value = freq; g.gain.value = 0.08; o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + ms / 1000);
-  } catch (e) { /* no sound */ }
+  if (!synth.enabled || synth.muted) return;
+  try { const ctx = synth.ctx, o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = freq; g.gain.value = 0.06; o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + ms / 1000); } catch (e) { /* no sound */ }
 }
-function runSession(w, s) {
-  const blocks = blocksFor(s);
+function runSession(sid, title, blocks) {
   const root = $('#run'); root.hidden = false;
+  startSound();
   let i = 0, left = blocks[0].mins * 60, paused = false, finished = false;
   try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then((l) => { wakeLock = l; }).catch(() => {}); } catch (e) { /* optional */ }
   const close = () => { clearInterval(runTimer); runTimer = null; root.hidden = true; root.replaceChildren(); if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; } };
@@ -266,15 +376,15 @@ function runSession(w, s) {
     root.replaceChildren();
     if (finished) {
       root.append(h('div', { class: 'run-card', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Session finished' },
-        h('h2', { text: 'Session complete! 🎉' }), h('p', { text: 'Great work. Praise the effort, drink water, and note one thing for next time.' }),
-        h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: () => { state.done[s.id] = true; save(); close(); render(); } }, 'Mark session done'), h('button', { class: 'btn', onclick: close }, 'Close'))));
+        h('h2', { text: 'Session complete!' }), h('p', { text: 'Great work. Praise the effort, wipe the strings, and say one good thing about today.' }),
+        h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: () => { state.done[sid] = true; save(); close(); render(); } }, 'Mark done'), h('button', { class: 'btn', onclick: close }, 'Close'))));
       return;
     }
-    const b = blocks[i], d = DRILLS[b.id], total = b.mins * 60;
+    const b = blocks[i], d = DRILLS[b.id], tot = b.mins * 60;
     root.append(h('div', { class: 'run-card', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Session timer' },
-      h('div', { class: 'row' }, h('span', { class: 'lab', text: `Session ${s.id.toUpperCase()} · block ${i + 1} of ${blocks.length}` }), h('span', { class: 'spacer' }), h('button', { class: 'btn small', onclick: close }, 'Close')),
+      h('div', { class: 'row' }, h('span', { class: 'lab', text: `${title} · block ${i + 1} of ${blocks.length}` }), h('span', { class: 'spacer' }), h('button', { class: 'btn small', onclick: close }, 'Close')),
       h('h2', { text: d.name }), h('div', null, h('span', { class: 'kind', text: KIND[d.kind] })),
-      h('div', { class: 'run-time', id: 'rt', text: fmt(left) }), h('div', { class: 'run-bar' }, h('i', { id: 'rb', style: `width:${100 * (1 - left / total)}%` })),
+      h('div', { class: 'run-time', id: 'rt', text: fmt(left) }), h('div', { class: 'run-bar' }, h('i', { id: 'rb', style: `width:${100 * (1 - left / tot)}%` })),
       h('p', { text: d.how }), h('ul', null, d.cues.map((c) => h('li', { text: c }))),
       d.scene && LESSON_BY_ID[d.scene] ? h('div', null, h('button', { class: 'btn small', onclick: () => { showLesson(d.scene); close(); stageEl.scrollIntoView({ block: 'start' }); } }, '▶ See it in 3D')) : null,
       h('div', { class: 'row' },
@@ -289,22 +399,23 @@ function runSession(w, s) {
     if (paused || finished) return;
     left--;
     if (left <= 0) { next(); return; }
-    const rt = $('#rt'), rb = $('#rb'); const total = blocks[i].mins * 60;
-    if (rt) rt.textContent = fmt(left); if (rb) rb.style.width = `${100 * (1 - left / total)}%`;
+    const rt = $('#rt'), rb = $('#rb'), tot = blocks[i].mins * 60;
+    if (rt) rt.textContent = fmt(left); if (rb) rb.style.width = `${100 * (1 - left / tot)}%`;
     if (left === 10) beep(520, 100);
   }, 1000);
   root.onclick = (e) => { if (e.target === root) close(); };
 }
 
 // ------------------------------------------------------------------ boot
+document.querySelectorAll('#beatdots i').forEach(() => {});
 renderLevels();
 {
   const [, t, a] = location.hash.split('/');
   if (t && TABS.includes(t)) tab = t;
   if (t === 'week' && a) state.week = Math.max(1, Math.min(52, +a || 1));
-  else if (!state.level) state.week = state.week || 1;
 }
-render();
-const first = new URLSearchParams(location.search).get('lesson') || (weekOf(state.week) && weekOf(state.week).scene) || 'ready';
-showLesson(first, { play: !reduced });
-if (new URLSearchParams(location.search).has('debug')) window.__bd = { get viewer() { return viewer; }, state, LESSONS, WEEKS, DRILLS, showLesson, go };
+render(); updateSoundUi();
+const first = new URLSearchParams(location.search).get('lesson') || (weekOf(state.week) && weekOf(state.week).scene) || 'meet';
+showLesson(first, { play: false });
+if (viewer && !reduced) viewer.play();  // the picture moves at once; sound starts only after a tap
+if (new URLSearchParams(location.search).has('debug')) window.__gc = { get viewer() { return viewer; }, synth, state, LESSONS, WEEKS, DRILLS, showLesson, go };
