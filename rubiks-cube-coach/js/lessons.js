@@ -85,4 +85,31 @@ export const LESSONS = {
       },
     ],
   },
+  '4x4': {
+    title: '4×4 cube (stages)',
+    intro: 'The 4×4 is solved in stages: centres, then edges, then the same steps as the 3×3. The turns and the 3D view work now. The 4×4 algorithms are not in this tool yet: each one will be checked on the model before it is added.',
+    steps: [
+      {
+        id: 'f1', name: 'Stage 1: the centres',
+        todo: 'Make each big centre square one colour. Use the wide turns (r, u, f and so on) to move the centre pieces round the middle.',
+        alg: '', repeat: 'Turn the outer layers to bring a missing colour to the face.',
+        end: 'Each of the six centre blocks shows one colour.',
+        sign: 'Every face has a 2×2 block of one colour in its middle.',
+      },
+      {
+        id: 'f2', name: 'Stage 2: the edges',
+        todo: 'Pair up the edge pieces so each edge is two stickers of the same two colours.',
+        alg: '', repeat: 'Work one edge at a time.',
+        end: 'Every edge is a matching pair.',
+        sign: 'All twelve edges are matching pairs.',
+      },
+      {
+        id: 'f3', name: 'Stage 3: finish as a 3×3',
+        todo: 'Once the centres and pairs are done, the cube behaves like a 3×3. Use the 3×3 milestones to finish.',
+        alg: '', repeat: 'Switch to the 3×3 lessons.',
+        end: 'The 4×4 is solved.',
+        sign: 'All six faces show one colour each.',
+      },
+    ],
+  },
 };

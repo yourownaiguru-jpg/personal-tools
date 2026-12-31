@@ -1,8 +1,8 @@
-# Cube Coach
+# Rubik's Cube Coach
 
 **[Open the tool](https://yourownaiguru-jpg.github.io/personal-tools/cube-coach/)**
 
-Learn to solve a 2×2 and a 3×3 Rubik's cube one milestone at a time. The 3D cube turns every move in slow motion, in
+Learn to solve a 2×2, a 3×3 and a 4×4 Rubik's cube one milestone at a time. The 3D cube turns every move in slow motion, in
 standard notation (U, D, L, R, F, B and their ' and 2 forms). For children, with a grown-up at their side. No login,
 no ads, no tracking: everything runs in the browser.
 
@@ -11,6 +11,8 @@ no ads, no tracking: everything runs in the browser.
 - **A 3D cube** you can turn by tapping the moves and drag round to see every side.
 - **Show this step** plays the algorithm for the milestone you are on, one turn at a time.
 - **Scramble** mixes the cube; **Reset** solves it again.
+- **Default: 3×3.** The 2×2 and 4×4 are one tap away.
+- **4×4:** the turns, the wide turns (r, u, f, l, d, b) and a scramble work now. The 4×4 stages are listed; its algorithms will be added once each one is checked on the model.
 - **2×2:** three steps (white corners, the top face, and the corners in place), using only R, U and F.
 - **3×3 (beginner method):** seven milestones: the white cross, the white corners, the middle layer, the yellow cross,
   the yellow corners facing up, the yellow corners in place, and the yellow edges. Each milestone shows the algorithm,

@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
-<title>Cube Coach: solve a 2×2 and 3×3 cube</title>
+<title>Rubik's Cube Coach: solve a 2×2, 3×3 and 4×4 cube</title>
 <meta name="description" content="Learn to solve a 2×2 and a 3×3 Rubik's cube step by step, with animated 3D moves, for kids and the grown-ups coaching them.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main class="wrap">
   <header>
-    <h1>Cube Coach</h1>
-    <p class="sub">Solve a 2×2 and a 3×3 cube one milestone at a time, with a 3D cube that shows every turn.</p>
+    <h1>Rubik's Cube Coach</h1>
+    <p class="sub">Solve a 2×2, 3×3 or 4×4 cube one milestone at a time, with a 3D cube that shows every turn.</p>
   </header>
 
   <section class="card stage-card">
@@ -22,7 +22,7 @@
       <button id="scramble" class="btn">Scramble</button>
       <button id="reset" class="btn">Reset</button>
       <label class="sel">Cube
-        <select id="size"><option value="2x2">2×2</option><option value="3x3" selected>3×3</option></select>
+        <select id="size"><option value="2x2">2×2</option><option value="3x3" selected>3×3 (default)</option><option value="4x4">4×4</option></select>
       </label>
     </div>
     <p class="muted small">Drag the cube to turn it round. Each turn is shown as it happens.</p>
