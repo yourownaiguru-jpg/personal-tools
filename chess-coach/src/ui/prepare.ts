@@ -4,7 +4,8 @@ import type { Color } from '../shared/types'
 import { PREP_BANDS, type PrepBand } from '../coach/prepare'
 import { PUZZLES } from '../coach/prepareExamples'
 import { escapeHtml } from './helpers'
-import { MiniBoard } from './miniboard'
+import { diagram } from './diagram'
+import { Position } from '../engine'
 
 const PRACTICE = '../chess-practice/'
 
@@ -50,22 +51,24 @@ export function prepBandHtml(b: PrepBand): string {
     </section>`
 }
 
-/** Fill each example slot with a mini-board showing the puzzle position, its solution and its name. */
+/** Fill each example slot with a diagram of the puzzle position, the first move's squares highlighted, and the answer line. */
 export function mountExamples(root: HTMLElement): void {
   root.querySelectorAll<HTMLElement>('[data-puzzle]').forEach((slot) => {
     const p = PUZZLES.find(x => x.id === slot.dataset.puzzle)
     if (!p) return
     const side = (p.fen.split(' ')[1] === 'b' ? 'b' : 'w') as Color
-    const board = new MiniBoard(side, `${p.prompt}`)
-    board.set(p.fen, {}, p.prompt)
+    // highlight the squares of the first move of the solution, found by the engine from the position
+    const pos = Position.fromFEN(p.fen)
+    const first = pos.legalMoves().find(m => pos.san(m) === p.solution[0])
+    const hl = first ? [first.from, first.to] : []
     const wrap = document.createElement('div')
     wrap.className = 'prep-puzzle'
     const title = document.createElement('p')
     const strong = document.createElement('b'); strong.textContent = p.prompt; title.append(strong)
-    const sol = document.createElement('p')
-    sol.className = 'muted small'
-    sol.textContent = `Answer: ${p.solution.join(' ')} (${side === 'w' ? 'White' : 'Black'} to move)`
-    wrap.append(title, board.el, sol)
+    const line = document.createElement('p')
+    line.className = 'muted small'
+    line.textContent = `${side === 'w' ? 'White' : 'Black'} to move. Answer: ${p.solution.join(' ')}`
+    wrap.append(title, diagram(p.fen, { side, highlight: hl, label: `${p.prompt} (${side === 'w' ? 'White' : 'Black'} to move)` }), line)
     slot.append(wrap)
   })
 }
