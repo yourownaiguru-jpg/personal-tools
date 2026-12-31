@@ -119,7 +119,7 @@ export function buildRoom(scene, kind = 'room') {
   const sheet = new T.Mesh(new T.PlaneGeometry(0.42, 0.31), new T.MeshStandardMaterial({ map: sheetT, roughness: 0.9, side: T.DoubleSide })); sheet.castShadow = true; desk.add(sheet);
   const lip = new T.Mesh(new T.BoxGeometry(0.44, 0.02, 0.03), sm); lip.position.set(0, -0.16, 0.012); desk.add(lip);
   stand.add(desk);
-  stand.position.set(small ? 0.85 : 1.15, 0, small ? -0.9 : -1.25); stand.rotation.y = 0.8;
+  stand.position.set(small ? -0.85 : -1.15, 0, small ? -0.9 : -1.2); stand.rotation.y = -0.8;
   group.add(stand);
   // ceiling light (a paper lantern)
   const lamp = new T.Mesh(new T.SphereGeometry(0.2, 18, 12), new T.MeshBasicMaterial({ color: new T.Color(1.8, 1.7, 1.45) })); lamp.position.set(0, HH - 0.3, -0.2); group.add(lamp);

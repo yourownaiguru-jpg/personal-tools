@@ -1,32 +1,35 @@
-# Badminton Coach
+# Guitar Coach
 
-**[Open the tool](https://yourownaiguru-jpg.github.io/personal-tools/badminton-coach/)**
+A free, 52-week guitar plan for parents teaching children aged 6 to 14 at home. No music experience needed. Open `index.html` through any static web server.
 
-A free, year-long badminton plan for parents coaching children (assumed right-handed; a left-handed child just mirrors it) at home, in an apartment block or a society court. No login, no ads, no tracking: everything runs in the browser, and progress is saved only on that device.
+- **Plan**: two sessions of about 40 minutes a week (warm-up, three drills, cool-down) plus a 10-minute daily practice card for the other days. Beginner weeks 1-13, intermediate 14-39, advanced 40-52, with check-ups at weeks 13, 26, 39 and 52. A "24-minute plan" toggle shortens every session.
+- **108 drills**, each with how, coaching words, what to watch, an easier and a harder version, and a link to a 3D lesson.
+- **28 animated 3D lessons**: guitar parts, sitting, posture, strings, tuning, pick and fretting hands, first notes, scale, tab, rhythm, chords Em Am D A E C G, strumming, changes, public-domain tunes (Ode to Joy, Twinkle, Mary Had a Little Lamb), a piece written for the tool, care and a small-space set-up.
+- **Real sound, fully offline**: plucked-string synthesis with the Web Audio API (no samples, no downloads). Sound starts only after a tap. Volume, mute, metronome with count-in and beat dots, slow-it-down tempo, loop one step, a left-handed view, and a tab strip that scrolls with the beat. The hands, pick and fingers are timed to the sound, corrected for the output latency the browser reports.
+- **Guides**: parent guide, buying and size guide (1/2, 3/4, full; nylon versus steel), tuning with six reference tones (no microphone), care, safety, practice routine.
 
-- **52 weeks, two 60-minute sessions a week** (104 sessions). Session A leans to technique and footwork; session B to tactics and games. A "36-minute plan" switch shortens any session.
-- **Three levels**: Beginner (weeks 1–13), Intermediate (14–39), Advanced (40–52). "Start at your level" jumps to the right week. Every drill also has an *easier (ages 6–8)* and a *harder (9+)* version.
-- **88 drills** with how-to, coaching words and common mistakes: warm-up, grip, footwork, clear, drop, smash, net play, defence, backhand, serves, games, rules, tactics and fitness. Four check-ups (weeks 13, 26, 39, 52).
-- **Rules for singles and doubles** (scoring, serve, which box, faults, lets, manners) and a side-by-side comparison.
-- **20 animated 3D lessons** with cartoon children: court, grip, ready stance and split step, six-corner footwork, clear, drop, smash, net, defence, backhand, serve, singles tactics, doubles attack/defence/rotation, scoring and service boxes, faults, warm-up, feeding shuttles, small-space set-up. Guided, behind, side and top cameras; drag to look around.
-- **Session timer** with beeps, a printable week, and a set-up and safety guide.
+A teacher can correct what a screen cannot. This tool is general guidance, not medical advice.
 
-## How it works
+## Privacy and security
 
-Plain static files, no build step. `vendor/three.min.js` (three.js r128) is bundled; there are no network calls and a strict Content-Security-Policy.
+No network calls, no external fonts, scripts, analytics or cookies. Strict Content-Security-Policy (`default-src 'none'; script-src 'self'; connect-src 'self'`). three.js r128 is vendored. Progress is kept in this browser only (`localStorage` key `guitar-coach.v1`). The page builds its DOM with a text-only helper, never `innerHTML` with data. All songs are public domain or written for this tool.
 
-| File | What it is |
-|---|---|
-| `index.html`, `style.css` | Page and styles |
-| `js/app.js` | Tabs, plan, session runner, progress (localStorage) |
-| `js/viewer.js` | 3D stage: playback of a lesson, shuttle flights, camera |
-| `js/rig.js`, `js/poses.js` | The child model, posed by limb directions, and the named poses |
-| `js/steps.js` | Footstep plans: where and when each foot lands in a travelling step (the numbered footprints), and the bend tags |
-| `js/world.js` | Hall, court, net, labels, zones and arrows |
-| `js/lessons.js` | The 3D lessons (a lesson = a list of steps) |
-| `js/drills.js`, `js/curriculum.js`, `js/rules.js` | Drill library, the 52-week plan and levels, rules and tips |
-| `tests/validate.mjs` | `node tests/validate.mjs` checks the plan, drills and lessons agree |
-| `tests/smoke.html`, `tests/lab.html` | Browser smoke test and a pose contact-sheet lab |
-| `tests/steps.html`, `tests/jerk.html` | Footwork diagnostic (planned vs detected plants, footprint error, sliding, knee angles) and motion smoothness |
+## Files
 
-General coaching guidance, not medical advice.
+- `js/synth.js` plucked-string synthesis, metronome, reference tones, offline rendering for tests
+- `js/guitar.js`, `js/hands.js`, `js/rig.js`, `js/poses.js`, `js/world.js`, `js/fx.js`, `js/scenery.js` the 3D guitar, hands, child, room and look
+- `js/music.js` compiles lesson music into one timeline that drives sound, pick and fingers
+- `js/viewer.js` the player; `js/lessons.js` the 28 lessons; `js/drills.js`, `js/curriculum.js`, `js/guide.js` the content; `js/app.js` the page
+
+## Tests
+
+Serve the folder (`python3 -m http.server 8932 --bind 127.0.0.1`) and run:
+
+```
+node tests/validate.mjs                                                    # plan, drills, lessons, privacy rules
+node --experimental-websocket tests/run.mjs http://127.0.0.1:8932/tests/smoke.html   # the app in headless Chrome (38 checks)
+node --experimental-websocket tests/run.mjs http://127.0.0.1:8932/tests/audio.html   # pitch, level and onset checks on rendered audio
+node --experimental-websocket tests/run.mjs http://127.0.0.1:8932/tests/sync.html    # pick and fingertips against the note timeline
+```
+
+`tests/lab.html?lesson=em&cols=3` renders a contact sheet of a lesson for visual review.

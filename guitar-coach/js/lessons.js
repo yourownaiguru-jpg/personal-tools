@@ -112,7 +112,7 @@ export const LESSONS = [
     id: 'hand', title: 'The fretting hand', cam: 'hands', blurb: 'Thumb, curved fingers, tips just behind the fret.',
     actors: ONE, init: { A: { pose: 'sit' } },
     steps: [
-      { cap: 'Thumb behind the neck', txt: 'The thumb rests on the back of the neck, roughly behind the middle finger. Think of holding a small pillow, not squeezing a lemon.', cam: 'behind', hold: 3.6, L: 'hover' },
+      { cap: 'Thumb behind the neck', txt: 'The thumb rests on the back of the neck, roughly behind the middle finger. Think of holding a small pillow, not squeezing a lemon.', cam: 'hands', hold: 3.6, L: 'hover' },
       { cap: 'Fingers are numbered 1 to 4', txt: '1 is the index finger, 2 the middle, 3 the ring, 4 the little finger. T is the thumb. The numbers show on the fingertips.', cam: 'hands', hold: 3.2, L: 'hover', hl: [[2, 1, '1'], [2, 2, '2'], [2, 3, '3'], [2, 4, '4']] },
       { cap: 'Curved fingers, tips down', txt: 'Curve the fingers like you are holding a ball. Press with the very tip, not the flat pad, so you do not touch the next string.', cam: 'side', hold: 3.6, L: [[2, 1, 1]] },
       { cap: 'Just behind the fret', txt: 'Put the fingertip close to the fret wire on the side nearest the headstock. That is where the note rings clearly with the least pressure. Pressing in the middle of the space makes a buzz.', cam: 'board', hold: 3.6, L: [[2, 1, 1]], hl: [[2, 1, '1']] },
@@ -346,14 +346,14 @@ export const LESSONS = [
   },
   // ------------------------------------------------------------------ 25
   {
-    id: 'parent', title: 'How a parent can coach', cam: 'parent', blurb: 'Sit beside, listen, and use a few simple words. You do not need to play.',
+    id: 'parent', title: 'How a parent can coach', cam: 'duo', blurb: 'Sit beside, listen, and use a few simple words. You do not need to play.',
     actors: WITH_P, init: { A: { pose: 'sit' }, P: { pose: 'parentSit', x: 1.0, z: -0.25, face: 100 } },
     steps: [
-      { cap: 'Sit where you can see the hands', txt: 'Sit in front and a little to the side of your child so you can see the fretboard. A chair or the floor is fine.', cam: 'parent', hold: 3.4, P: { pose: 'parentSit' }, L: 'hover', fn: false },
-      { cap: 'Point and name', txt: 'Use the finger numbers: "Which finger? Number 2. Which string? The fifth." The tool shows the numbers on the fingertips so you can read along.', cam: 'parent', hold: 3.4, P: { pose: 'parentPoint' }, L: 'Em', hl: [[5, 2, '2'], [4, 2, '3']] },
-      { cap: 'Count out loud', txt: 'Count 1, 2, 3, 4 for the beat. It is the best help a non-musician can give.', cam: 'parent', hold: 1.0, P: { pose: 'parentClap' }, m: { bpm: 66, chord: 'Em', pat: 'D . D . D . D .', reps: 2 }, fn: false },
-      { cap: 'Listen for one thing', txt: 'Ask only: "Did every string ring?" A buzz or a dull "thunk" means a finger is too far from the fret or touches the next string.', cam: 'parent', hold: 3.4, P: { pose: 'parentSit' }, L: 'Em', fn: false },
-      { cap: 'Praise effort', txt: 'Say what you noticed: "Your fingers were curved", "That change was smooth." Stop on a good note, not a tired one.', cam: 'parent', hold: 3.4, P: { pose: 'parentCheer' }, A: { pose: 'sitCheer' }, fn: false },
+      { cap: 'Sit where you can see the hands', txt: 'Sit in front and a little to the side of your child so you can see the fretboard. A chair or the floor is fine.', cam: 'duo', hold: 3.4, P: { pose: 'parentSit' }, L: 'hover', fn: false },
+      { cap: 'Point and name', txt: 'Use the finger numbers: "Which finger? Number 2. Which string? The fifth." The tool shows the numbers on the fingertips so you can read along.', cam: 'duo', hold: 3.4, P: { pose: 'parentPoint' }, L: 'Em', hl: [[5, 2, '2'], [4, 2, '3']] },
+      { cap: 'Count out loud', txt: 'Count 1, 2, 3, 4 for the beat. It is the best help a non-musician can give.', cam: 'duo', hold: 1.0, P: { pose: 'parentClap' }, m: { bpm: 66, chord: 'Em', pat: 'D . D . D . D .', reps: 2 }, fn: false },
+      { cap: 'Listen for one thing', txt: 'Ask only: "Did every string ring?" A buzz or a dull "thunk" means a finger is too far from the fret or touches the next string.', cam: 'duo', hold: 3.4, P: { pose: 'parentSit' }, L: 'Em', fn: false },
+      { cap: 'Praise effort', txt: 'Say what you noticed: "Your fingers were curved", "That change was smooth." Stop on a good note, not a tired one.', cam: 'duo', hold: 3.4, P: { pose: 'parentCheer' }, A: { pose: 'sitCheer' }, fn: false },
     ],
   },
   // ------------------------------------------------------------------ 26
@@ -374,7 +374,7 @@ export const LESSONS = [
     steps: [
       { cap: 'A fixed corner', txt: 'A little space of about 1.5 m by 1.5 m is enough: a stool without arms, a music stand or a book on a shelf, and a mat or rug.', cam: 'wide', hold: 3.6, fn: false },
       { cap: 'Good light, no distractions', txt: 'Sit near a window or lamp. Put the phone and the TV away. Leave the guitar on a stand or wall hook where it is easy to pick up.', cam: 'wide', hold: 3.6, fn: false },
-      { cap: 'Be a good neighbour', txt: 'Agree practice times: no early mornings or late nights. Nylon strings are quiet. A rug or mat softens the sound.', cam: 'parent', hold: 3.8, P: { pose: 'parentSit' }, fn: false },
+      { cap: 'Be a good neighbour', txt: 'Agree practice times: no early mornings or late nights. Nylon strings are quiet. A rug or mat softens the sound.', cam: 'duo', hold: 3.8, P: { pose: 'parentSit' }, fn: false },
       { cap: 'Ready to play', txt: 'Sit tall, check the tuning, and play the first chord of the day.', cam: 'both', hold: 1.0, m: { bpm: 66, chord: 'Em', pat: 'D . D . D . D .' }, L: 'Em' },
     ],
   },
