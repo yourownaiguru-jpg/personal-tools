@@ -338,7 +338,7 @@ export function buildMark(m) {
 
 // ---------------------------------------------------------------- the beat bar: one lamp per beat, floating behind the drums
 export const BEAT_COL = { sam: '#e0457b', tali: '#f3b52c', khali: '#4aa3df', plain: '#c9b8a6' };
-export function buildBeatBar(taal, pos = [0, 0.78, -0.62]) {
+export function buildBeatBar(taal, pos = [0, 0.05, -0.78]) {
   const g = new T.Group(); g.name = 'beatbar';
   const n = taal.beats, gap = Math.min(0.1, 0.84 / n);
   const lamps = [];

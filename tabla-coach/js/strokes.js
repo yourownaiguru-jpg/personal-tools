@@ -93,6 +93,17 @@ export function kneeHand(hand, s = 0.9) {
 // ---- events: a play string -> timed hand strokes and sound events
 import { parseBols, BOLS } from './taals.js';
 
+// a state part-way between two hand states (numbers blend, direction vectors blend and are re-normalised)
+function blend(a, b, u) {
+  const o = {};
+  for (const k of Object.keys(b)) {
+    const x = a[k], y = b[k];
+    if (Array.isArray(y)) o[k] = v3.norm([x[0] + (y[0] - x[0]) * u, x[1] + (y[1] - x[1]) * u, x[2] + (y[2] - x[2]) * u]);
+    else o[k] = x + (y - x) * u;
+  }
+  return o;
+}
+
 // returns { sounds: [{t, hand, stroke, bol}], keys: { R: [{t, state}], L: [{t, state}] } } for one step's play spec, starting at time t0
 export function planPlay(play, t0, getHandPose) {
   const unit = play.unit ?? 0.6;
@@ -120,6 +131,9 @@ export function planPlay(play, t0, getHandPose) {
       const arr = keys[hand];
       const hoverT = s.t - lead;
       if (!arr.length || hoverT > arr[arr.length - 1].t + 0.02) arr.push({ t: hoverT, state: st.hover, kind: 'hover' });
+      // a strike arrives with speed: a key a moment before the contact, nearly there, so the finger does not ease into the skin
+      const pre = s.t - 0.025;
+      if (arr.length && pre > arr[arr.length - 1].t + 0.008) arr.push({ t: pre, state: blend(arr[arr.length - 1].state, st.contact, 0.88), kind: 'pre' });
       arr.push({ t: s.t, state: st.contact, kind: 'contact', bol: s.bol, stroke: s.stroke });
       arr.push({ t: s.t + rel, state: st.after, kind: 'after' });
       prevT = s.t;

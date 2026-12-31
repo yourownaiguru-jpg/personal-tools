@@ -15,12 +15,12 @@ const D2R = Math.PI / 180;
 export const CAMS = {
   wide: { at: [0, 0.42, -0.2], d: 2.7, az: 160, el: 16 },
   front: { at: [0, 0.42, -0.2], d: 2.1, az: 180, el: 14 },
-  behind: { at: [0, 0.28, -0.32], d: 1.35, az: 8, el: 58 },        // over the child's shoulder: what the child sees
+  behind: { at: [0, 0.3, -0.3], d: 1.6, az: 8, el: 79 },        // over the child's shoulder: what the child sees
   hands: { at: [0, 0.3, -0.32], d: 0.95, az: 170, el: 44 },      // close on the hands, from the front
   side: { at: [0, 0.32, -0.2], d: 1.55, az: 90, el: 8 },
   sideL: { at: [0, 0.32, -0.2], d: 1.55, az: -90, el: 8 },
   top: { at: [0, 0.2, -0.22], d: 1.55, az: 0, el: 88 },
-  parent: { at: [0.02, 0.32, -0.3], d: 1.55, az: -52, el: 28 },  // from where the parent sits, to the child's left
+  parent: { at: [-0.55, 0.42, 0.1], d: 2.9, az: 135, el: 15 },  // both of them, seen from the front
   dayan: { at: [0.15, 0.3, -0.33], d: 0.62, az: 205, el: 38 },
   bayan: { at: [-0.19, 0.3, -0.33], d: 0.7, az: 150, el: 38 },
   dayanTop: { at: [0.15, 0.27, -0.33], d: 0.55, az: 0, el: 88 },

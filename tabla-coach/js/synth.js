@@ -5,6 +5,7 @@
 
 export const SA_NOTES = { 'C': 261.63, 'C#': 277.18, 'D': 293.66, 'D#': 311.13, 'E': 329.63, 'F': 349.23 };
 export const DEFAULT_SA = 'D';
+const COMP_LAG = 0.006;
 
 // deterministic noise so every render is identical
 function noiseBuffer(ctx) {
@@ -67,7 +68,8 @@ export class Synth {
 
   // ---- the strokes
   stroke(name, when, vel = 1) {
-    const sa = this.sa, ba = sa * 0.5, t = Math.max(when, this.ctx.currentTime), v = 0.55 * vel;
+    // the compressor holds the sound back by about 6 ms (its look-ahead), so start that much early to land on the beat
+    const sa = this.sa, ba = sa * 0.5, t = Math.max(when - COMP_LAG, this.ctx.currentTime), v = 0.55 * vel;
     switch (name) {
       case 'na': // ring finger on the kinar: a clear, long ring with a few overtones (1 : 2 : 3)
         this._tone(t, sa, [[1, 1, 0.5], [2, 0.5, 0.3], [3, 0.24, 0.18]], { gain: v, tau: 0.25 });
@@ -93,11 +95,11 @@ export class Synth {
   // a bol is a list of strokes played together (Dha = Na + Ge)
   bol(strokes, when, vel = 1) { for (const s of strokes) this.stroke(s, when, vel / Math.sqrt(strokes.length) * (strokes.length > 1 ? 1.2 : 1)); }
   clap(when, vel = 1) {
-    const t = Math.max(when, this.ctx.currentTime);
+    const t = Math.max(when - COMP_LAG, this.ctx.currentTime);
     for (const dt of [0, 0.006, 0.013]) this._noise(t + dt, 1300, 0.6, 0.35 * vel, 0.02);
   }
   click(when, accent = false, vel = 1) {
-    const t = Math.max(when, this.ctx.currentTime), ctx = this.ctx;
+    const t = Math.max(when - COMP_LAG, this.ctx.currentTime), ctx = this.ctx;
     const o = ctx.createOscillator(), g = ctx.createGain();
     o.type = 'triangle'; o.frequency.value = accent ? 1500 : 1000;
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.35 * vel, t + 0.002); g.gain.setTargetAtTime(0, t + 0.004, 0.012);

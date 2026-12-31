@@ -74,6 +74,7 @@ export function handState(name, hand, scale = 0.9) {
     case 'knee': return kneeHand(hand, scale);
     case 'ready': return readyHand(hand);
     case 'namaste': return pick(namaste(scale));
+    case 'open': case 'fist': case 'flat': case 'wristUp': case 'wristDown': return freeHand(hand, name, scale);
     case 'clapOpen': case 'clapShut': case 'waveA': case 'waveB': case 'lap': case 'point': case 'thumbs': return pHand(hand, name);
     default: {
       const [st, ph] = name.split(':');
