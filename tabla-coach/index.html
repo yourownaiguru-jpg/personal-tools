@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Tabla Coach: a year of tabla for kids</title>
+<meta name="description" content="A free 52-week tabla plan for parents helping kids aged 6 to 14 learn at home. Two sessions a week, beginner to advanced, with 3D lessons, real tabla sounds, bols, taals and a daily practice card.">
+<meta name="theme-color" content="#fbf1e0">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%A5%81%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#panel">Skip to the plan</a>
+<header class="top">
+  <div class="brand">
+    <h1>Tabla Coach</h1>
+    <p>A year of tabla for kids aged 6 to 14, with 3D lessons and real tabla sounds. For parents who are not musicians, sitting beside their child.</p>
+  </div>
+  <div class="levelpick" role="group" aria-label="Start at your level">
+    <span class="lp-label">Start at your level</span>
+    <div id="levels" class="lp-btns"></div>
+  </div>
+</header>
+<main class="layout">
+  <section class="stage-col" aria-label="3D lesson">
+    <div class="stage-card">
+      <div id="stage" class="stage"></div>
+      <div class="cap" aria-live="polite">
+        <div class="cap-kicker" id="cap-kicker"></div>
+        <div class="cap-title" id="cap-title"></div>
+        <div class="cap-text" id="cap-text"></div>
+      </div>
+      <div class="controls">
+        <button id="b-prev" class="icon" aria-label="Previous step">&#9664;</button>
+        <button id="b-play" class="icon primary" aria-label="Play or pause">&#9654;</button>
+        <button id="b-next" class="icon" aria-label="Next step">&#9654;</button>
+        <div id="dots" class="dots" role="group" aria-label="Steps"></div>
+        <label class="spd">Tempo <input id="tempo" type="range" min="35" max="140" step="5" value="100" aria-label="Slow it down: tempo"><output id="tempo-out">100%</output></label>
+      </div>
+      <div class="audio" role="group" aria-label="Sound">
+        <button id="b-mute" class="chip" aria-pressed="false" aria-label="Sound on">&#128266; Sound on</button>
+        <label class="spd">Volume <input id="vol" type="range" min="0" max="100" value="80" aria-label="Volume"></label>
+        <label class="chk"><input id="o-click" type="checkbox"> Click</label>
+        <label class="chk"><input id="o-count" type="checkbox" checked> Count-in</label>
+        <span class="loopbox"><span>Loop</span>
+          <button data-loop="off" class="chip on">Off</button><button data-loop="step" class="chip">This step</button><button data-loop="line" class="chip">This line</button>
+        </span>
+      </div>
+      <div class="cams" role="group" aria-label="Camera">
+        <span>View</span>
+        <button data-cam="auto" class="chip on">Guided</button>
+        <button data-cam="behind" class="chip">Child's view</button>
+        <button data-cam="hands" class="chip">Hands</button>
+        <button data-cam="side" class="chip">Side</button>
+        <button data-cam="top" class="chip">Top</button>
+        <button data-cam="parent" class="chip">Both of you</button>
+        <span class="hint">Drag to look around, pinch or scroll to zoom</span>
+      </div>
+      <div id="nota" class="nota" role="group" aria-label="Notation: the bols as they play" tabindex="0"></div>
+      <details class="soundset"><summary>Sound settings</summary>
+        <div class="row">
+          <label class="spd">Sa (pitch of the dayan) <select id="sa" aria-label="Sa, the pitch of the dayan"></select></label>
+          <label class="spd">Sync nudge <input id="nudge" type="range" min="-120" max="120" step="10" value="0" aria-label="Sound timing nudge"><output id="nudge-out">0 ms</output></label>
+        </div>
+        <p class="muted small">Sounds are made inside your browser, with nothing downloaded. If the sound seems early or late on your device (for example with Bluetooth headphones), move the nudge.</p>
+      </details>
+    </div>
+  </section>
+  <section class="content-col">
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button role="tab" data-tab="week" class="tab">This week</button>
+      <button role="tab" data-tab="year" class="tab">Year plan</button>
+      <button role="tab" data-tab="learn" class="tab">3D lessons</button>
+      <button role="tab" data-tab="bols" class="tab">Bols &amp; taals</button>
+      <button role="tab" data-tab="practice" class="tab">Practice</button>
+      <button role="tab" data-tab="parent" class="tab">Parent guide</button>
+      <button role="tab" data-tab="care" class="tab">Buy, care &amp; safety</button>
+    </nav>
+    <div id="panel" class="panel" role="tabpanel" tabindex="-1"></div>
+    <footer class="foot"><p class="made">Made by YourAI Guru · <a href="../tools/">More free tools</a> · <a href="../work-with-me/">Want a tool like this? Work with me</a></p>Free, with no login, no ads and no tracking. Everything runs on your device, and progress is saved only in this browser. This tool is a companion to a teacher: a guru can correct what a screen cannot. It is general guidance, not medical advice.</footer>
+  </section>
+</main>
+<div id="run" class="run" hidden></div>
+<script src="vendor/three.min.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
