@@ -67,3 +67,7 @@ Drums 39/0, Keyboard 42/0, Tabla 44/0). In Chrome, badminton's 15-minute start o
 - Done this round: the drum blank-view fix (item 11), closer opening shots for Badminton clear and Cricket straight drive (item 4), a check of all 21 drum lessons (item 5), and a slimmer forearm and bigger pick for the guitar (item 7).
 - Open: polish the flagship tools (item 18) and hand and finger detail across coaches (item 13). Both are large design jobs that need a decision on scope.
 - Cleanup: about 22 old worktrees remain under /Users/mahadev/Desktop/Claude/. Their branches have commits that are not ancestors of main (squash merges), so they were not removed automatically.
+
+## Hand detail (item 13): badminton grip
+- Done: the racket hand now wraps its four fingers and thumb round the handle, built in the racket's own frame so it follows the racket. Before, the fingers curled in the palm's plane and the handle ran through the palm. Checked in Chrome from the side: the hand now reads as a handshake grip with the thumb on top. Badminton smoke 23/0; content check passes.
+- Still open: the same racket grip in Tennis (and any other coach that holds a racket or bat), and general finger detail for the other hands. The non-racket hands (basketball, football, kung fu) are unchanged.
