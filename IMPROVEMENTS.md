@@ -39,17 +39,17 @@ Drums 39/0, Keyboard 42/0, Tabla 44/0). In Chrome, badminton's 15-minute start o
 10. **Keyboard: stool poses.** Checked in a real browser: they read clearly (too low shows knees up and arms reaching; too high shows feet in the air with a label). The earlier note came from small headless renders. No change needed.
     Original note:  "Too low" and "too high" look alike. Parent point and thumbs-up barely
     show from the parent camera.
-11. **Drums (partly done: foot taps are now in the sync test, 138 pedal strokes within 0 ms; the camera is kept inside the small room, but the pad lesson looked blank beige in the real browser; that may have been my single-threaded test server stalling, so re-check it with a threaded server)**
+11. **Drums: done.** Foot taps are in the sync test (138 pedal strokes, all within 0 ms of the note). The small-room camera stays inside the room. The blank view came from a real bug, not the test server: the lighting pipeline was created at 1x1 pixels and never resized, so every drum lesson drew nothing. It now sizes itself when created. Checked in Chrome: the pad lesson shows the child on the stool with the pad on the table. Drums smoke 39/0; audio test 73 PASS, 0 FAIL.
     Original note: **Drums: foot taps are not in the sync test.** Measure them too. Some camera angles clip scenery,
     such as the bed in the small-room pad lesson.
 12. **Tabla: parent hand poses.** Checked in a real browser: clap (hands apart then together), wave (one raised hand) and the kneel (sitting on heels) all read clearly. The half-lotus pose is defined but no lesson uses it. No change needed.
 13. **Hand and finger detail.** The hands are simple blocks and the finger curl is crude in most coaches.
 14. **Mobile layout.** Checked at 390 px wide for Guitar, Keyboard, Drums, Tabla, Badminton and Basketball: no sideways scroll. Not checked: every tab on every coach.
     Original note:  Phone widths were not checked for Guitar, Keyboard, Tabla or Guitar's sound panel.
-15. **Real-device checks** of audio timing and speed on a phone are still untested.
-16. **Real content review.** A teacher or coach should review the drill lists (108 guitar, 100 tabla,
+15. **Real-device checks: needs a phone (not done).** Audio timing and speed on a real phone are still untested; I can only check layout at phone width in a desktop browser.
+16. **Real content review: needs a teacher (not done).** A teacher or coach should review the drill lists (108 guitar, 100 tabla,
     92 keyboard, 89 drums) and the tabla stroke choices, which differ between schools.
-17. **Ask the friend** three questions: what did you expect, where did you stop, would you use it
+17. **Ask the friend: needs you to send it (not done).** Three questions: what did you expect, where did you stop, would you use it
     with a child?
 18. **Stop adding new tools for now.** Polish two or three flagship tools instead: Language Coach,
     Guitar and one sport.
