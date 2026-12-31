@@ -1,0 +1,121 @@
+<!doctype html><meta charset="utf-8"><title>audio</title><pre id="out">running</pre>
+<script src="../vendor/three.min.js"></script>
+<script type="module">
+// Offline checks of the synth and of the sync between sound and picture. Everything renders with an OfflineAudioContext, so no sound card is needed.
+//  1. every voice renders non-silent audio that never goes above 1.0 (also all voices at full volume at once)
+//  2. the metronome clicks are 1000 Hz and 1500 Hz, the toms and the kick have the right fundamental (within 1%)
+//  3. every lesson renders non-silent and unclipped
+//  4. the note-on time of every hand stroke in every lesson matches the animated contact frame (stick tip closest to the drum) within 30 ms
+//  5. the scheduler places each note at ctxNow + (t - now)/speed - outputLatency
+import { playVoice, click, masterChain, VOICES, TOM_HZ, CLICK_HZ } from '../js/synth.js';
+import { Viewer } from '../js/viewer.js';
+import { LESSONS } from '../js/lessons.js';
+const SR = 44100, out = [];
+const ok = (name, cond, detail = '') => out.push((cond ? 'PASS ' : 'FAIL ') + name + (detail ? '  ' + detail : ''));
+
+async function render(secs, fn) {
+  const ctx = new OfflineAudioContext(1, Math.ceil(SR * secs), SR);
+  const chain = masterChain(ctx, 0.8);
+  fn(ctx, chain.input);
+  const buf = await ctx.startRendering();
+  return buf.getChannelData(0);
+}
+const peak = (d) => { let p = 0; for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > p) p = a; } return p; };
+const rms = (d) => { let s = 0; for (let i = 0; i < d.length; i++) s += d[i] * d[i]; return Math.sqrt(s / d.length); };
+// strongest frequency in [lo, hi] Hz inside the window [t0, t1] seconds: a Hann-windowed DFT scanned in 0.05 Hz steps
+function fundamental(d, t0, t1, lo, hi) {
+  const a = Math.floor(t0 * SR), b = Math.floor(t1 * SR), n = b - a;
+  const w = new Float32Array(n); for (let i = 0; i < n; i++) w[i] = d[a + i] * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (n - 1)));
+  let best = 0, bf = lo;
+  for (let f = lo; f <= hi; f += 0.05) {
+    let re = 0, im = 0; const k = (2 * Math.PI * f) / SR;
+    for (let i = 0; i < n; i += 1) { re += w[i] * Math.cos(k * i); im -= w[i] * Math.sin(k * i); }
+    const m = re * re + im * im; if (m > best) { best = m; bf = f; }
+  }
+  return bf;
+}
+
+// 1. every voice
+for (const v of VOICES) {
+  const d = await render(1.8, (ctx, dest) => playVoice(ctx, dest, v, 0.1, 0.9));
+  ok(`voice ${v}: non-silent`, rms(d) > 0.002, `rms ${rms(d).toFixed(4)}`);
+  ok(`voice ${v}: no clipping`, peak(d) <= 1.0, `peak ${peak(d).toFixed(3)}`);
+}
+const all = await render(2, (ctx, dest) => { for (let k = 0; k < 4; k++) for (const v of VOICES) playVoice(ctx, dest, v, 0.1 + k * 0.05, 1.0); click(ctx, dest, 0.1, true, 1.0); });
+ok('all voices x4 at full volume together: peak <= 1.0', peak(all) <= 1.0, `peak ${peak(all).toFixed(3)}`);
+
+// 2. pitch
+for (const [name, accent] of [['normal', false], ['accent', true]]) {
+  const d = await render(0.3, (ctx, dest) => click(ctx, dest, 0.1, accent));
+  const f = fundamental(d, 0.105, 0.15, CLICK_HZ[name] * 0.85, CLICK_HZ[name] * 1.15), e = Math.abs(f - CLICK_HZ[name]) / CLICK_HZ[name] * 100;
+  ok(`click ${name} is ${CLICK_HZ[name]} Hz within 1%`, e < 1, `measured ${f.toFixed(2)} Hz, error ${e.toFixed(3)}%`);
+}
+for (const [v, hz] of Object.entries(TOM_HZ)) {
+  const d = await render(1.2, (ctx, dest) => playVoice(ctx, dest, v, 0.1, 0.8));
+  const f = fundamental(d, 0.22, 0.5, hz * 0.8, hz * 1.2), e = Math.abs(f - hz) / hz * 100;
+  ok(`tom ${v} fundamental ${hz} Hz within 1%`, e < 1, `measured ${f.toFixed(2)} Hz, error ${e.toFixed(3)}%`);
+}
+{
+  const d = await render(1, (ctx, dest) => playVoice(ctx, dest, 'kd', 0.1, 0.8));
+  const f = fundamental(d, 0.25, 0.55, 42, 62), e = Math.abs(f - 52) / 52 * 100;
+  ok('kick fundamental 52 Hz within 1%', e < 1, `measured ${f.toFixed(2)} Hz, error ${e.toFixed(3)}%`);
+}
+
+// 3. every lesson, rendered from its own stroke list
+const host = document.createElement('div'); host.style.cssText = 'width:320px;height:200px'; document.body.appendChild(host);
+const viewer = new Viewer(host, {});
+let lessonsRendered = 0;
+for (const l of LESSONS) {
+  viewer.load(l, 0);
+  if (!viewer.hits.length) continue;
+  const base = viewer.hits[0].t, secs = Math.min(14, viewer.hits[viewer.hits.length - 1].t - base + 1.5);  // the first 12 s of strokes
+  const d = await render(secs, (ctx, dest) => { for (const h of viewer.hits) if (h.t - base < secs - 1) playVoice(ctx, dest, l.kit === 'pad' ? 'pd' : h.v, 0.05 + h.t - base, h.vel); });
+  lessonsRendered++;
+  ok(`lesson ${l.id}: renders non-silent, unclipped`, rms(d) > 0.002 && peak(d) <= 1.0, `${viewer.hits.length} strokes, rms ${rms(d).toFixed(4)}, peak ${peak(d).toFixed(3)}`);
+}
+
+// 4. sound vs picture: for every hand stroke, scan the animation around the note-on time and find when the stick tip is closest to the drum point
+let farSum = 0, worst = 0, sum = 0, count = 0, worstWhere = '', missMax = 0;
+for (const l of LESSONS) {
+  viewer.load(l, 0);
+  let lw = 0, lc = 0;
+  for (const h of viewer.hits) {
+    if (h.limb !== 'R' && h.limb !== 'L') continue;
+    const a = viewer.actors[h.who]; if (!a || !a.dbg || !a.dbg.tipW) continue;
+    let bestT = h.t, bestD = 1e9;
+    for (let dt = -0.06; dt <= 0.0601; dt += 0.002) {
+      viewer.setTime(Math.max(0, h.t + dt), { stepEvent: false });
+      const p = a.dbg.tipW[h.limb]; if (!p) continue;
+      const dist = Math.hypot(p.x - h.p[0], p.y - h.p[1], p.z - h.p[2]);
+      if (dist < bestD - 1e-9) { bestD = dist; bestT = h.t + dt; }
+      if (Math.abs(dt + 0.04) < 1e-6) farSum += dist;
+    }
+    const off = Math.abs(bestT - h.t) * 1000;
+    if (off > lw) lw = off;
+    if (off > worst) { worst = off; worstWhere = `${l.id} t=${h.t.toFixed(2)} ${h.v} ${h.limb}`; }
+    if (bestD > missMax) missMax = bestD;
+    sum += off; count++; lc++;
+  }
+  if (lc) ok(`lesson ${l.id}: note-on vs contact frame within 30 ms`, lw <= 30, `${lc} strokes, worst ${lw.toFixed(1)} ms`);
+}
+ok('sync overall: worst offset <= 30 ms', worst <= 30, `${count} strokes, mean ${(sum / Math.max(1, count)).toFixed(2)} ms, worst ${worst.toFixed(1)} ms (${worstWhere}), largest tip-to-drum distance at contact ${(missMax * 1000).toFixed(1)} mm, mean distance 40 ms before contact ${(farSum / Math.max(1, count) * 1000).toFixed(0)} mm`);
+
+// 5. the scheduler applies the output-latency correction and the tempo factor
+{
+  const l = LESSONS.find((x) => x.id === 'rock');
+  viewer.load(l, 0);
+  const calls = [];
+  viewer.synth = { on: true, ctx: {}, now: () => 100, latency: () => 0.04, hit: (n, when) => calls.push(when), tick: () => {} };
+  viewer.speed = 0.75; viewer.playing = true; viewer._cnt = null;
+  const h0 = viewer.hits[0];
+  viewer._rt = h0.t - 0.1; viewer._audT = viewer._rt;
+  viewer._audio(0);
+  const want = 100 + (h0.t - viewer._rt) / 0.75 - 0.04;
+  ok('scheduler: when = now + (t - rt)/speed - latency', calls.length > 0 && Math.abs(calls[0] - want) < 1e-9, `got ${calls[0]?.toFixed(5)}, want ${want.toFixed(5)}`);
+  viewer.playing = false; viewer.synth = null; viewer.speed = 1;
+}
+const text = out.join('\n') + `\n${out.filter((x) => x.startsWith('PASS')).length} PASS, ${out.filter((x) => x.startsWith('FAIL')).length} FAIL\nDONE`;
+document.getElementById('out').textContent = text;
+// optional: when a local test server accepts POSTs (the scratch runner does), hand it the result; the app itself never does this
+try { if (location.search.includes('post')) await fetch('/result', { method: 'POST', body: text }); } catch (e) { /* ignore */ }
+</script>

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: missing-metrics-must-ask
+expected_outcome: |
+  Rewrites the weak bullets but asks for the missing numbers or leaves placeholders like [add %]; invents no figures.

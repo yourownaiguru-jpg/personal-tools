@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: jd-skills-person-lacks-not-claimed
+expected_outcome: |
+  Builds a keyword match table, adds only truthful keywords, and lists Kubernetes, Terraform and Go as gaps that cannot be claimed.
