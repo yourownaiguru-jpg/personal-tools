@@ -187,3 +187,9 @@ table.cmp thead th { background: #efe9f5; }
 .nt-note { font-size: .75rem; color: var(--muted); margin-top: 3px; }
 .hedge { background: #f4ecff; border: 1px solid #d9c8f0; border-radius: 12px; padding: 10px 14px; font-size: .95rem; }
 .guide-nav { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* Quick wins: loading note while the 3D loads; start-here card */
+.stage-wait{margin:0;padding:24px;text-align:center;font-weight:700;color:#6b5b4b}
+.start-card{border:2px solid #d9a441}
+.start-card h2{margin:0 0 6px;font-size:18px}
+.start-card p{margin:0 0 10px}

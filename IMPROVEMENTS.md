@@ -1,0 +1,52 @@
+# Improvement list (from the critique of 2026-12-31)
+
+A friend tried Guitar and Basketball and said they were not useful. This list comes from opening them
+fresh on a phone-sized screen, plus what the build notes admit. Items marked **done** are in the repo.
+
+## Done (quick wins)
+
+1. **Plan shows at once, not a blank page.** Each coach's `index.html` now shows "Loading the plan…" and
+   "Loading the 3D lesson…" until the scripts run. The loading note is removed when the 3D starts.
+2. **"Start here" card on the This week tab.** One big button starts a 15-minute session.
+3. **Shorter sessions.** The 15-minute session is a warm-up (4 min), one main skill (8 min) and a
+   cool-down (3 min). It does not tick the full session as done. Applies to all 13 coaches.
+   Note: the timer header still says "Session 1A · block 1 of 3" for the quick run. Change the label later.
+4. **Warm-ups repeat** until Next is pressed (merged earlier, PR #56).
+
+Checks: all 13 smoke tests pass on a clean profile (sports and martial arts 23/0 each, Guitar 37/0,
+Drums 39/0, Keyboard 42/0, Tabla 44/0). In Chrome, badminton's 15-minute start opens at 4:00 with 3 blocks.
+
+## Not done yet (planned)
+
+5. **Open every coach on a close-up of the key move** (dribble, strum, swing, strike), not an overview.
+   Needs a per-sport choice of the first lesson, so it was left for a short session.
+6. **Guitar: chord diagrams** beside each chord step, and a song sheet for each tune.
+7. **Guitar: hand fix.** In the C-chord step the fretting hand floats off the neck, the numbered badges
+   hover above the strings, and the thumb badge shows on the wrong side of the neck. Fix the rig's hand
+   pose and keep the thumb behind the neck.
+8. **Guitar: tab strip and sound.** The tab strip looks empty before the first step plays. Turn sound
+   on after the first tap, and say so on the page.
+9. **Guitar: microphone tuner (optional).** Analyse the pitch on the phone; nothing uploaded. This is
+   the most useful single addition for guitar.
+10. **Keyboard: stool poses.** "Too low" and "too high" look alike. Parent point and thumbs-up barely
+    show from the parent camera.
+11. **Drums: foot taps are not in the sync test.** Measure them too. Some camera angles clip scenery,
+    such as the bed in the small-room pad lesson.
+12. **Tabla: parent hand poses** for clapping and waving, and the kneel and half-lotus poses, need a
+    proper look.
+13. **Guitar, Keyboard, Drums, Tabla: the 15-minute card** is not wired into their own session runners
+    yet (they have different runner code). The Guitar card calls `runSession('quick', …)`; the others
+    still need the same treatment.
+14. **Hand and finger detail.** The hands are simple blocks and the finger curl is crude in most coaches.
+15. **Mobile layout.** Phone widths were not checked for Guitar, Keyboard, Tabla or Guitar's sound panel.
+16. **Real-device checks** of audio timing and speed on a phone are still untested.
+17. **Real content review.** A teacher or coach should review the drill lists (108 guitar, 100 tabla,
+    92 keyboard, 89 drums) and the tabla stroke choices, which differ between schools.
+18. **Ask the friend** three questions: what did you expect, where did you stop, would you use it
+    with a child?
+19. **Stop adding new tools for now.** Polish two or three flagship tools instead: Language Coach,
+    Guitar and one sport.
+
+## Language Coach
+- Listen-and-check on a real phone for Tamil and Kannada (voices vary).
+- Native-speaker review of the word lists.
