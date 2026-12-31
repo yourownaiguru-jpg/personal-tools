@@ -199,3 +199,12 @@ table.cmp thead th { background: #eaf3ef; }
 .mic-note[data-state="flat"], .mic-note[data-state="sharp"] { color: #b8532a; }
 .mic-meter { position: relative; height: 14px; border-radius: 8px; background: linear-gradient(90deg, #e9c9b8 0 45%, #bfe3cf 45% 55%, #e9c9b8 55% 100%); margin: 6px 0 8px; max-width: 360px; }
 .mic-needle { position: absolute; top: -4px; left: 50%; width: 4px; height: 22px; margin-left: -2px; background: #3b2a1a; border-radius: 2px; transition: left 0.12s linear; }
+
+/* Song sheets */
+.song { border-top: 1px solid #e6dccd; padding: 10px 0; }
+.song summary { cursor: pointer; font-size: 16px; }
+.song-lines { margin: 8px 0; }
+.song-line { display: grid; grid-template-columns: 56px 1fr; gap: 8px; padding: 2px 0; }
+.song-chord { font-weight: 700; color: #7a3b1e; }
+.song-tune, .song-tip { font-size: 14px; }
+@media print { .card:not(.songs), nav, header, footer, .btn { display: none !important; } .song[open] { break-inside: avoid; } }

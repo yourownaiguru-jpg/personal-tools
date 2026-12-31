@@ -5,6 +5,7 @@ import { DRILLS } from './drills.js';
 import { WEEKS, PHASES, LEVELS, CHECKUPS, levelOfWeek, levelStartWeek, sessionMinutes, shortVersion, dailyMinutes } from './curriculum.js';
 import { PARENT, SIZES, CARE, SAFETY, ROUTINE, TEACHER_NOTE } from './guide.js';
 import { CHORDS } from './chords.js';
+import { SONGS } from './songs.js';
 import { yin, nearestString, advice } from './pitch.js';
 
 // ------------------------------------------------------------------ tiny DOM helper (text only, no innerHTML)
@@ -356,6 +357,25 @@ function renderLearn(p) {
   const grid = h('div', { class: 'lessons' });
   LESSONS.forEach((l) => grid.append(h('button', { class: 'lcard' + (currentLesson && currentLesson.id === l.id ? ' on' : ''), 'data-id': l.id, onclick: () => showLesson(l.id, { scroll: window.innerWidth < 980 }) }, h('b', { text: l.title }), h('span', { text: l.blurb }))));
   p.append(grid);
+  p.append(songSheets());
+}
+
+// Song sheets: lyrics with chord names, the tune as note names, a strum guide and a tip. Print-friendly.
+function songSheets() {
+  const wrap = h('div', { class: 'card songs', id: 'songs' }, h('h2', { text: 'Song sheets' }),
+    h('p', { class: 'muted', text: 'Every tune here is old or written for this tool. Sing the words, find the notes, then play. Print any sheet with the button.' }));
+  SONGS.forEach((s) => {
+    const sheet = h('details', { class: 'song', id: 'song-' + s.id },
+      h('summary', {}, h('b', { text: s.title }), ' ', h('span', { class: 'tag', text: s.level + ' · key of ' + s.key })),
+      h('p', { class: 'muted', text: s.source + '. Chords: ' + s.chords.join(', ') + '. ' + s.strum }),
+      h('div', { class: 'song-lines' }, s.lines.map((ln) => h('div', { class: 'song-line' },
+        h('span', { class: 'song-chord', text: ln.c || '' }), h('span', { class: 'song-words', text: ln.t })))),
+      s.tune ? h('p', { class: 'song-tune', text: 'Tune (note names): ' + s.tune }) : null,
+      h('p', { class: 'song-tip', text: 'Tip: ' + s.tip }),
+      h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => window.print() }, 'Print this sheet')));
+    wrap.append(sheet);
+  });
+  return wrap;
 }
 
 // ------------------------------------------------------------------ PRACTICE
