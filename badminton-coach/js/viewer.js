@@ -397,6 +397,22 @@ export class Viewer {
     this.camera.lookAt(c.at[0], c.at[1], c.at[2]);
     if (c.el > 80) this.camera.up.set(0, 0, -1); else this.camera.up.set(0, 1, 0);
     this.camera.lookAt(c.at[0], c.at[1], c.at[2]);
+    this._cutaway(c.el > 50);
+  }
+
+  // Looking down from above, hide everything hanging from the ceiling (roof deck, trusses, ducts, light fixtures, light shafts)
+  // so the court and the kid's feet stay clear, like a cut-away model.
+  _cutaway(on) {
+    if (!this._ceil) {
+      const list = [];
+      const g = this.hall && this.hall.group;
+      if (g) { g.updateMatrixWorld(true); g.traverse((o) => { if (o.isMesh && new T.Box3().setFromObject(o).min.y > 6.0) list.push(o); }); }
+      this._ceil = list;
+    }
+    if (this._cut === on) return;
+    this._cut = on;
+    for (const o of this._ceil) o.visible = !on;
+    if (this.look && this.look.shaftGroup) this.look.shaftGroup.visible = !on;
   }
 
   resize() {
