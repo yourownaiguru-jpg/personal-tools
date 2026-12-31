@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Guitar Coach: a year of guitar for kids</title>
+<meta name="description" content="A free 52-week guitar plan for parents teaching kids aged 6 to 14 at home. Two 40-minute sessions a week plus a 10-minute daily card, with 3D lessons that play real sound: chords, strumming, tab and first songs.">
+<meta name="theme-color" content="#f7f0e5">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%8E%B8%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#panel">Skip to the plan</a>
+<header class="top">
+  <div class="brand">
+    <h1>Guitar Coach</h1>
+    <p>A year of guitar for kids, with 3D lessons and real sound. For parents teaching at home, no music experience needed.</p>
+  </div>
+  <div class="levelpick" role="group" aria-label="Start at your level">
+    <span class="lp-label">Start at your level</span>
+    <div id="levels" class="lp-btns"></div>
+  </div>
+</header>
+<main class="layout">
+  <section class="stage-col" aria-label="3D lesson">
+    <div class="stage-card">
+      <div id="stage" class="stage"></div>
+      <div class="cap" aria-live="polite">
+        <div class="cap-kicker" id="cap-kicker"></div>
+        <div class="cap-title" id="cap-title"></div>
+        <div class="cap-text" id="cap-text"></div>
+      </div>
+      <div class="lesson-title" id="lesson-title"></div>
+      <div class="stripwrap"><canvas id="strip" class="strip" role="img" aria-label="Scrolling tab: the notes slide past the line as they play"></canvas></div>
+      <div class="controls">
+        <button id="b-prev" class="icon" aria-label="Previous step">&#9664;</button>
+        <button id="b-play" class="icon primary" aria-label="Play or pause">&#9654;</button>
+        <button id="b-next" class="icon" aria-label="Next step">&#9654;</button>
+        <div id="dots" class="dots" role="group" aria-label="Steps"></div>
+        <div id="beatdots" class="beatdots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      </div>
+      <div class="soundbar" role="group" aria-label="Sound and tempo">
+        <button id="b-sound" class="btn snd small" aria-pressed="false">Turn sound on</button>
+        <label>Volume <input id="vol" type="range" min="0" max="1" step="0.05" value="0.8" aria-label="Volume"></label>
+        <label><input id="mute" type="checkbox"> Mute</label>
+        <label><input id="metro" type="checkbox"> Metronome</label>
+        <label><input id="countin" type="checkbox" checked> Count-in</label>
+        <label>Tempo <select id="speed" aria-label="Playback tempo (slow it down)"><option value="0.5">Half speed</option><option value="0.75">Slow</option><option value="1" selected>Normal</option></select></label>
+        <label><input id="loop" type="checkbox"> Loop this step</label>
+        <label><input id="mirror" type="checkbox"> Left-handed view</label>
+      </div>
+      <div class="cams" role="group" aria-label="Camera">
+        <span>View</span>
+        <button data-cam="auto" class="chip on">Guided</button>
+        <button data-cam="hands" class="chip">Hands</button>
+        <button data-cam="side" class="chip">Side</button>
+        <button data-cam="topClose" class="chip">Top</button>
+        <button data-cam="parent" class="chip">Parent's view</button>
+        <span class="hint">Drag to look around, pinch or scroll to zoom</span>
+      </div>
+    </div>
+  </section>
+  <section class="content-col">
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button role="tab" data-tab="week" class="tab">This week</button>
+      <button role="tab" data-tab="year" class="tab">Year plan</button>
+      <button role="tab" data-tab="learn" class="tab">3D lessons</button>
+      <button role="tab" data-tab="practice" class="tab">Practice</button>
+      <button role="tab" data-tab="parent" class="tab">Parent guide</button>
+      <button role="tab" data-tab="gear" class="tab">Gear &amp; care</button>
+    </nav>
+    <div id="panel" class="panel" role="tabpanel" tabindex="-1"></div>
+    <footer class="foot"><p class="made">Made by YourAI Guru · <a href="../tools/">More free tools</a> · <a href="../work-with-me/">Want a tool like this? Work with me</a></p>Free, with no login, no ads and no tracking. Everything runs on your device, and progress is saved only in this browser. This tool is general guidance, not medical advice, and a teacher can correct what a screen cannot.</footer>
+  </section>
+</main>
+<div id="run" class="run" hidden></div>
+<script src="vendor/three.min.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

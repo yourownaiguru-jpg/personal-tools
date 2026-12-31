@@ -1,0 +1,83 @@
+<!doctype html><meta charset="utf-8"><title>audio</title><pre id="out">running</pre>
+<div id="host" style="width:200px;height:120px"></div>
+<script src="../vendor/three.min.js"></script>
+<script type="module">
+// Headless Chrome cannot play sound, so the synth is rendered offline (OfflineAudioContext) and the samples are measured:
+// pitch (A4 = 440 Hz within 1 %), level (not silent, never above 1.0), and that every note of a lesson starts where the timeline says (within 30 ms).
+import { renderOffline, detectPitch, midiToFreq, noteName } from '../js/synth.js';
+import { Viewer } from '../js/viewer.js';
+import { LESSON_BY_ID } from '../js/lessons.js';
+const out = [], pass = (c) => (c ? 'PASS ' : 'FAIL ');
+const SR = 44100;
+const mono = (b) => b.getChannelData(0);
+// 1. pitch of single notes
+let worst = 0, worstName = '';
+const rows = [];
+for (const m of [40, 45, 50, 55, 59, 64, 52, 57, 62, 67, 69, 72, 76]) {
+  const b = await renderOffline([{ t: 0.05, midi: m, vel: 0.8 }], 1.6, SR);
+  const x = mono(b).slice(Math.floor(0.25 * SR), Math.floor(1.1 * SR));
+  const f = detectPitch(x, SR, 60, 1200), want = midiToFreq(m), err = Math.abs(f - want) / want;
+  if (err > worst) { worst = err; worstName = noteName(m); }
+  rows.push(`${noteName(m)} ${f.toFixed(1)} Hz (want ${want.toFixed(1)})`);
+}
+{
+  const b = await renderOffline([{ t: 0.05, midi: 69, vel: 0.8 }], 1.6, SR);
+  const f = detectPitch(mono(b).slice(Math.floor(0.25 * SR), Math.floor(1.1 * SR)), SR, 60, 1200);
+  out.push(pass(Math.abs(f - 440) / 440 < 0.01) + `A4 sounds at ${f.toFixed(2)} Hz (440 Hz within 1 %)`);
+}
+out.push(pass(worst < 0.01) + `13 notes E2 to E5 all within 1 % of their pitch (worst ${(worst * 100).toFixed(2)} % on ${worstName})`);
+// 2. level
+{
+  const ev = [];
+  for (let k = 0; k < 6; k++) ev.push({ t: 0.1 + k * 0.012, midi: [40, 45, 50, 55, 59, 64][k], vel: 1 });
+  for (let k = 0; k < 6; k++) ev.push({ t: 0.1 + k * 0.012 + 0.5, midi: [40, 45, 50, 55, 59, 64][k], vel: 1 });
+  ev.push({ t: 0.1, click: true, accent: true });
+  const b = await renderOffline(ev, 3, SR), x = mono(b);
+  let pk = 0, e = 0; for (const s of x) { pk = Math.max(pk, Math.abs(s)); e += s * s; }
+  const rms = Math.sqrt(e / x.length);
+  out.push(pass(pk > 0.1) + `a loud double strum is not silent (peak ${pk.toFixed(3)}, rms ${rms.toFixed(3)})`);
+  out.push(pass(pk <= 1.0) + `no clipping: peak ${pk.toFixed(3)} is not above 1.0`);
+}
+// 3. reference tone and click
+{
+  const b = await renderOffline([{ t: 0.05, tone: true, midi: 40, dur: 2 }], 2.2, SR);
+  const f = detectPitch(mono(b).slice(Math.floor(0.4 * SR), Math.floor(1.6 * SR)), SR, 60, 400);
+  out.push(pass(Math.abs(f - 82.41) / 82.41 < 0.01) + `reference tone E2 sounds at ${f.toFixed(2)} Hz (82.41 Hz within 1 %)`);
+  const c = await renderOffline([{ t: 0.1, click: true, accent: false }], 0.4, SR), cx = mono(c);
+  let cp = 0; for (const s of cx) cp = Math.max(cp, Math.abs(s));
+  out.push(pass(cp > 0.05 && cp <= 1) + `metronome click is audible (peak ${cp.toFixed(3)})`);
+}
+// 4. onsets in the rendered lesson audio match the timeline
+async function onsets(id, maxN) {
+  const v = new Viewer(document.getElementById('host')); v.active = false;
+  v.load(LESSON_BY_ID[id], 0); v.active = false;
+  const items = v.perf.audioItems(false).filter((i) => i.kind === 'pluck' && i.t >= 0);
+  const evs = items.slice(0, maxN).map((i) => ({ t: i.t + 0.2, midi: i.midi, vel: i.vel }));
+  const dur = evs[evs.length - 1].t + 1.2;
+  const b = await renderOffline(evs, dur, SR), x = mono(b);
+  const W = Math.floor(0.010 * SR), E = [];   // peak amplitude per 10 ms (robust to the wave's own oscillation)
+  for (let k = 0; k + W < x.length; k += W) { let s = 0; for (let i = 0; i < W; i++) s = Math.max(s, Math.abs(x[k + i])); E.push(s); }
+  let worst = 0, missed = 0;
+  const starts = []; for (const e of evs) if (!starts.length || e.t - starts[starts.length - 1] > 0.05) starts.push(e.t);
+  const offs = [];
+  for (const t0 of starts) {
+    const k0 = Math.floor(t0 / 0.010);
+    let found = -1;
+    for (let k = k0 - 6; k <= k0 + 6; k++) { const before = Math.max(1e-6, E[k - 1] || 0); if (E[k] > 1.5 * before && E[k] - before > 0.01) { found = k; break; } }
+    if (found < 0) { missed++; continue; }
+    const off = (found * 0.010 - t0) * 1000; offs.push(off.toFixed(0)); worst = Math.max(worst, Math.abs(off));
+  }
+  window.__d = offs;
+  v.dispose();
+  return { n: starts.length, worst, missed };
+}
+{
+  const r = await onsets('twinkle', 14);
+  out.push(pass(r.missed === 0 && r.worst <= 30) + `Twinkle: ${r.n} note starts found in the audio, worst ${r.worst.toFixed(1)} ms from the timeline, ${r.missed} missed`);
+  const r2 = await onsets('strum', 8);
+  out.push(pass(r2.missed === 0 && r2.worst <= 30) + `Strum: ${r2.n} strokes found in the audio, worst ${r2.worst.toFixed(1)} ms from the timeline, ${r2.missed} missed`);
+}
+rows.push('offsets ms ' + (window.__d || []).join(' '));
+rows.forEach((r) => out.push('  ' + r));
+document.getElementById('out').textContent = out.join('\n') + '\nDONE';
+</script>
