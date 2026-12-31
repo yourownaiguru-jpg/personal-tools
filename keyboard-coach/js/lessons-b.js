@@ -100,7 +100,7 @@ export const LESSONS_B = [
   ] },
 
   { id: 'small', title: 'Small space set-up', cam: 'room', blurb: 'A keyboard on a desk or stand in a flat, with a small stool and a clear space for the feet.', venue: 'small', actors: pick('A'), init: { A: { pose: 'sitReady', ik: '' } }, steps: [
-    S('A corner is enough', 'A narrow keyboard, a desk or X-stand, and a stool tucked away after practice. Keep the keyboard height so the forearms are level.', { cam: 'room', hold: 3, A: { pose: 'sitReady' }, play: { pos: CP } }),
+    S('A corner is enough', 'A narrow keyboard, a desk or X-stand, and a stool tucked away after practice. Keep the keyboard height so the forearms are level.', { cam: { at: [0, 0.8, -0.3], d: 2.4, az: 18, el: 20 }, hold: 3, A: { pose: 'sitReady' }, play: { pos: CP } }),
     S('Quiet practice', 'Headphones or a volume knob keep neighbours happy. Keep the volume low enough to hear yourself and speak.', { cam: 'hands', A: { pose: 'sitReady' }, play: { bpm: 70, pos: CP, rh: 'E4.3 D4.2 C4.1 D4.2 E4.3*2', lead: 0.5 } }),
   ] },
 ];
