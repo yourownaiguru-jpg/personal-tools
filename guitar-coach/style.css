@@ -181,3 +181,14 @@ table.cmp thead th { background: #eaf3ef; }
 .start-card{border:2px solid #d9a441}
 .start-card h2{margin:0 0 6px;font-size:18px}
 .start-card p{margin:0 0 10px}
+
+/* Chord diagrams beside a chord step */
+.cap-chord:empty { display: none; }
+.cap-chord { margin-top: 8px; }
+.chord { display: inline-block; padding: 8px 10px; border: 1px solid #d9c6aa; border-radius: 10px; background: #fffaf2; }
+.chord-name { font-weight: 800; margin-bottom: 4px; }
+.chord-grid { display: grid; grid-template-columns: repeat(6, 22px); gap: 3px; justify-content: start; }
+.chord .cell { height: 22px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #3b2a1a; border-bottom: 1px solid #e6d7c0; }
+.chord .cell.top { height: 18px; border-bottom: 2px solid #3b2a1a; }
+.chord .cell.dot { color: #fff; background: #b8532a; border-radius: 50%; width: 18px; height: 18px; margin: 2px auto; border-bottom: 0; }
+.chord-strings { font-size: 11px; color: #6b5b4b; margin-top: 4px; }
