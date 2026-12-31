@@ -46,7 +46,7 @@ Drums 39/0, Keyboard 42/0, Tabla 44/0). In Chrome, badminton's 15-minute start o
 13. **Hand and finger detail.** The hands are simple blocks and the finger curl is crude in most coaches.
 14. **Mobile layout.** Checked at 390 px wide for Guitar, Keyboard, Drums, Tabla, Badminton and Basketball: no sideways scroll. Not checked: every tab on every coach.
     Original note:  Phone widths were not checked for Guitar, Keyboard, Tabla or Guitar's sound panel.
-15. **Real-device checks: needs a phone (not done).** Audio timing and speed on a real phone are still untested; I can only check layout at phone width in a desktop browser.
+15. **Real-device checks: partly done.** Checked in a 390 px-wide frame for all 13 coaches: no sideways scroll, and each 3D stage has a sized canvas (the drum bug from item 11 would have shown here). Still needs a real phone: audio timing and speed, and touch behaviour, cannot be checked on a desktop.
 16. **Real content review: needs a teacher (not done).** A teacher or coach should review the drill lists (108 guitar, 100 tabla,
     92 keyboard, 89 drums) and the tabla stroke choices, which differ between schools.
 17. **Ask the friend: needs you to send it (not done).** Three questions: what did you expect, where did you stop, would you use it
