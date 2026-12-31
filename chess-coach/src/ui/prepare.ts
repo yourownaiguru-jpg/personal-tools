@@ -2,7 +2,7 @@
 // back to Chess Practice. Plain HTML strings plus small mini-boards for the examples.
 import type { Color } from '../shared/types'
 import { PREP_BANDS, type PrepBand } from '../coach/prepare'
-import { PUZZLES } from '../coach/prepareExamples'
+import { PUZZLES, GAME_EXAMPLES } from '../coach/prepareExamples'
 import { escapeHtml } from './helpers'
 import { diagram } from './diagram'
 import { Position } from '../engine'
@@ -36,7 +36,7 @@ export function prepBandHtml(b: PrepBand): string {
       <h4>What to look for on every move</h4>${list(t.lookFor)}
       <h4>Mistakes that cost points</h4>${list(t.mistakes)}
       <h4>Worked examples</h4>
-      ${t.examples.map(e => `<div class="prep-example" data-puzzle="${escapeHtml(e.puzzle)}"><p class="muted small">${escapeHtml(e.note)}</p></div>`).join('')}
+      ${t.examples.map(e => `<div class="prep-example" ${e.game ? `data-game="${escapeHtml(e.game)}"` : `data-puzzle="${escapeHtml(e.puzzle ?? '')}"`}><p class="muted small">${escapeHtml(e.note)}</p></div>`).join('')}
       <p class="prep-link"><a href="${PRACTICE}?day=${t.practiceDay}">Practise this in Chess Practice, Day ${t.practiceDay}</a></p>
       <p class="muted small">Look up: ${t.concepts.map(c => escapeHtml(c)).join(', ')}.</p>
     </details>`).join('')
@@ -53,8 +53,9 @@ export function prepBandHtml(b: PrepBand): string {
 
 /** Fill each example slot with a diagram of the puzzle position, the first move's squares highlighted, and the answer line. */
 export function mountExamples(root: HTMLElement): void {
-  root.querySelectorAll<HTMLElement>('[data-puzzle]').forEach((slot) => {
-    const p = PUZZLES.find(x => x.id === slot.dataset.puzzle)
+  root.querySelectorAll<HTMLElement>('[data-puzzle],[data-game]').forEach((slot) => {
+    const game = GAME_EXAMPLES.find(x => x.id === slot.dataset.game)
+    const p = game ? { id: game.id, prompt: game.prompt, fen: game.fen, solution: game.solution } : PUZZLES.find(x => x.id === slot.dataset.puzzle)
     if (!p) return
     const side = (p.fen.split(' ')[1] === 'b' ? 'b' : 'w') as Color
     // highlight the squares of the first move of the solution, found by the engine from the position
@@ -63,6 +64,9 @@ export function mountExamples(root: HTMLElement): void {
     const hl = first ? [first.from, first.to] : []
     const wrap = document.createElement('div')
     wrap.className = 'prep-puzzle'
+    if (game) {
+      const src = document.createElement('p'); src.className = 'muted small'; src.textContent = 'Source: ' + game.source; wrap.append(src)
+    }
     const title = document.createElement('p')
     const strong = document.createElement('b'); strong.textContent = p.prompt; title.append(strong)
     const line = document.createElement('p')

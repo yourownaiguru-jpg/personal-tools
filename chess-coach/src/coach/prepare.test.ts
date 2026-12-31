@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { Position } from '../engine'
 import { PREP_BANDS, prepBandFor } from './prepare'
-import { PUZZLES } from './prepareExamples'
+import { PUZZLES, GAME_EXAMPLES } from './prepareExamples'
 
 const byId = new Map(PUZZLES.map(p => [p.id, p]))
+const gameIds = new Set(GAME_EXAMPLES.map(g => g.id))
 
 describe('event preparation content', () => {
   it('bands cover 0 to 2000 with no gaps', () => {
@@ -31,7 +32,8 @@ describe('event preparation content', () => {
 
   it('every example points at a verified puzzle', () => {
     for (const b of PREP_BANDS) for (const t of b.topics) for (const e of t.examples) {
-      expect(byId.has(e.puzzle), `${e.puzzle} missing`).toBe(true)
+      if (e.game) expect(gameIds.has(e.game), `${e.game} missing`).toBe(true)
+      else expect(byId.has(e.puzzle ?? ''), `${e.puzzle} missing`).toBe(true)
       expect(e.note.length).toBeGreaterThan(10)
     }
   })
@@ -42,6 +44,17 @@ describe('event preparation content', () => {
       for (const san of p.solution) {
         const m = pos.legalMoves().find(mv => pos.san(mv) === san)
         expect(m, `${p.id}: ${san} not legal in ${pos.toFEN()}`).toBeDefined()
+        pos = pos.play(m!)
+      }
+    }
+  })
+
+  it('every game example replays legally from its position', () => {
+    for (const g of GAME_EXAMPLES) {
+      let pos = Position.fromFEN(g.fen)
+      for (const san of g.solution) {
+        const m = pos.legalMoves().find(mv => pos.san(mv) === san)
+        expect(m, `${g.id}: ${san} not legal in ${pos.toFEN()}`).toBeDefined()
         pos = pos.play(m!)
       }
     }
