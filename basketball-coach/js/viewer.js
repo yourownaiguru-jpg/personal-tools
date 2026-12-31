@@ -1,8 +1,10 @@
 // The 3D stage: renders a lesson (a list of steps) with players, the ball, marks and a camera you can drag.
 /* global THREE */
 import { createActor, applyState, fullPose, lerpPose, handWorld, makeBall, BALL_R } from './rig.js';
+import { NCH, buildTrack, unpackPose } from './timeline.js';
 import { buildHall, buildLights, buildMark, makeLabel, tubeFor, COURT } from './world.js';
 import { POSES } from './poses.js';
+import { Look, PRESETS } from './fx.js';
 
 const T = THREE;
 const D2R = Math.PI / 180;
@@ -20,8 +22,29 @@ export const CAMS = {
   hoop: { at: [0, 2.6, 0], d: 7, az: 25, el: 10 },
 };
 
-const DRIB_RATE = 1.3; // dribbles per second
-const _h1 = new T.Vector3(), _h2 = new T.Vector3();
+const DRIB_RATE = 1.3;   // dribbles per second
+const DRIB_RAMP = 0.4;   // seconds the hand takes to wind into / out of a dribble
+const HOLD_BLEND = 0.14; // seconds the ball glides to a new holder or hand instead of jumping
+const CLOCK_TAU = 0.07;  // seconds: smoothing of the drawn clock while playing
+const CAM_OMEGA = 7.5;   // 1/s: stiffness of each of the two camera springs (about 1 s to settle in all)
+
+// Look presets per venue (merged over fx.js PRESETS.indoor). The gym is lit by its own fixtures and window shafts (given by the hall);
+// the driveway is a sunny afternoon with the sun behind the camera, so faces and the house front are lit and shadows fall towards the house.
+export const LOOKS = {
+  court: {
+    sky: { top: '#4f79b0', horizon: '#d6e0e6', sunDir: [0.42, 0.8, 0.43], sunColor: '#fff0d2', clouds: 0.5, turbidity: 2.5 },
+    exposure: 0.92, outputGamma: 1.0, envIntensity: 0.42,
+    shafts: [], reflectFloor: { mesh: null, strength: 0.55, roughness: 0.35 },
+    sun: { intensity: 0.85 }, hemi: 0.5,
+  },
+  driveway: {
+    sky: { top: '#2f6fbf', horizon: '#bcd8ee', sunDir: [-0.38, 0.62, 0.68], sunColor: '#fff1d6', clouds: 0.62, turbidity: 2.2 },
+    exposure: 0.9, outputGamma: 1.0, envIntensity: 0.65,
+    shafts: [], godrays: { sun: true, strength: 0.55 }, reflectFloor: { mesh: null, strength: 0.18, roughness: 0.6 },
+    sun: { intensity: 1.0 }, hemi: 0.55,
+  },
+};
+const _h1 = new T.Vector3(), _h2 = new T.Vector3(), _b1 = new T.Vector3();
 const _upv = new T.Vector3();
 const _up = (y) => _upv.set(0, y, 0);
 // the pose a dribbling hand pushes down to: "dribbleR" -> "dribbleRLow"
@@ -32,6 +55,7 @@ function lowOf(spec) {
 }
 const ease = (u) => u * u * (3 - 2 * u);
 const lerp = (a, b, u) => a + (b - a) * u;
+const sstep = (u) => { u = u < 0 ? 0 : u > 1 ? 1 : u; return u * u * (3 - 2 * u); };
 const shortAngle = (a, b) => { let d = (b - a) % 360; if (d > 180) d -= 360; if (d < -180) d += 360; return d; };
 
 export function resolvePose(spec) {
@@ -59,11 +83,16 @@ export class Viewer {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = T.PCFSoftShadowMap;
     this.scene = new T.Scene();
-    this.scene.background = new T.Color('#f3e3cc');
-    this.scene.fog = new T.Fog('#f3e3cc', 40, 90);
+    this.scene.background = new T.Color('#f3e3cc'); // only used when the look pipeline cannot start
+    this.scene.fog = new T.Fog('#f3e3cc', 70, 170);
     this.camera = new T.PerspectiveCamera(38, 1, 0.1, 160);
     buildLights(this.scene, small ? 1024 : 2048);
-    this.hall = buildHall(this.scene);
+    this.hall = buildHall(this.scene, { quality: opts.quality || 'auto' }); // quality: 'high' | 'low' | 'auto' (low builds fewer trees / grass blades and smaller textures, and lets the governor start lower)
+    // cinematic look (sky, env map, grade, reflections, shafts); plain rendering if it cannot start
+    this.look = null; this._venue = null;
+    try { this.look = new Look(this.renderer, this.scene, this.camera, LOOKS.court); } catch (e) { this.look = null; if (window.console) console.warn('Look disabled:', e && e.message); }
+    if (this.look && opts.quality) this.look.setQuality(opts.quality);
+    this._setVenue('court');
     this.actors = {};
     this.ball = makeBall();
     this.ball.visible = false;
@@ -75,6 +104,7 @@ export class Viewer {
     this.t = 0; this.playing = false; this.speed = 1;
     this.cam = { ...CAMS.behind, at: [...CAMS.behind.at] };
     this.camGoal = { ...this.cam, at: [...this.cam.at] };
+    this._cv = null; this._rt = 0; this._rv = 0; this._relax = 0;
     this.userCam = false;
     this.needsRender = true;
     this.active = true;
@@ -94,6 +124,7 @@ export class Viewer {
     this.lesson = lesson;
     // actors
     for (const a of Object.values(this.actors)) this.scene.remove(a.root);
+    if (this.look) { this.look.clearBlobs(); this.look.addBlob(this.ball, BALL_R * 1.5, { fade: true, opacity: 0.5 }); }
     this.actors = {};
     for (const [id, cfg] of Object.entries(lesson.actors || {})) {
       const a = createActor(cfg);
@@ -105,6 +136,7 @@ export class Viewer {
       }
       this.scene.add(a.root);
       this.actors[id] = a;
+      if (this.look) this.look.addBlob(a.root, 0.55 * (cfg.scale || 1));
     }
     // resolve state timeline
     const ids = Object.keys(this.actors);
@@ -135,6 +167,23 @@ export class Viewer {
       clock += st._dur + st._hold;
     });
     this.total = clock;
+    // one smooth timeline per actor (see timeline.js), plus one for the "pushed down" dribble pose, and where each dribble run starts
+    const spans = lesson.steps.map((st, i) => ({ s: this.starts[i], e: this.starts[i] + st._dur }));
+    const lowOfState = (c) => { const o = {}; for (const id of ids) o[id] = { x: c[id].x, z: c[id].z, face: c[id].face, pose: c[id].low || c[id].pose }; return o; };
+    const lowStart = lowOfState(this.startStates), lowSteps = this.stepStates.map(lowOfState);
+    this.tracks = {}; this.lowTracks = {};
+    for (const id of ids) { this.tracks[id] = buildTrack(id, this.startStates, this.stepStates, spans, this.total); this.lowTracks[id] = buildTrack(id, lowStart, lowSteps, spans, this.total); }
+    const isDrib = (h) => h === 'dribR' || h === 'dribL';
+    this.drib = lesson.steps.map(() => ({}));
+    lesson.steps.forEach((st, i) => {
+      for (const id of ids) {
+        const mode = this.stepStates[i][id].hold, prev = i === 0 ? this.startStates[id].hold : this.stepStates[i - 1][id].hold;
+        const next = i + 1 < lesson.steps.length ? this.stepStates[i + 1][id].hold : mode;
+        if (!isDrib(mode)) continue;
+        this.drib[i][id] = { t0: prev === mode && i > 0 ? this.drib[i - 1][id].t0 : (prev === mode ? 0 : this.starts[i]), rampIn: prev !== mode, rampOut: next !== mode, end: this.starts[i] + st._dur + st._hold };
+      }
+    });
+    this._rt = 0; this._rv = 0; this._relax = 0;
     // ball events: "hold" (attached to a player) and flights (need actor poses at the times they start and end)
     this.flights = [];
     this.events = [];
@@ -163,8 +212,9 @@ export class Viewer {
     });
     this.events.sort((a, b) => a.t0 - b.t0 || (a.type === 'hold' ? -1 : 1));
     this.ball0 = lesson.init && lesson.init.ball ? new T.Vector3(...lesson.init.ball) : null;
-    this.hall.setVenue(lesson.venue || 'court');
+    this._setVenue(lesson.venue || 'court');
     let hh = lesson.hoop || COURT.rimH;
+    this.hoop0 = hh;
     this.hoopAt = lesson.steps.map((st) => { if (st.hoop) hh = st.hoop; return hh; });
     // marks + trails per step
     this.marksRoot.clear();
@@ -188,10 +238,40 @@ export class Viewer {
     // camera
     this.userCam = false;
     this.camGoal = camCfg(lesson.cam || 'behind');
-    this.cam = { ...this.camGoal, at: [...this.camGoal.at] };
+    this.cam = { ...this.camGoal, at: [...this.camGoal.at] }; this._cv = null;
     this._lastStep = -1;
     this.seekStep(stepIndex);
   }
+
+  // switch between the gym and the driveway: visibility, fog, look preset, reflecting floor, light shafts, sun
+  _setVenue(v) {
+    v = v === 'driveway' ? 'driveway' : 'court';
+    if (this._venue === v) return;
+    this._venue = v;
+    this.hall.setVenue(v);
+    const inf = this.hall.info[v];
+    if (this.scene.fog) { this.scene.fog.near = inf.fog[0]; this.scene.fog.far = inf.fog[1]; }
+    if (this.hall.info.court.ceiling) this.hall.info.court.ceiling.visible = true;
+    const L = this.look;
+    if (!L) { this.scene.background.set(v === 'driveway' ? '#bcd8ee' : '#e9dcc6'); if (this.scene.fog) this.scene.fog.color.copy(this.scene.background); return; }
+    L.setPreset(LOOKS[v]);
+    L.setFloor(inf.floor, inf.extraFloors || []); // the painted areas get the same reflection shader
+    L.clearShafts();
+    for (const d of inf.lights || []) L.addShaft(d);
+    this._placeSun();
+    this._ceilingHidden = false; if (L.shaftGroup) L.shaftGroup.visible = true;
+  }
+
+  // the sun follows the action area: soft shadow map around the court centre
+  _placeSun() {
+    const L = this.look && this.look.sunLight; if (!L) return;
+    const d = this.look.sky.uSunDir.value, tgt = [0, 0, this._venue === 'driveway' ? 4.5 : 6];
+    L.target.position.set(...tgt); L.target.updateMatrixWorld();
+    L.position.set(tgt[0] + d.x * 24, tgt[1] + d.y * 24, tgt[2] + d.z * 24);
+    const c = L.shadow.camera; c.left = -13; c.right = 13; c.top = 13; c.bottom = -13; c.near = 1; c.far = 60; c.updateProjectionMatrix();
+  }
+
+  setQuality(q) { if (this.look) this.look.setQuality(q); this.needsRender = true; }
 
   // a point in the world: [x, y, z], or 'A.two' = where the ball sits for player A in that hold mode at time t
   _point(spec, t) {
@@ -265,38 +345,29 @@ export class Viewer {
     }
   }
 
+  // pure function of t: places every actor exactly where the timelines say (and sets actor.drib for the dribbling hand)
   _evalActors(t) {
+    const o = this._o || (this._o = new Float64Array(NCH)), lo = this._lo || (this._lo = new Float64Array(NCH)), vel = this._vel || (this._vel = [0, 0]), g = this._g || (this._g = {});
     const i = this.stepAt(t);
-    const st = this.lesson.steps[i];
-    const u = Math.min(1, Math.max(0, (t - this.starts[i]) / st._dur));
-    const e = ease(u);
-    const from = i === 0 ? this.startStates : this.stepStates[i - 1];
-    const to = this.stepStates[i];
     for (const id of Object.keys(this.actors)) {
-      const a = from[id], b = to[id];
-      const actor = this.actors[id];
-      const dx = b.x - a.x, dz = b.z - a.z, dist = Math.hypot(dx, dz);
-      const face = a.face + shortAngle(a.face, b.face) * e;
-      let gait = null;
-      if (dist > 0.3 && u > 0 && u < 1) {
-        const du = 0.02, sp = Math.max(0, (ease(Math.min(1, u + du)) - ease(Math.max(0, u - du))) / (Math.min(1, u + du) - Math.max(0, u - du))) * dist / st._dur;
-        const amp = Math.min(1, sp / 1.2) * Math.min(1, dist / 0.8);
-        const fr = face * Math.PI / 180, c = Math.cos(fr), sn = Math.sin(fr);
-        const lx = (dx * c - dz * sn) / dist, lz = (dx * sn + dz * c) / dist;
-        gait = { phase: (dist * e) / 0.5 * Math.PI, amp, mx: lx, mz: lz };
-      }
-      const state = { x: lerp(a.x, b.x, e), z: lerp(a.z, b.z, e), face, pose: lerpPose(a.pose, b.pose, e), gait };
+      const tr = this.tracks[id], actor = this.actors[id];
+      const k = tr.eval(t, o, vel);
+      const gait = tr.gait(t, o, vel, k, g);
+      const state = { x: o[0], z: o[1], face: o[2], pose: unpackPose(o), gait };
       actor.drib = null;
-      const mode = b.hold;
-      if ((mode === 'dribR' || mode === 'dribL') && b.low) {
-        // the hand pushes the ball down and follows it back up. p runs 0..1 once per bounce.
+      const b = this.stepStates[i][id], mode = b.hold, run = this.drib[i][id];
+      if (run && b.low) {
+        // the hand pushes the ball down and follows it back up. p runs 0..1 once per bounce, counted from the start of the dribble run.
         const side = mode === 'dribR' ? 'r' : 'l';
-        const lowP = lerpPose(a.low || a.pose, b.low, e);
-        const p = (t * DRIB_RATE) % 1;
-        const sHand = p < 0.25 ? ease(p / 0.25) : 1 - ease(Math.min(1, (p - 0.25) / 0.7));
-        const hi = { ...state }, lo = { ...state, pose: lowP };
+        this.lowTracks[id].eval(t, lo);
+        const p = (((t - run.t0) * DRIB_RATE) % 1 + 1) % 1;
+        let w = run.rampIn ? sstep((t - this.starts[i]) / DRIB_RAMP) : 1;
+        if (run.rampOut) w *= 1 - sstep((t - (run.end - DRIB_RAMP)) / DRIB_RAMP);
+        const sHand = p < 0.25 ? sstep(p / 0.25) : 1 - sstep(Math.min(1, (p - 0.25) / 0.7));
+        const lowP = lerpPose(state.pose, unpackPose(lo), w);
+        const hi = { ...state }, lw = { ...state, pose: lowP };
         applyState(actor, hi); const hiPos = handWorld(actor, side, new T.Vector3()).add(_up(-0.1));
-        applyState(actor, lo); const loPos = handWorld(actor, side, new T.Vector3()).add(_up(-0.1));
+        applyState(actor, lw); const loPos = handWorld(actor, side, new T.Vector3()).add(_up(-0.1));
         state.pose = lerpPose(state.pose, lowP, sHand);
         actor.drib = { p, hiPos, loPos, side };
       }
@@ -304,22 +375,55 @@ export class Viewer {
     }
   }
 
+  // where the ball is under event `ev` at time t
+  _ballAt(ev, t, out) {
+    if (ev.type === 'hold') {
+      const a = this.actors[ev.id];
+      if (ev.mode === 'dribR' || ev.mode === 'dribL') {
+        const d = a.drib;
+        if (d) {
+          const p = d.p;
+          if (p < 0.25) return handWorld(a, d.side, out).add(_up(-0.1));
+          if (p < 0.45) { const v = (p - 0.25) / 0.2; return out.set(d.loPos.x, BALL_R + (d.loPos.y - BALL_R) * (1 - v * v), d.loPos.z); }
+          const v = (p - 0.45) / 0.55;
+          return out.set(lerp(d.loPos.x, d.hiPos.x, v), BALL_R + (d.hiPos.y - BALL_R) * (1 - (1 - v) * (1 - v)), lerp(d.loPos.z, d.hiPos.z, v));
+        }
+        return this._heldPos(a, ev.mode === 'dribR' ? 'rt' : 'lt', out);
+      }
+      return this._heldPos(a, ev.mode, out);
+    }
+    if (ev.type === 'flight') return this._flightPos(ev, Math.min(1, Math.max(0, (t - ev.t0) / ev.len)), out);
+    return out.set(0, BALL_R, 0);
+  }
+
+  // seek: the logical clock and the clock we draw are the same, and nothing is smoothed
   setTime(t, { stepEvent = true } = {}) {
     this.t = Math.max(0, Math.min(this.total, t));
-    this._evalActors(this.t);
-    const i = this.stepAt(this.t);
+    this._rt = this.t; this._rv = 0; this._relax = 0;
+    this._show(this.t, stepEvent);
+  }
+
+  // draw the scene at (render) time t
+  _show(t, stepEvent = true) {
+    this._evalActors(t);
+    const i = this.stepAt(t);
     // marks
     if (i !== this._lastStep) {
       this.markGroups.forEach((g, k) => { g.visible = k === i; });
       this._lastStep = i;
-      this.hoops.forEach((h) => h.userData.setHeight(this.hoopAt[i]));
       const st = this.lesson.steps[i];
       if (st.cam && !this.userCam) this.camGoal = camCfg(st.cam, this);
       if (stepEvent && this.onstep) this.onstep(i);
     }
-    // the ball: the latest event decides where it is
-    let ev = null;
-    for (const e of this.events) if (this.t >= e.t0) ev = e;
+    // the hoop glides to its new height with the step
+    {
+      const h0 = i > 0 ? this.hoopAt[i - 1] : this.hoop0, h1 = this.hoopAt[i], st = this.lesson.steps[i];
+      const hy = h0 === h1 ? h1 : lerp(h0, h1, sstep((t - this.starts[i]) / st._dur));
+      this.hoops.forEach((h) => h.userData.setHeight(hy));
+    }
+    // the ball: the latest event decides where it is; a new holder or hand is reached with a short glide, not a jump
+    let ev = null, prev = null;
+    for (const e of this.events) if (t >= e.t0) { prev = ev; ev = e; }
     const ball = this.ball;
     ball.rotation.set(0, 0, 0);
     ball.userData.mesh.rotation.set(0, 0, 0);
@@ -329,20 +433,15 @@ export class Viewer {
       ball.visible = false;
     } else if (ev.type === 'hold') {
       ball.visible = true;
-      const a = this.actors[ev.id];
-      if (ev.mode === 'dribR' || ev.mode === 'dribL') {
-        const d = a.drib;
-        if (d) {
-          const hand = handWorld(a, d.side, new T.Vector3()).add(_up(-0.1));
-          const p = d.p;
-          if (p < 0.25) ball.position.copy(hand);
-          else if (p < 0.45) { const v = (p - 0.25) / 0.2; ball.position.set(lerp(d.loPos.x, d.loPos.x, v), BALL_R + (d.loPos.y - BALL_R) * (1 - v * v), d.loPos.z); }
-          else { const v = (p - 0.45) / 0.55; ball.position.set(lerp(d.loPos.x, d.hiPos.x, v), BALL_R + (d.hiPos.y - BALL_R) * (1 - (1 - v) * (1 - v)), lerp(d.loPos.z, d.hiPos.z, v)); }
-        } else this._heldPos(a, ev.mode === 'dribR' ? 'rt' : 'lt', ball.position);
-      } else this._heldPos(a, ev.mode, ball.position);
+      this._ballAt(ev, t, ball.position);
+      if (prev && prev.type !== 'hide' && t - ev.t0 < HOLD_BLEND && t >= ev.t0 && ev.t0 > 0) {
+        const s = sstep((t - ev.t0) / HOLD_BLEND);
+        this._ballAt(prev, t, _b1);
+        ball.position.lerpVectors(_b1, ball.position, s);
+      }
     } else {
       ball.visible = true;
-      const u = Math.min(1, (this.t - ev.t0) / ev.len);
+      const u = Math.min(1, (t - ev.t0) / ev.len);
       this._flightPos(ev, u, ball.position);
       if (ev.spin) ball.userData.mesh.rotation.x = ev.spin * Math.PI * 2 * u;
     }
@@ -362,8 +461,8 @@ export class Viewer {
     for (const tr of this.trails) {
       const fl = tr.userData.flight;
       const idx = this.flights.indexOf(fl);
-      const curIdx = f ? this.flights.indexOf(f) : (ev ? this.flights.filter((x) => x.t0 <= this.t).length - 1 : -1);
-      const prog = fl === f ? Math.min(1, (this.t - fl.t0) / fl.len) : (idx <= curIdx ? 1 : 0);
+      const curIdx = f ? this.flights.indexOf(f) : (ev ? this.flights.filter((x) => x.t0 <= t).length - 1 : -1);
+      const prog = fl === f ? Math.min(1, (t - fl.t0) / fl.len) : (idx <= curIdx ? 1 : 0);
       tr.visible = prog > 0 && idx >= curIdx - 1 && fl.step >= i - 1;
       tr.material.opacity = idx === curIdx ? 0.85 : 0.25;
       tr.geometry.setDrawRange(0, Math.floor((tr.userData.total * prog) / 3) * 3);
@@ -406,22 +505,58 @@ export class Viewer {
     const dt = Math.max(0, Math.min(0.1, (now - this._last) / 1000));
     this._last = now;
     if (!this.active || !this.lesson) return;
+    // The springs below run on a steady frame interval (a running average of dt), not on each jittery timestamp: that is
+    // what removes the jitter. A one-off hitch moves things only a little and they catch up smoothly.
+    this._dtF = (this._dtF || 1 / 60) + (Math.min(dt, 0.05) - (this._dtF || 1 / 60)) * 0.08;
+    const df = Math.min(this._dtF, 0.05);
     if (this.playing) {
       let t = this.t + dt * this.speed;
-      if (t >= this.total) { t = this.total; this.setTime(t); this.playing = false; this._playChanged(); if (this.onend) this.onend(); }
-      else this.setTime(t);
+      if (t >= this.total) { t = this.total; this.t = t; this.playing = false; this._relax = 0.6; this._playChanged(); if (this.onend) this.onend(); }
+      else this.t = t;
       if (this.ontick) this.ontick(this.t, this.total);
     }
-    // ease the camera towards its goal
-    const k = 1 - Math.pow(0.0015, dt);
-    const c = this.cam, g = this.camGoal;
-    const moving = Math.abs(shortAngle(c.az, g.az)) > 0.05 || Math.abs(c.el - g.el) > 0.05 || Math.abs(c.d - g.d) > 0.01 || c.at.some((v, j) => Math.abs(v - g.at[j]) > 0.002);
-    if (moving) {
-      c.az += shortAngle(c.az, g.az) * k; c.el = lerp(c.el, g.el, k); c.d = lerp(c.d, g.d, k);
-      c.at = c.at.map((v, j) => lerp(v, g.at[j], k));
-      this.needsRender = true;
+    // the clock we draw chases the logical clock with a critically damped spring: uneven frame times are absorbed and
+    // everything (bodies, ball, marks) stays on one consistent time. Seeking snaps it, pausing lets it settle.
+    if (this.playing || this._relax > 0) {
+      const w = 2 / CLOCK_TAU, x = w * df, ex = Math.exp(-x);
+      const d = this._rt - this.t, tmp = (this._rv + w * d) * df;
+      this._rt = this.t + (d + tmp) * ex; this._rv = (this._rv - w * tmp) * ex;
+      if (!this.playing) { this._relax -= df; if (Math.abs(this._rt - this.t) < 2e-4 || this._relax <= 0) { this._rt = this.t; this._rv = 0; this._relax = 0; } }
+      this._show(Math.max(0, Math.min(this.total, this._rt)));
     }
-    if (this.needsRender) { this._placeCamera(); this.renderer.render(this.scene, this.camera); this.needsRender = false; }
+    // the camera chases its goal through two critically damped springs in series (exact for any frame time): velocity AND
+    // acceleration start from zero, so a camera cut glides in instead of kicking off.
+    const c = this.cam, g = this.camGoal;
+    if (!this._cv) this._cv = { mid: { az: c.az, el: c.el, d: c.d, x: c.at[0], y: c.at[1], z: c.at[2] }, v1: { az: 0, el: 0, d: 0, x: 0, y: 0, z: 0 }, v2: { az: 0, el: 0, d: 0, x: 0, y: 0, z: 0 } };
+    const cv = this._cv, m = cv.mid;
+    const w = CAM_OMEGA, ex = Math.exp(-w * df);
+    const spring = (cur, goal, vel, key) => {
+      const d = cur - goal, tmp = (vel[key] + w * d) * df;
+      vel[key] = (vel[key] - w * tmp) * ex;
+      return goal + (d + tmp) * ex;
+    };
+    const err = Math.abs(shortAngle(c.az, g.az)) + Math.abs(c.el - g.el) + Math.abs(c.d - g.d) + Math.abs(c.at[0] - g.at[0]) + Math.abs(c.at[1] - g.at[1]) + Math.abs(c.at[2] - g.at[2]);
+    const vel = Object.values(cv.v1).concat(Object.values(cv.v2)).reduce((a, b) => a + Math.abs(b), 0);
+    if (err > 0.004 || vel > 0.01) {
+      m.az = g.az - shortAngle(m.az, g.az); c.az = m.az - shortAngle(c.az, m.az); // each stage takes the shortest way round
+      m.az = spring(m.az, g.az, cv.v1, 'az'); m.el = spring(m.el, g.el, cv.v1, 'el'); m.d = spring(m.d, g.d, cv.v1, 'd');
+      m.x = spring(m.x, g.at[0], cv.v1, 'x'); m.y = spring(m.y, g.at[1], cv.v1, 'y'); m.z = spring(m.z, g.at[2], cv.v1, 'z');
+      c.az = spring(c.az, m.az, cv.v2, 'az'); c.el = spring(c.el, m.el, cv.v2, 'el'); c.d = spring(c.d, m.d, cv.v2, 'd');
+      c.at = [spring(c.at[0], m.x, cv.v2, 'x'), spring(c.at[1], m.y, cv.v2, 'y'), spring(c.at[2], m.z, cv.v2, 'z')];
+      this.needsRender = true;
+    } else if (err > 0) {
+      c.az = g.az; c.el = g.el; c.d = g.d; c.at = [...g.at]; this._cv = null; this.needsRender = true;
+    }
+    if (this.look) {
+      this.look.update(dt);
+      if (this.hall.update && this.needsRender) this.hall.update(this.look.time); // trees and grass sway
+      if (this.look.idleFps && now - (this._idleAt || 0) > 1000 / this.look.idleFps) { this._idleAt = now; this.needsRender = true; }
+    }
+    if (this.needsRender) {
+      this._placeCamera();
+      if (this.look) this.look.render(); else this.renderer.render(this.scene, this.camera);
+      this.needsRender = false;
+    }
   }
 
   _placeCamera() {
@@ -431,6 +566,12 @@ export class Viewer {
     this.camera.lookAt(c.at[0], c.at[1], c.at[2]);
     if (c.el > 80) this.camera.up.set(0, 0, -1); else this.camera.up.set(0, 1, 0);
     this.camera.lookAt(c.at[0], c.at[1], c.at[2]);
+    // from above the gym roof the trusses, fixtures and light shafts would only be in the way
+    const inf = this.hall.info[this._venue];
+    if (inf && inf.ceiling) {
+      const hide = this.camera.position.y > inf.ceilingY;
+      if (inf.ceiling.visible === hide) { inf.ceiling.visible = !hide; if (this.look && this.look.shaftGroup) this.look.shaftGroup.visible = !hide; }
+    }
   }
 
   resize() {
@@ -438,7 +579,7 @@ export class Viewer {
     const w = this.host.clientWidth || 600, h = this.host.clientHeight || 400;
     if (this._w === w && this._h === h) return;
     this._w = w; this._h = h;
-    this.renderer.setSize(w, h, false);
+    if (this.look) this.look.resize(w, h, Math.min(window.devicePixelRatio || 1, 2)); else this.renderer.setSize(w, h, false);
     this.canvas.style.width = '100%'; this.canvas.style.height = '100%';
     this.camera.aspect = w / h;
     // wide stage: normal fov; tall/narrow stage: widen so the court still fits
@@ -466,7 +607,7 @@ export class Viewer {
       const dx = e.clientX - last.x, dy = e.clientY - last.y;
       last = { x: e.clientX, y: e.clientY };
       this.userCam = true;
-      this.camGoal.az -= dx * 0.4; this.cam.az = this.camGoal.az;
+      this.camGoal.az -= dx * 0.4; this.cam.az = this.camGoal.az; this._cv = null;
       this.camGoal.el = Math.max(4, Math.min(88, this.camGoal.el + dy * 0.3)); this.cam.el = this.camGoal.el;
       this.needsRender = true;
     });
@@ -490,7 +631,7 @@ export class Viewer {
   _zoom(f) {
     this.userCam = true;
     this.camGoal.d = Math.max(2.2, Math.min(28, this.camGoal.d * f));
-    this.cam.d = this.camGoal.d;
+    this.cam.d = this.camGoal.d; this._cv = null;
     this.needsRender = true;
   }
 
@@ -500,6 +641,8 @@ export class Viewer {
     window.removeEventListener('resize', this._resize);
     this.sheet = true;
     this.load(lesson, 0);
+    // contact sheets draw tile by tile without the post pipeline: keep the sky dome, environment light and tone mapping, drop the reflection
+    if (this.look) { this.look.level = 3; this.look._applyQuality(true); this.look.reflU.uReflStrength.value = 0; }
     const n = lesson.steps.length;
     const rows = Math.ceil(n / cols);
     const W = cols * tileW, H = rows * tileH;
@@ -508,7 +651,7 @@ export class Viewer {
     this.canvas.style.width = W + 'px'; this.canvas.style.height = H + 'px';
     this.renderer.setScissorTest(true);
     this.renderer.autoClear = false;
-    this.renderer.setClearColor('#f3e3cc', 1);
+    this.renderer.setClearColor(this._venue === 'driveway' ? '#bcd8ee' : '#e9dcc6', 1);
     this.renderer.clear();
     this.camera.aspect = tileW / tileH; this.camera.fov = 38; this.camera.updateProjectionMatrix();
     for (let i = 0; i < n; i++) {
@@ -517,6 +660,7 @@ export class Viewer {
       const camc = camCfg(st.cam || lesson.cam || 'behind', this);
       this.cam = { ...camc, at: [...camc.at] };
       this._placeCamera();
+      if (this.look) { this.look.update(0); this.look._placeDome(this.camera.position, this.camera.far); }
       const cx = (i % cols) * tileW, cy = H - (Math.floor(i / cols) + 1) * tileH;
       this.renderer.setViewport(cx, cy, tileW, tileH);
       this.renderer.setScissor(cx, cy, tileW, tileH);
@@ -529,6 +673,7 @@ export class Viewer {
     cancelAnimationFrame(this._raf);
     window.removeEventListener('resize', this._resize);
     if (this._ro) this._ro.disconnect();
+    if (this.look) this.look.dispose();
     this.renderer.dispose();
   }
 }
