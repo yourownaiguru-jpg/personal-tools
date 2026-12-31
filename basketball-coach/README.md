@@ -6,9 +6,9 @@ A free, year-long basketball plan for parents coaching children (assumed right-h
 
 - **52 weeks, two 60-minute sessions a week** (104 sessions). Session A leans to technique and footwork; session B to tactics and games. A "36-minute plan" switch shortens any session.
 - **Three levels**: Beginner (weeks 1–13), Intermediate (14–39), Advanced (40–52). "Start at your level" jumps to the right week. Every drill also has an *easier (ages 6–8)* and a *harder (9+)* version.
-- **114 drills** with how-to, coaching words and common mistakes: warm-ups, ball handling, dribbling, passing, shooting (BEEF), free throws, layups, footwork, defence, rebounding, rules, tactics, games, fitness and cool-downs. Four check-ups (weeks 13, 26, 39, 52).
+- **139 drills** with how-to, coaching words and common mistakes: warm-ups, ball handling, dribbling, passing, shooting (BEEF), free throws, layups, footwork, defence, rebounding, rules, tactics, games, fitness and cool-downs. Four check-ups (weeks 13, 26, 39, 52).
 - **Rules in plain words** (FIBA): scoring 1/2/3, travelling, double dribble, fouls, free throws, time rules, possession, 3x3 and mini-basketball, with a side-by-side comparison.
-- **23 animated 3D lessons** with cartoon children on a basketball court with hoop, net and ball: court and lines, triple threat, dribbling, crossover, chest/bounce/overhead passes, shooting form, free throw, right-hand layup, jump stop and pivot, defence, closeouts and help, rebounding, spacing, fast break, scoring, travelling and double dribble, fouls, possession, 3x3, warm-up, parent drills and a small-space/driveway set-up. Guided, behind, side and top cameras; drag to look around.
+- **25 animated 3D lessons** with cartoon children on a basketball court with hoop, net and ball: court and lines, triple threat, dribbling, crossover, chest/bounce/overhead passes, shooting form, free throw, right-hand layup, jump stop and pivot, defence, closeouts and help, rebounding, spacing, fast break, scoring, travelling and double dribble, fouls, possession, 3x3, warm-up, parent drills and a small-space/driveway set-up. Guided, behind, side and top cameras; drag to look around.
 - **Session timer** with beeps, a printable week, and a set-up and safety guide (ankles, shoes, heat, hydration, hoop stability).
 
 ## How it works
