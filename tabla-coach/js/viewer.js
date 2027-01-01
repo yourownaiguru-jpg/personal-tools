@@ -3,7 +3,7 @@
 /* global THREE */
 import { createActor, applyState, fullPose, showFingerLabels, NUM_KEYS, VEC_KEYS } from './rig.js';
 import { NCH, Track, buildTrack, unpackPose, packState } from './timeline.js';
-import { buildRoom, buildLights, makeTabla, buildMark, makeLabel, buildBeatBar, TABLA, BEAT_COL } from './world.js';
+import { buildRoom, buildLights, makeTabla, buildMark, makeLabel, layoutLabels, buildBeatBar, TABLA, BEAT_COL } from './world.js';
 import { POSES, handState } from './poses.js';
 import { planPlay, solveStroke } from './strokes.js';
 import { TAALS, parseBols, devaOf } from './taals.js';
@@ -400,6 +400,7 @@ export class Viewer {
     if (this.look) { this.look.update(dt); if (this.look.idleFps && now - (this._idleAt || 0) > 1000 / this.look.idleFps) { this._idleAt = now; this.needsRender = true; } }
     if (this.needsRender) {
       this._placeCamera();
+      this._layoutLabels(this._w || 600, this._h || 400, this.playing ? 0.35 : 0);
       if (this.look) this.look.render(); else this.renderer.render(this.scene, this.camera);
       this.needsRender = false;
     }
@@ -472,6 +473,26 @@ export class Viewer {
   _zoom(f) { this.userCam = true; this.camGoal.d = Math.max(0.3, Math.min(6, this.camGoal.d * f)); this.cam.d = this.camGoal.d; this._cv = null; this.needsRender = true; }
 
   // ---------------------------------------------------------------- contact sheet (used by the test lab)
+  _layoutLabels(W, H, smooth = 0) {
+    const list = [], said = new Set();
+    this.camera.updateMatrixWorld();
+    const g = this.markGroups && this.markGroups[this._lastStep];
+    if (g && g.visible) g.traverseVisible((o) => { if (o.isSprite && o.userData.label) { list.push(o); said.add(o.userData.label.text); } });
+    // a step that already writes "You" on the floor does not need the same name tag over the head as well
+    for (const a of Object.values(this.actors || {})) {
+      if (!a.label || !a.label.userData.label) continue;
+      a.label.visible = !said.has(a.label.userData.label.text);
+      // a close-up does not need a name tag: hide it when it would fill more than 9% of the frame height
+      if (a.label.visible) {
+        const p = a.label.getWorldPosition(new T.Vector3()).applyMatrix4(this.camera.matrixWorldInverse), depth = -p.z;
+        const px = depth > 0 ? a.label.userData.label.size / (2 * Math.tan((this.camera.fov * Math.PI) / 360) * depth) * H : 0;
+        if (px > 0.09 * H) a.label.visible = false;
+      }
+      if (a.label.visible && a.root.visible) list.push(a.label);
+    }
+    layoutLabels(list, this.camera, W, H, smooth);
+  }
+
   renderSheet(lesson, cols, tileW, tileH, at = 'end') {
     if (this._ro) this._ro.disconnect();
     window.removeEventListener('resize', this._resize);
@@ -495,6 +516,7 @@ export class Viewer {
       const camc = camCfg(st.cam || lesson.cam || 'behind', this);
       this.cam = { ...camc, at: [...camc.at] }; this._cv = null;
       this._placeCamera();
+      this._layoutLabels(tileW, tileH);
       const cx = (i % cols) * tileW, cy = H - (Math.floor(i / cols) + 1) * tileH;
       this.renderer.setViewport(cx, cy, tileW, tileH); this.renderer.setScissor(cx, cy, tileW, tileH);
       this.renderer.render(this.scene, this.camera);
