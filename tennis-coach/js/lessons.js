@@ -145,7 +145,7 @@ export const LESSONS = [
     actors: { A: ACT.A, P: noR(ACT.P) },
     init: { A: s(-0.4, 5.9, 'ready'), P: f(0.4, -4.4, 'feed'), ball: [0.9, 1.15, -4.9] },
     steps: [
-      { cap: 'Second hand on the racket', txt: 'Hold with your usual grip low, and put the left hand above it, close to the right. Both hands stay on the handle.', dur: 0.8, hold: 2.4, A: s(-0.4, 5.9, 'ready'), cam: BACK(4.2) },
+      { cap: 'Second hand on the racket', txt: 'Hold with your usual grip low, and put the left hand above it, close to the right. Both hands stay on the handle.', dur: 0.8, hold: 2.4, A: s(-0.4, 5.9, 'ready'), cam: { at: 'A', d: 3.6, az: 200, el: 14 } },
       { cap: 'Turn: shoulders to the left', txt: 'When the ball comes to your left side, turn your shoulders and take the racket back to the left hip. Both hands move together.', dur: 0.9, hold: 0.4, cam: { at: 'A', d: 5.4, az: 230, el: 12 },
         A: s(-0.4, 5.9, 'bhTurn'), P: f(0.4, -4.4, 'feedToss'), ball: feedIn('P.hand', 1, [-0.6, 3.4], 1.7) },
       { cap: 'Hit in front, arms long', txt: 'Swing both arms forward and meet the ball in front of your body. Keep your eyes on the ball. Stay sideways to the net a little.', dur: 0.7, hold: 2.4, A: s(-0.4, 5.9, 'bhContact'),
@@ -464,7 +464,7 @@ export const LESSONS = [
 
   // ------------------------------------------------------------------ WARM-UP
   {
-    id: 'warmup', title: 'Warm-up moves', cam: { at: [0, 0.8, 6], d: 7, az: 20, el: 8 },
+    id: 'warmup', title: 'Warm-up moves', cam: { at: [0, 0.8, 6], d: 4.8, az: 150, el: 10 },   // from the front: knees, arms and lunges show
     blurb: 'Light jogging, high knees, arm circles, jumping jacks, side steps and gentle stretches before every session.',
     actors: { A: noR(ACT.A) },
     init: { A: s(0, 6, 'stand') },
