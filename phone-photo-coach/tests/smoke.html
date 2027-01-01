@@ -1,0 +1,55 @@
+<!doctype html><meta charset="utf-8"><title>smoke</title>
+<pre id="out">running…</pre>
+<iframe id="f" style="width:1000px;height:900px;border:0"></iframe>
+<script type="module">
+// Opens the real page and uses it: every scene draws, every challenge passes through the "Check my shot" button with its
+// solution, a lesson quiz can be finished, the plan shows, and nothing throws. Prints PASS / FAIL lines.
+import { CHALLENGES } from '../js/challenges.js';
+import { LESSONS } from '../js/lessons.js';
+import { PLAN } from '../js/plan.js';
+import { SCENES } from '../js/sim.js';
+const out = [], ok = (name, c) => out.push((c ? 'PASS ' : 'FAIL ') + name);
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const f = document.getElementById('f');
+const errs = [];
+f.src = '../index.html?debug';
+await new Promise((r) => { f.onload = r; });
+f.contentWindow.addEventListener('error', (e) => errs.push(e.message));
+let t = 0; while (!f.contentWindow.__coach && t < 100) { await wait(100); t++; }
+const W = f.contentWindow, D = f.contentDocument, app = W.__coach;
+try {
+  ok('app started', !!app);
+  ok('four tabs', D.querySelectorAll('#tabs .tab').length === 4);
+  ok('strict content security policy', !!D.querySelector('meta[http-equiv="Content-Security-Policy"]'));
+  // learn: the list and a lesson with its quiz
+  ok(`lesson list shows ${LESSONS.length} lessons`, D.querySelectorAll('.item').length === LESSONS.length);
+  app.go('learn', LESSONS[0].id); await wait(50);
+  LESSONS[0].quiz.forEach((q, i) => D.querySelectorAll('.opts')[i].children[q.answer].click());
+  ok('answering the quiz right marks the lesson done', /All correct/.test(D.querySelector('.done').textContent));
+  // practice: the viewfinder draws, and every scene renders a real picture
+  app.go('practice'); await wait(100);
+  const cv = D.querySelector('canvas.vf');
+  const stats = () => { const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let s = 0, s2 = 0, k = 0; for (let i = 0; i < d.length; i += 64) { const v = (d[i] + d[i + 1] + d[i + 2]) / 3; s += v; s2 += v * v; k++; } const m = s / k; return { mean: m, sd: Math.sqrt(s2 / k - m * m) }; };
+  for (const id of Object.keys(SCENES)) {
+    app.cam.set({ scene: id }); await wait(30);
+    const st = stats();
+    ok(`scene ${id} renders (mean ${st.mean.toFixed(0)}, detail ${st.sd.toFixed(0)})`, st.mean > 5 && st.mean < 250 && st.sd > 4);
+  }
+  ok('the shot feedback lists tips', D.querySelectorAll('.tips li').length >= 1);
+  // challenges through the real button
+  for (const c of CHALLENGES) {
+    app.startChallenge(c); await wait(30);
+    app.cam.set({ scene: c.scene, ...c.solution }); await wait(30);
+    [...D.querySelectorAll('.goal button')].find((b) => /Check my shot/.test(b.textContent)).click(); await wait(20);
+    ok(`challenge ${c.id}: the solution passes in the app`, /Challenge passed/.test(D.querySelector('.results').textContent));
+    app.cam.goal(null);
+  }
+  app.go('challenges'); await wait(30);
+  ok('passed challenges are ticked', D.querySelectorAll('.ch h3').length === CHALLENGES.length && [...D.querySelectorAll('.ch h3')].every((h) => h.textContent.startsWith('✓')));
+  app.go('plan'); await wait(30);
+  ok(`plan shows ${PLAN.length} weeks`, D.querySelectorAll('.week').length === PLAN.length);
+} catch (e) { ok('no exception: ' + e.message, false); }
+ok('no errors in the page', errs.length === 0);
+document.getElementById('out').textContent = out.join('\n') + (errs.length ? '\n' + errs.join('\n') : '');
+document.title = 'done';
+</script>

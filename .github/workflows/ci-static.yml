@@ -42,7 +42,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        coach: [badminton-coach, basketball-coach, boxing-coach, cricket-coach, drums-coach, football-coach, guitar-coach, karate-coach, keyboard-coach, kungfu-coach, tabla-coach, taekwondo-coach, tennis-coach]
+        coach: [badminton-coach, basketball-coach, boxing-coach, camera-coach, cricket-coach, drums-coach, football-coach, guitar-coach, karate-coach, keyboard-coach, kungfu-coach, phone-photo-coach, tabla-coach, taekwondo-coach, tennis-coach]
     steps:
       - uses: actions/checkout@v7
       - run: .github/scripts/smoke-tests.sh ${{ matrix.coach }}
