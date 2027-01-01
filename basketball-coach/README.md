@@ -26,5 +26,6 @@ Plain static files, no build step. `vendor/three.min.js` (three.js r128) is bund
 | `js/drills.js`, `js/curriculum.js`, `js/rules.js` | Drill library, the 52-week plan and levels, rules and tips |
 | `tests/validate.mjs` | `node tests/validate.mjs` checks the plan, drills and lessons agree |
 | `tests/smoke.html`, `tests/lab.html` | Browser smoke test and a pose / lesson contact-sheet lab |
+| `tests/grip.html` | Measures both hands against the ball in every shot-set, dip and triple-threat step: the guide hand touches the side of the ball, and the triple-threat grip has the shooting hand behind and above, the guide hand in front |
 
 General coaching guidance, not medical advice.

@@ -1,0 +1,48 @@
+<!doctype html><meta charset="utf-8"><title>grip check</title>
+<pre id="log"></pre><div id="host" style="width:400px;height:300px"></div>
+<script src="../vendor/three.min.js"></script>
+<script type="module">
+// Measures where each hand is on the ball, in the player's own frame, for every step that holds the ball in a
+// shooting or triple-threat pose. PASS lines: the guide hand touches the side of the ball in the shot set and dip;
+// in triple threat the shooting hand is behind and above the ball and the guide hand in front of it.
+import { Viewer } from '../js/viewer.js';
+import { LESSON_BY_ID } from '../js/lessons.js';
+import { handWorld, BALL_R } from '../js/rig.js';
+const V3 = THREE.Vector3;
+const v = new Viewer(document.getElementById('host'), { preserve: true, quality: 'low' });
+const out = [], ok = (n, c) => out.push((c ? 'PASS ' : 'FAIL ') + n);
+const rows = [];
+for (const L of Object.values(LESSON_BY_ID)) {
+  v.load(L, 0);
+  L.steps.forEach((st, i) => {
+    for (const [id, s] of Object.entries(v.stepStates[i])) {
+      const pose = typeof s.poseName === 'string' ? s.poseName : null;
+      const name = (st[id] && st[id].pose) || (i === 0 && L.init && L.init[id] && L.init[id].pose) || null;
+      if (!['shootSet', 'shootDip', 'tripleThreat'].includes(name)) continue;
+      v.setTime(v.starts[i] + st._dur + 0.5 * st._hold);
+      const a = v.actors[id]; if (!v.ball.visible) continue;
+      const b = v.ball.position.clone();
+      const q = a.root.quaternion, right = new V3(1, 0, 0).applyQuaternion(q), back = new V3(0, 0, 1).applyQuaternion(q), up = new V3(0, 1, 0);
+      const rel = (side) => { const h = handWorld(a, side, new V3()).sub(b); return { gap: h.length() - BALL_R, x: h.dot(right), y: h.dot(up), z: h.dot(back) }; };
+      const r = rel('r'), l = rel('l');
+      rows.push({ L: L.id, i, id, name, r, l });
+    }
+  });
+}
+const f = (o) => `gap ${o.gap.toFixed(3)} x ${o.x.toFixed(2)} y ${o.y.toFixed(2)} z ${o.z.toFixed(2)}`;
+for (const w of rows) {
+  const tag = `${w.L} step ${w.i + 1} ${w.id} ${w.name}`;
+  out.push(`  ${tag}: R ${f(w.r)} | L ${f(w.l)}`);
+  if (w.name !== 'tripleThreat') {
+    ok(`${tag}: guide hand touches the ball (gap ${w.l.gap.toFixed(3)} m)`, w.l.gap > -0.01 && w.l.gap < 0.045);
+    ok(`${tag}: guide hand is on the left side of the ball`, w.l.x < -0.08);
+  } else {
+    ok(`${tag}: ball on the shooting-side hip`, w.r.x > -0.2 && (w.r.x + w.l.x) / 2 > -0.12);
+    ok(`${tag}: shooting hand behind and above the ball`, w.r.z > 0.04 && w.r.y > 0.03);
+    ok(`${tag}: guide hand in front of the ball`, w.l.z < -0.04);
+    ok(`${tag}: both hands on the ball`, Math.abs(w.r.gap) < 0.045 && Math.abs(w.l.gap) < 0.045);
+  }
+}
+document.getElementById('log').textContent = out.join('\n');
+document.title = 'ready';
+</script>
