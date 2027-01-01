@@ -38,8 +38,8 @@ export const LESSONS = {
     steps: [
       {
         id: 'w1', name: 'Milestone 1: the white cross',
-        todo: 'Find the four white edge pieces. Move each one to the top with its white facing up, next to the matching centre colour. No algorithm: move the edges with the top and front turns.',
-        alg: '', repeat: 'Use the top and front turns only.',
+        todo: 'Make a daisy first. Hold the cube with YELLOW on top. Bring the four white edges up around the yellow centre, white facing up: (1) a white edge in the middle layer: turn the top until the spot above it is free, then turn the side beside its white sticker so the white comes up; (2) a white edge on the bottom with white facing down: free the spot above it, then turn that side twice; (3) a white edge facing sideways on the top or bottom: free the spot above it, turn that side once, and it is now in the middle layer. Then, for each white petal: turn the top until its other colour matches the centre below it, and turn that side twice. Finally turn the cube over so white is on top.',
+        alg: '', repeat: 'No algorithm: single turns only. Free the spot above before every turn, so you never knock a petal off.',
         end: 'A white plus-sign on the top face, with each arm matching the centre beside it.',
         sign: 'The white cross is complete and every side edge matches its centre.',
       },
@@ -89,7 +89,7 @@ export const LESSONS = {
   },
   '4x4': {
     title: '4×4 cube (stages)',
-    intro: 'The 4×4 is solved in stages: centres, then edges, then the same steps as the 3×3. The turns and the 3D view work now. The 4×4 algorithms are not in this tool yet: each one will be checked on the model before it is added.',
+    intro: 'The 4×4 is solved in stages: centres, then edges, then the same steps as the 3×3, plus two parity fixes that only the 4×4 needs. The centres and edge pairing are done with single turns; the two parity algorithms are checked on the cube model.',
     steps: [
       {
         id: 'f1', name: 'Stage 1: the centres',
@@ -107,9 +107,23 @@ export const LESSONS = {
       },
       {
         id: 'f3', name: 'Stage 3: finish as a 3×3',
-        todo: 'Once the centres and pairs are done, the cube behaves like a 3×3. Use the 3×3 milestones to finish. Be ready for two 4×4-only surprises (called parity): a single top edge flipped the wrong way at the yellow cross, or two top edges swapped at the very end. The 3×3 moves cannot fix these; they need their own long algorithms, which are not in this tool yet.',
+        todo: 'Once the centres and pairs are done, the cube behaves like a 3×3. Use the 3×3 milestones to finish. Two 4×4-only surprises (called parity) can show up on the way; the next two stages fix them.',
         alg: '', repeat: 'Switch to the 3×3 lessons.',
-        end: 'The 4×4 is solved (unless a parity case shows up: see above).',
+        end: 'The 4×4 is solved, or one of the two parity cases below shows up.',
+        sign: 'All six faces show one colour each.',
+      },
+      {
+        id: 'f4', name: 'Stage 4: one edge flipped (at the yellow cross)',
+        todo: 'If exactly one top edge stays flipped the wrong way and no cross algorithm fixes it, that is edge-flip parity. Hold that edge at the front of the top (yellow on top) and play this long algorithm. Lowercase r and l turn the two right or two left layers together. Then carry on with the yellow cross.',
+        alg: "r2 B2 U2 l U2 r' U2 r U2 F2 r F2 l' B2 r2", repeat: 'Once. It keeps the bottom three layers; the top gets mixed, which the 3×3 steps then solve.',
+        end: 'The top edges can now make a yellow cross.',
+        sign: 'The cross algorithm works again.',
+      },
+      {
+        id: 'f5', name: 'Stage 5: two edges swapped (at the very end)',
+        todo: 'If at the end two top edges need to swap and nothing else will do it, that is swap parity. Hold the cube so those two edges are on the left and the right of the top and play this. "r2 R2" turns only the inner right slice twice. Then finish with the last two 3×3 milestones.',
+        alg: "r2 R2 U2 r2 R2 u2 r2 R2 u2", repeat: 'Once, then use the T-perm and U-perm steps to finish.',
+        end: 'The top can be finished with the 3×3 steps.',
         sign: 'All six faces show one colour each.',
       },
     ],
