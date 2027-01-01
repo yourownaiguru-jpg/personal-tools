@@ -94,7 +94,7 @@ export const MORE = [
     ],
   },
   {
-    id: 'warmup', title: 'Warm-up moves', cam: cam(30, 6.5, 12, [0, 0.8, 3.2]),
+    id: 'warmup', title: 'Warm-up moves', cam: cam(150, 3.6, 12, [-1.5, 0.8, 1.0]),
     blurb: 'Jog, jumping jacks, arm circles, twists, lunge and balance. Always before training.',
     actors: pick('A'),
     init: { A: { x: -1.5, z: 4.6, face: 0, pose: 'stand' } },
@@ -108,7 +108,7 @@ export const MORE = [
     ],
   },
   {
-    id: 'stretch', title: 'Cool-down and gentle stretching', gait: false, cam: cam(30, 4.6, 14, [0, 0.5, 3.6]),
+    id: 'stretch', title: 'Cool-down and gentle stretching', gait: false, cam: cam(120, 4.2, 14, [0, 0.5, 3.6]),
     blurb: 'Slow breathing and easy stretches after training. Stop at the first feeling of a stretch, never force it.',
     actors: pick('A'),
     init: { A: { x: 0, z: 3.6, face: 0, pose: 'stand' } },

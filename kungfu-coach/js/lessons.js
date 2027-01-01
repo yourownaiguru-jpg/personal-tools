@@ -29,7 +29,7 @@ export const LESSONS = [
     steps: [
       { cap: 'Stand tall, feet together', txt: 'Heels together, toes forward, back straight, eyes ahead. Fists rest at your waist with the palms up. Stand like a tree.', dur: 0.8, hold: 2.6, cam: FRONT(3.6),
         A: { ...st('attention', 'R', 0.075, 0, 180) }, feet: ['A'], marks: [lab('Feet together', 0, 0.5, -0.45, 0.34)] },
-      { cap: 'Make the salute', txt: 'Open your left hand with the fingers together and cover your right fist. Hold them at the middle of your chest, a fist-length away from your body.', dur: 1.0, hold: 2.8, cam: cam(3.2, 150, 8),
+      { cap: 'Make the salute', txt: 'Open your left hand with the fingers together and cover your right fist. Hold them at the middle of your chest, a fist-length away from your body.', dur: 1.0, hold: 2.8, cam: cam(2.6, 25, 8),
         A: { pose: 'salute' }, marks: [lab('Left palm covers right fist', 0, 1.55, 0.2, 0.36)] },
       { cap: 'Bow with your eyes up first', txt: 'Look at the person, then lean forward a little from the waist. Keep your back flat. Come back up slowly.', dur: 0.9, hold: 2.6, cam: SIDE(3.4),
         A: { pose: 'saluteBow' } },
