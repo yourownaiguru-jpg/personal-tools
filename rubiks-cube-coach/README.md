@@ -26,6 +26,7 @@ no ads, no tracking: everything runs in the browser.
 | `js/lessons.js` | The steps: name, what to do, the algorithm, the end result and the sign. |
 | `js/app.js` | The 3D view (three.js, vendored) and the controls. |
 | `tests/cube.test.mjs` | Checks the model: sexy move order 6, U and R move the stickers the standard way, inverses, T-perm twice and Sune six times return to solved, and every lesson algorithm plays. Run with `node tests/cube.test.mjs`. |
+| `tests/solve.test.mjs` | Follows the lesson wording on random cubes: 300 2×2 scrambles solved with the three steps; 300 white-cross cubes through 3×3 milestones 2–3 and 400 random last layers through milestones 4–7. Also checks that each "up to N times" in the text is the real maximum. The hold rules in the test are written to match the text, so change the two together. Run with `node tests/solve.test.mjs`. |
 
 ## Honest limits
 
