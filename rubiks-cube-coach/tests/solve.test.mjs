@@ -237,4 +237,101 @@ ok('2x2: 300 random scrambles are solved by following the three steps', () => {
 ok(`2x2 repeat counts in the text are the real maximum (step 1 ${most(st2.s1)}, Sune ${most(st2.s2)}, T-perm ${most(st2.s3)})`, () => {
   assert.equal(most(st2.s1), maxRepeats('2x2', 'c1')); assert.equal(most(st2.s2), maxRepeats('2x2', 'c2')); assert.equal(most(st2.s3), maxRepeats('2x2', 'c3'))
 })
+
+// =====================================================================================================  3x3 milestone 1 (daisy)
+// Yellow on top: bring the white edges up as petals (freeing the spot above before every turn), then send each petal down
+// to the white centre with a double turn once its side colour matches, then turn the cube over.
+const TOPS = { F: [0, 2, 2], R: [2, 2, 0], B: [0, 2, -2], L: [-2, 2, 0] }
+function daisy(c, stats) {
+  const white = centre(c, 'D'); let turns = 0
+  const isPetal = (c, p) => sticker(c, p, 'U') === white
+  const petals = (c) => Object.values(TOPS).filter((p) => isPetal(c, p)).length
+  const colours = (p) => Object.values(p.stickers).sort().join()
+  const whiteEdge = (p) => Object.keys(p.stickers).length === 2 && Object.values(p.stickers).includes(white)
+  const freeAbove = (c, side) => { let t = 0; while (isPetal(c, TOPS[side])) { c = applySeq(c, 'U'); turns++; assert.ok(++t < 4, 'a free spot exists') } return c }
+  const topSide = (pos) => Object.keys(TOPS).find((k) => TOPS[k].join() === pos.join())
+  for (let guard = 0; guard < 80 && petals(c) < 4; guard++) {
+    let acted = false
+    for (let k = 0; k < 4 && !acted; k++) {
+      c = y(c)
+      // (1) middle layer at the front-right or front-left: turn the side beside the white sticker so the white comes up
+      for (const [pos, faces] of [[[2, 0, 2], ['F', 'R']], [[-2, 0, 2], ['F', 'L']]]) {
+        const p = at(c, pos); if (!whiteEdge(p) || acted) continue
+        const face = faces.find((f) => p.stickers[key(FACE_DIR[f])] !== white)
+        for (const m of [face, face + "'"]) {
+          const d = applySeq(c, m)
+          const land = Object.values(TOPS).find((q) => colours(at(d, q)) === colours(p) && isPetal(d, q))
+          if (!land) continue
+          c = freeAbove(c, topSide(land)); c = applySeq(c, m); turns++; acted = true; break
+        }
+      }
+      if (acted) break
+      const b = at(c, [0, -2, 2]), t = at(c, [0, 2, 2])
+      // (2) bottom, white facing down: free the spot above, turn the side twice
+      if (whiteEdge(b) && b.stickers['0,-1,0'] === white) { c = freeAbove(c, 'F'); c = applySeq(c, 'F2'); turns++; acted = true; break }
+      // (3) white facing sideways, bottom or top: free the spot above (bottom case), turn the side once
+      if (whiteEdge(b) && b.stickers['0,0,1'] === white) { c = freeAbove(c, 'F'); c = applySeq(c, 'F'); turns++; acted = true; break }
+      if (whiteEdge(t) && t.stickers['0,0,1'] === white) { c = applySeq(c, 'F'); turns++; acted = true; break }
+    }
+    assert.ok(acted, 'some rule applies while the daisy is unfinished')
+  }
+  assert.equal(petals(c), 4, 'daisy finished')
+  for (let i = 0; i < 4; i++) {
+    let done = false
+    for (let k = 0; k < 4 && !done; k++) {
+      c = y(c)
+      for (let t = 0; t < 4; t++) {
+        if (isPetal(c, TOPS.F) && at(c, TOPS.F).stickers['0,0,1'] === centre(c, 'F')) { c = applySeq(c, 'F2'); turns++; done = true; break }
+        c = applySeq(c, 'U'); turns++
+      }
+    }
+    assert.ok(done, 'each petal can be matched and sent down')
+  }
+  stats.push(turns)
+  return flip(c)
+}
+const crossDone = (c) => ['F', 'R', 'B', 'L'].every((s) => cubieOK(c, at(c, E[s])))
+const sd = []
+ok('3x3 milestone 1: 300 random scrambles reach the white cross on top with the daisy', () => {
+  const moves = ['R', 'L', 'U', 'D', 'F', 'B', "R'", "L'", "U'", "D'", "F'", "B'"]
+  for (let i = 0; i < 300; i++) {
+    let c = solvedCube(3); for (let j = 0; j < 25; j++) c = applySeq(c, moves[rnd(12)])
+    c = flip(c)                                   // yellow on top to start
+    c = daisy(c, sd)
+    assert.ok(crossDone(c), 'white cross on top, every arm matching its centre')
+  }
+})
+ok(`3x3 milestone 1 then 2-3: the daisy result goes straight into the corner and middle steps (median ${[...sd].sort((a, b) => a - b)[150]} turns for the cross)`, () => {
+  for (let i = 0; i < 30; i++) {
+    let c = solvedCube(3); for (let j = 0; j < 25; j++) c = applySeq(c, ['R', 'U', 'F', 'L', 'D', 'B'][rnd(6)] + ['', "'", '2'][rnd(3)])
+    c = daisy(flip(c), []); c = milestone2(c, []); c = milestone3(c); assert.ok(layerOK(c, -2) && layerOK(c, 0))
+  }
+})
+
+// =====================================================================================================  4x4 parity
+const S4 = solvedCube(4)
+const keepsBelow = (c) => c.cubies.filter((p) => p.pos[1] < 3).every((p) => JSON.stringify(p.stickers) === JSON.stringify(at(S4, p.pos).stickers)) &&
+  c.cubies.filter((p) => p.pos[1] === 3 && Object.keys(p.stickers).length === 1).every((p) => JSON.stringify(p.stickers) === JSON.stringify(at(S4, p.pos).stickers))
+// top wings (edge halves) of a 4x4: positions with y = 3 and exactly two stickers
+const wings = (c) => c.cubies.filter((p) => p.pos[1] === 3 && Object.keys(p.stickers).length === 2)
+const flippedWings = (c) => wings(c).filter((p) => p.stickers['0,1,0'] !== 'W').length
+ok('4x4 edge-flip parity: keeps the bottom three layers and the centres, and flips exactly one top edge (both its wings)', () => {
+  const a = LESSONS['4x4'].steps.find((s) => s.id === 'f4').alg
+  const c = applySeq(S4, a)
+  assert.ok(keepsBelow(c))
+  assert.equal(flippedWings(c), 2)
+})
+ok('4x4 swap parity: keeps the bottom three layers and the centres, swaps one pair of top edges and flips none', () => {
+  const a = LESSONS['4x4'].steps.find((s) => s.id === 'f5').alg
+  const c = applySeq(S4, a)
+  assert.ok(keepsBelow(c))
+  assert.equal(flippedWings(c), 0)
+  // the left and right top edges have swapped (each now shows the other side's colour)
+  const side = (pos, f) => at(c, pos).stickers[key(FACE_DIR[f])]
+  assert.equal(side([-3, 3, 1], 'L'), centre4(c, 'R')); assert.equal(side([3, 3, 1], 'R'), centre4(c, 'L'))
+  // the front and back top edges are untouched
+  assert.deepEqual(at(c, [1, 3, 3]).stickers, at(S4, [1, 3, 3]).stickers); assert.deepEqual(at(c, [1, 3, -3]).stickers, at(S4, [1, 3, -3]).stickers)
+})
+function centre4(c, f) { const d = FACE_DIR[f]; const p = c.cubies.find((q) => Object.keys(q.stickers).length === 1 && q.stickers[key(d)]); return p.stickers[key(d)] }
+
 console.log(`${checks} solve checks passed`)

@@ -1,6 +1,6 @@
 // Rubik's Cube Coach: a 3D cube (three.js, vendored) driven by the cube model in cube.js, with animated turns and
 // the lessons. The 3x3 is the default cube.
-import { solvedCube, applyMove, applySeq, isSolved, FACE_DIR } from './cube.js'
+import { solvedCube, applyMove, applySeq, isSolved, invertSeq, FACE_DIR } from './cube.js'
 import { LESSONS } from './lessons.js'
 
 const COLOR = { W: 0xffffff, Y: 0xffd500, G: 0x009b48, B: 0x0045ad, R: 0xb90000, O: 0xff5900 }
@@ -224,9 +224,16 @@ function showStep() {
   document.getElementById('play').disabled = !s.alg
 }
 
-document.getElementById('play').addEventListener('click', () => {
+// Show the step on a cube that needs it: set up the position this algorithm fixes (the algorithm run backwards from
+// solved, shown at once), pause so the child can look, then play the algorithm so they watch it fix the cube.
+document.getElementById('play').addEventListener('click', async () => {
   const s = LESSONS[lessonKey].steps[stepIdx]
-  if (s.alg) doSeq(s.alg)
+  if (!s.alg || busy) return
+  model = applySeq(solvedCube(n), invertSeq(s.alg)); render()
+  statusEl.textContent = 'This cube needs this step. Watch…'
+  setButtons(true); await new Promise((r) => setTimeout(r, 1200)); setButtons(false)
+  await doSeq(s.alg)
+  statusEl.textContent = isSolved(model) ? 'Fixed. That is what this step does.' : ''
 })
 document.getElementById('prev').addEventListener('click', () => { if (stepIdx > 0) { stepIdx--; showLesson() } })
 document.getElementById('next').addEventListener('click', () => { if (stepIdx < LESSONS[lessonKey].steps.length - 1) { stepIdx++; showLesson() } })
