@@ -15,7 +15,7 @@ jobs:
   node-tests:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 20
@@ -27,7 +27,7 @@ jobs:
       run:
         working-directory: chess-coach
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 20
@@ -44,5 +44,5 @@ jobs:
       matrix:
         coach: [badminton-coach, basketball-coach, boxing-coach, cricket-coach, drums-coach, football-coach, guitar-coach, karate-coach, keyboard-coach, kungfu-coach, tabla-coach, taekwondo-coach, tennis-coach]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: .github/scripts/smoke-tests.sh ${{ matrix.coach }}
