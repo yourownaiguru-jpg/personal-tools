@@ -170,7 +170,8 @@ export class Viewer {
     });
     // camera
     this.userCam = false;
-    this.camGoal = camCfg(lesson.cam || 'behind');
+    this._lastStep = -1; // so a camera aimed at an actor ('at: A') frames where that actor starts, not an empty spot
+    this.camGoal = camCfg(lesson.cam || 'behind', this);
     this.cam = { ...this.camGoal, at: [...this.camGoal.at] }; this._cv = null;
     this._lastStep = -1;
     this.seekStep(stepIndex);

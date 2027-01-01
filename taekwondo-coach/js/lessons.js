@@ -44,6 +44,9 @@ const top = (x = 0, z = 0, d = 5) => ({ at: [x, 0, z], d: Math.max(d, 3.8), az: 
 const side = (x, z, d = 3.6, az = 90) => ({ at: [x, 0.8, z], d, az, el: 7 });
 const front = (x, z, d = 3.6) => ({ at: [x, 0.8, z], d, az: 180, el: 8 });
 const three = (x, z, d = 4.2, az = 35) => ({ at: [x, 0.8, z], d, az, el: 10 });
+// High front three-quarter view for stance steps: the footprints and the whole body (knees, hips) are both visible.
+// A straight top-down view is kept only for footwork patterns (footwork, poomsae).
+const hi = (x = 0, z = 0, d = 3.4, az = 145) => ({ at: [x, 0.55, z], d: Math.max(d + 0.4, 3.8), az, el: 34 });
 
 const K = { x: 0, z: 0, face: 0 };
 
@@ -92,14 +95,14 @@ export const LESSONS = [
 
   // ------------------------------------------------------------------ READY STANCES
   {
-    id: 'ready', title: 'Ready stances', cam: top(0, 0, 3.2), venue: 'dojang',
+    id: 'ready', title: 'Ready stances', cam: hi(0, 0, 3.2), venue: 'dojang',
     blurb: 'Charyeot (attention) and junbi (ready): where the feet go before every pattern.',
     actors: pick('A'),
     init: { A: { ...pl('attention', 0, 'R', 0.055, 0) } },
     steps: [
-      { cap: 'Attention: feet together', feet: { A: [1, 2] }, txt: 'Step 1: put both heels together on the line. Toes open a little (about 30 degrees). Knees straight but not locked.', dur: 0.5, hold: 3.0, cam: top(0, 0, 2.6),
+      { cap: 'Attention: feet together', feet: { A: [1, 2] }, txt: 'Step 1: put both heels together on the line. Toes open a little (about 30 degrees). Knees straight but not locked.', dur: 0.5, hold: 3.0, cam: hi(0, 0, 2.6),
         A: { ...pl('attention', 0, 'R', 0.055, 0) }, marks: [] },
-      { cap: 'Junbi: ready stance', feet: { A: [1, 2] }, txt: 'Step 2: slide the LEFT foot out to the side, about hip width (20 cm, one foot-length of gap is too wide). Toes point straight ahead.', dur: 0.9, hold: 3.2, cam: top(0, 0, 2.6),
+      { cap: 'Junbi: ready stance', feet: { A: [1, 2] }, txt: 'Step 2: slide the LEFT foot out to the side, about hip width (20 cm, one foot-length of gap is too wide). Toes point straight ahead.', dur: 0.9, hold: 3.2, cam: hi(0, 0, 2.6),
         A: { ...pl('junbi', 0, 'R', 0.055, 0) } },
       { cap: 'Fists in front of the belt', txt: 'Make two fists (thumb outside, over the fingers) and hold them low, in front of the belt, a fist-width apart. Elbows relaxed.', dur: 0.7, hold: 2.8, cam: front(0, 0, 3.0),
         A: { ...pl('junbi', 0, 'R', 0.055, 0) } },
@@ -111,12 +114,12 @@ export const LESSONS = [
 
   // ------------------------------------------------------------------ WALKING STANCE
   {
-    id: 'walking', title: 'Ap seogi: walking stance', cam: top(0, 0, 3.4), venue: 'dojang',
+    id: 'walking', title: 'Ap seogi: walking stance', cam: hi(0, 0, 3.4), venue: 'dojang',
     blurb: 'The natural stance of a walking step: one big step long, hip width wide.',
     actors: pick('A'),
     init: { A: { ...pl('junbi', 0, 'R', 0.1, 0) } },
     steps: [
-      { cap: 'Start in ready stance', feet: { A: [1, 2] }, txt: 'Footprint 1 (blue) is your right foot. Footprint 2 (orange) is your left foot. Stand in junbi, feet hip width apart.', dur: 0.6, hold: 2.8, cam: top(0, 0, 3.0),
+      { cap: 'Start in ready stance', feet: { A: [1, 2] }, txt: 'Footprint 1 (blue) is your right foot. Footprint 2 (orange) is your left foot. Stand in junbi, feet hip width apart.', dur: 0.6, hold: 2.8, cam: hi(0, 0, 3.0),
         A: { ...pl('junbi', 0, 'R', 0.1, 0) } },
       { cap: 'Step 1: keep the right foot still', feet: { A: [1, 2] }, txt: 'Step 1: your RIGHT foot stays on blue 1, toes straight ahead. This is the front foot.', dur: 0.3, hold: 2.6,
         A: { ...pl('junbi', 0, 'R', 0.1, 0) } },
@@ -127,19 +130,19 @@ export const LESSONS = [
         marks: [plumb(0.1, -0.2, 0.55, 'knee stays behind the toes')] },
       { cap: 'Front view: two lanes', txt: 'From the front you see two lanes, like train tracks. The feet are NOT on one line (a tightrope) and NOT wider than the hips.', dur: 0.7, hold: 3.0, cam: front(0, 0.2, 3.4),
         A: { ...pl('walkR', 0, 'R', 0.1, 0) } },
-      { cap: 'Walk it: swap feet', txt: 'Step 4: to walk forward, the back (left) foot passes the front foot and lands one big step ahead on footprint 3. Heel first, then the whole foot. The pelvis stays level, no bobbing.', dur: 1.3, hold: 2.8, cam: top(0, -0.4, 3.6),
+      { cap: 'Walk it: swap feet', txt: 'Step 4: to walk forward, the back (left) foot passes the front foot and lands one big step ahead on footprint 3. Heel first, then the whole foot. The pelvis stays level, no bobbing.', dur: 1.3, hold: 2.8, cam: hi(0, -0.4, 3.6),
         A: { ...pl('walkL', 0, 'R', 0.1, 0) }, feet: { A: [1, 3] } },
     ],
   },
 
   // ------------------------------------------------------------------ FRONT STANCE
   {
-    id: 'front', title: 'Ap kubi: front stance', cam: top(0, 0, 3.6), venue: 'dojang',
+    id: 'front', title: 'Ap kubi: front stance', cam: hi(0, 0, 3.6), venue: 'dojang',
     blurb: 'A long, low stance for strong punches and blocks. The front knee bends over the toes.',
     actors: pick('A'),
     init: { A: { ...pl('walkRsides', 0, 'R', 0.11, -0.2) } },
     steps: [
-      { cap: 'Begin from walking stance', feet: { A: [1, 2] }, txt: 'Put the right foot on blue 1 and the left on orange 2, like walking stance. Now we make it longer and lower.', dur: 0.5, hold: 2.8, cam: top(0, 0, 3.4),
+      { cap: 'Begin from walking stance', feet: { A: [1, 2] }, txt: 'Put the right foot on blue 1 and the left on orange 2, like walking stance. Now we make it longer and lower.', dur: 0.5, hold: 2.8, cam: hi(0, 0, 3.4),
         A: { ...pl('walkRsides', 0, 'R', 0.11, -0.2) } },
       { cap: 'Step 1: left foot back further', feet: { A: [1, 2] }, txt: 'Step 1: slide the LEFT foot back until the feet are about 75 cm apart (three and a half foot-lengths). Keep the lanes hip width.', dur: 1.2, hold: 3.2,
         A: { ...pl('frontRsides', 0, 'R', 0.11, -0.2) } },
@@ -155,12 +158,12 @@ export const LESSONS = [
 
   // ------------------------------------------------------------------ HORSE STANCE
   {
-    id: 'horse', title: 'Juchum seogi: horse-riding stance', cam: top(0, 0, 3.2), venue: 'dojang',
+    id: 'horse', title: 'Juchum seogi: horse-riding stance', cam: hi(0, 0, 3.2), venue: 'dojang',
     blurb: 'Feet wide and parallel, knees bent like sitting on a horse. Builds strong legs.',
     actors: pick('A'),
     init: { A: { ...pl('relaxed', 0, 'R', 0.11, 0) } },
     steps: [
-      { cap: 'Start with feet together', txt: 'Begin standing tall, feet hip width apart. Blue 1 is the right foot, orange 2 is the left.', dur: 0.5, hold: 2.6, cam: top(0, 0, 2.6) },
+      { cap: 'Start with feet together', txt: 'Begin standing tall, feet hip width apart. Blue 1 is the right foot, orange 2 is the left.', dur: 0.5, hold: 2.6, cam: hi(0, 0, 2.6) },
       { cap: 'Step 1: right foot out to the side', feet: { A: [1, 2] }, txt: 'Step 1: step the RIGHT foot out to the side, about 25 cm from the middle line. Toes point straight ahead.', dur: 0.9, hold: 3.0,
         A: { ...pl('relaxed', 0, 'L', -0.25, 0) } },
       { cap: 'Step 2: feet parallel, 1.5 shoulders wide', feet: { A: [1, 2] }, txt: 'Step 2: the feet end up about 50 cm apart (one and a half shoulder widths), toes forward and parallel. Check: the inside edges of both feet are parallel.', dur: 0.7, hold: 3.2,
@@ -176,7 +179,7 @@ export const LESSONS = [
 
   // ------------------------------------------------------------------ BACK STANCE
   {
-    id: 'back', title: 'Dwit kubi: back stance (older kids)', cam: top(0, 0, 3.2), venue: 'dojang',
+    id: 'back', title: 'Dwit kubi: back stance (older kids)', cam: hi(0, 0, 3.2), venue: 'dojang',
     blurb: 'Weight on the back leg, back foot turned out like a right angle. For ages 9 and up, with an instructor.',
     actors: pick('A'),
     init: { A: { ...pl('junbi', 0, 'R', 0.1, 0.22) } },
@@ -195,7 +198,7 @@ export const LESSONS = [
 
   // ------------------------------------------------------------------ FIGHT STANCE
   {
-    id: 'fight', title: 'Gyeorugi stance: sparring stance', cam: top(0, 0, 3.4), venue: 'dojang',
+    id: 'fight', title: 'Gyeorugi stance: sparring stance', cam: hi(0, 0, 3.4), venue: 'dojang',
     blurb: 'The bouncy, side-on stance for partner drills: guard up, knees soft, ready to move.',
     actors: pick('A'),
     init: { A: { ...pl('relaxed', 0, 'L', -0.09, -0.25) } },
@@ -321,15 +324,15 @@ export const LESSONS = [
     actors: pick('A', 'P'),
     init: { A: { ...pl('fight', 0, 'L', -0.09, 0) }, P: { x: -0.1, z: -1.7, face: 180, pose: 'holdShield' } },
     steps: [
-      { cap: 'Start in your stance', txt: 'Left foot on orange 1 in front, right foot on blue 2 behind. The kicking leg is the BACK leg (right).', dur: 0.6, hold: 2.8, cam: top(0, -0.4, 4.2),
+      { cap: 'Start in your stance', txt: 'Left foot on orange 1 in front, right foot on blue 2 behind. The kicking leg is the BACK leg (right).', dur: 0.6, hold: 2.8, cam: hi(0, -0.3, 3.8, 70),
         A: { ...pl('fight', 0, 'L', -0.09, 0) }, marks: feet({ ...pl('fight', 0, 'L', -0.09, 0) }, [2, 1]) },
-      { cap: 'Step 1: turn the standing foot', txt: 'Step 1: the front (left) foot pivots on the ball of the foot until the heel points to the target (about 100 degrees). The knee turns with it. This pivot protects the knee.', dur: 0.5, hold: 3.2, cam: top(0, -0.2, 3.4),
+      { cap: 'Step 1: turn the standing foot', txt: 'Step 1: the front (left) foot pivots on the ball of the foot until the heel points to the target (about 100 degrees). The knee turns with it. This pivot protects the knee.', dur: 0.5, hold: 3.2, cam: { at: [-0.09, 0.6, -0.1], d: 3.4, az: -110, el: 18 },
         A: { ...pl('dollyeoChamber', 0, 'L', -0.09, 0) } },
       { cap: 'Step 2: knee up and out', txt: 'Step 2: lift the right knee up and out to the side, to belly height, with the shin hanging and the hips turning.', dur: 0.6, hold: 3.0, cam: three(0, 0, 3.6, 70),
         A: { ...pl('dollyeoChamber', 0, 'L', -0.09, 0) } },
       { cap: 'Step 3: swing and snap', txt: 'Step 3: the hips turn all the way and the lower leg snaps across. Toes point away; hit with the top of the foot (instep). Hit the belly of the shield only.', dur: 0.35, hold: 3.2, cam: three(-0.1, -0.7, 4.6, 70),
         A: { ...pl('dollyeoKick', 0, 'L', -0.09, 0) }, P: { pose: 'holdShield', x: -0.1, z: -1.55 }, marks: [spot(-0.45, 0.98, -0.78, 'instep hits the shield', C.gold)] },
-      { cap: 'Step 4: bring it back', txt: 'Step 4: pull the leg back along the same path to the chamber, turn the standing foot back, and set the foot down in your stance.', dur: 0.8, hold: 3.0,
+      { cap: 'Step 4: bring it back', txt: 'Step 4: pull the leg back along the same path to the chamber, turn the standing foot back, and set the foot down in your stance.', dur: 0.8, hold: 3.0, cam: three(0, -0.4, 4.2, 70),
         A: { ...pl('fight', 0, 'L', -0.09, 0) } },
       { cap: 'Safety: no kicks to the head', txt: 'Kids kick the body or the shield only. Head-height kicks are not for young children, and never kick a partner who is not holding a shield.', dur: 0.4, hold: 3.0, cam: three(0, 0, 4.4, 55) },
     ],
@@ -337,20 +340,20 @@ export const LESSONS = [
 
   // ------------------------------------------------------------------ YEOP CHAGI
   {
-    id: 'yeop', title: 'Yeop chagi: side kick', cam: front(0, 0, 4.2), venue: 'dojang',
+    id: 'yeop', title: 'Yeop chagi: side kick', cam: { at: [0.4, 0.8, -0.2], d: 4.2, az: 15, el: 10 }, venue: 'dojang',
     blurb: 'Turn side-on, knee up, and push the blade of the foot straight out. Heel and edge lead.',
     actors: pick('A', 'P'),
     init: { A: { ...pl('fight', 0, 'L', -0.09, 0) }, P: { x: 0.9, z: -0.5, face: 90, pose: 'holdShield' } },
     steps: [
-      { cap: 'Side-on to the target', txt: 'The target is at your right side today. Stand with feet apart and the body turned so your left shoulder points at the target.', dur: 0.6, hold: 2.8, cam: top(0.4, -0.2, 4.2),
+      { cap: 'Side-on to the target', txt: 'The target is at your right side today. Stand with feet apart and the body turned so your left shoulder points at the target.', dur: 0.6, hold: 2.8, cam: { at: [0.4, 0.8, -0.2], d: 4.2, az: 15, el: 10 },
         A: { ...pl('fight', 0, 'L', -0.09, 0) } },
-      { cap: 'Step 1: turn the standing foot', txt: 'Step 1: the standing (left) foot turns so the toes point away from the target (about 90 degrees). Bend the knee a little.', dur: 0.6, hold: 3.0, cam: three(0.2, -0.3, 4.0, 60),
+      { cap: 'Step 1: turn the standing foot', txt: 'Step 1: the standing (left) foot turns so the toes point away from the target (about 90 degrees). Bend the knee a little.', dur: 0.6, hold: 3.0, cam: { at: [0.35, 0.75, -0.2], d: 3.8, az: 15, el: 14 },
         A: { ...pl('yeopChamber', 0, 'L', -0.09, 0) } },
-      { cap: 'Step 2: knee up to the chest', txt: 'Step 2: lift the right knee up, the shin hanging and the foot turned, so the sole points to the target. This is the chamber.', dur: 0.6, hold: 3.0, cam: three(0.3, -0.3, 4.0, 40),
+      { cap: 'Step 2: knee up to the chest', txt: 'Step 2: lift the right knee up, the shin hanging and the foot turned, so the sole points to the target. This is the chamber.', dur: 0.6, hold: 3.0, cam: { at: [0.35, 0.75, -0.2], d: 3.8, az: 15, el: 8 },
         A: { ...pl('yeopChamber', 0, 'L', -0.09, 0) } },
-      { cap: 'Step 3: push out', txt: 'Step 3: push the heel and the blade (outside edge) of the foot straight at the target. The body leans away a little, hips turned. Look at the target over the shoulder.', dur: 0.4, hold: 3.2, cam: three(0.4, -0.5, 4.6, 60),
+      { cap: 'Step 3: push out', txt: 'Step 3: push the heel and the blade (outside edge) of the foot straight at the target. The body leans away a little, hips turned. Look at the target over the shoulder.', dur: 0.4, hold: 3.2, cam: { at: [0.45, 0.8, -0.3], d: 4.0, az: 10, el: 8 },
         A: { ...pl('yeopKick', 0, 'L', -0.09, 0) }, P: { pose: 'holdShield' }, marks: [spot(0.75, 1.0, -0.5, 'blade of the foot', C.gold)] },
-      { cap: 'Step 4: bring back and land', txt: 'Step 4: bend the knee back to the chamber and set the foot down. Keep your eyes on the target all the time. Go slow before fast.', dur: 0.8, hold: 3.0,
+      { cap: 'Step 4: bring back and land', txt: 'Step 4: bend the knee back to the chamber and set the foot down. Keep your eyes on the target all the time. Go slow before fast.', dur: 0.8, hold: 3.0, cam: { at: [0.4, 0.8, -0.2], d: 4.2, az: 15, el: 10 },
         A: { ...pl('fight', 0, 'L', -0.09, 0) } },
     ],
   },
@@ -380,13 +383,13 @@ export const LESSONS = [
     actors: pick('A', 'P'),
     init: { A: { ...pl('fight', 0, 'L', -0.09, 0) }, P: { x: -0.1, z: 1.7, face: 0, pose: 'holdShield' } },
     steps: [
-      { cap: 'Start side-on, target behind', txt: 'This kick is aimed at a target BEHIND you, so first learn it slowly with a coach. The parent holds the shield low and still.', dur: 0.6, hold: 3.0, cam: top(0, 0.5, 5),
+      { cap: 'Start side-on, target behind', txt: 'This kick is aimed at a target BEHIND you, so first learn it slowly with a coach. The parent holds the shield low and still.', dur: 0.6, hold: 3.0, cam: side(0, 0.6, 4.4, 90),
         A: { ...pl('fight', 0, 'L', -0.09, 0) } },
       { cap: 'Step 1: look over the shoulder', txt: 'Step 1: turn the head and chest, looking over your right shoulder at the target. Keep the feet planted.', dur: 0.7, hold: 3.0, cam: three(0, 0.2, 4.0, 60),
         A: { ...pl('backChamber', 0, 'L', -0.09, 0) } },
       { cap: 'Step 2: drive the heel back', txt: 'Step 2: lean forward a little and push the heel straight back at the shield, toes pulled back. The kicking leg is straight at the end.', dur: 0.5, hold: 3.2, cam: side(0, 0.6, 4.2, 90),
         A: { ...pl('backSpin', 0, 'L', -0.09, 0) }, marks: [spot(0.09, 0.8, 0.85, 'heel hits the shield', C.gold)] },
-      { cap: 'Step 3: bring it back and turn round', txt: 'Step 3: bend the knee, bring the foot down and turn back to face the partner. Never kick without looking at the target.', dur: 0.8, hold: 3.0,
+      { cap: 'Step 3: bring it back and turn round', txt: 'Step 3: bend the knee, bring the foot down and turn back to face the partner. Never kick without looking at the target.', dur: 0.8, hold: 3.0, cam: side(0, 0.6, 4.2, 90),
         A: { ...pl('fight', 0, 'L', -0.09, 0) } },
     ],
   },
