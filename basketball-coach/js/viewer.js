@@ -1,6 +1,6 @@
 // The 3D stage: renders a lesson (a list of steps) with players, the ball, marks and a camera you can drag.
 /* global THREE */
-import { createActor, applyState, fullPose, lerpPose, handWorld, makeBall, BALL_R } from './rig.js';
+import { createActor, applyState, fullPose, lerpPose, handWorld, makeBall, BALL_R, buildBallWrap, placeBallWrap } from './rig.js';
 import { NCH, buildTrack, unpackPose } from './timeline.js';
 import { buildHall, buildLights, buildMark, makeLabel, tubeFor, COURT } from './world.js';
 import { POSES } from './poses.js';
@@ -45,6 +45,7 @@ export const LOOKS = {
   },
 };
 const _h1 = new T.Vector3(), _h2 = new T.Vector3(), _b1 = new T.Vector3();
+const _back = new T.Vector3();
 const _upv = new T.Vector3();
 const _up = (y) => _upv.set(0, y, 0);
 // the pose a dribbling hand pushes down to: "dribbleR" -> "dribbleRLow"
@@ -124,6 +125,8 @@ export class Viewer {
     this.lesson = lesson;
     // actors
     for (const a of Object.values(this.actors)) this.scene.remove(a.root);
+    for (const w of Object.values(this._wraps || {})) this.scene.remove(w);
+    this._wraps = {}; this._wrapOn = {}; this._wrapT = {};
     if (this.look) { this.look.clearBlobs(); this.look.addBlob(this.ball, BALL_R * 1.5, { fade: true, opacity: 0.5 }); }
     this.actors = {};
     for (const [id, cfg] of Object.entries(lesson.actors || {})) {
@@ -206,7 +209,8 @@ export class Viewer {
         const len = b.len ?? Math.max(0.6, st._dur + st._hold - (t0 - this.starts[i]) - 0.05);
         const p0 = b.from ? this._point(b.from, t0) : (prevF ? prevF.p1.clone() : new T.Vector3(0, BALL_R, 0));
         const p1 = this._point(b.to, t0 + len);
-        const f = { t0, len, p0, p1, type: 'flight', shape: b.shape || 'arc', apex: b.apex ?? 1.5, bounceAt: b.bounceAt ?? 0.6, ease: b.ease ?? 1, spin: b.spin ?? 0, trail: b.trail, step: i };
+        const f = { t0, len, p0, p1, type: 'flight', shape: b.shape || 'arc', apex: b.apex ?? 1.5, bounceAt: b.bounceAt ?? 0.6, ease: b.ease ?? 1, spin: b.spin ?? 0, trail: b.trail, step: i,
+          ids: [b.from, b.to].filter((x) => typeof x === 'string').map((x) => x.split('.')[0]) };
         this.events.push(f); this.flights.push(f); prevF = f;
       }
     });
@@ -396,6 +400,36 @@ export class Viewer {
     return out.set(0, BALL_R, 0);
   }
 
+  // hands on the ball: a hand touching the ball spreads its fingers over the ball's surface (its own fingers are hidden meanwhile).
+  // Only the holder (or, in a flight, the passer and the receiver) grips it, so a defender's hand next to the ball stays open.
+  // On below R + 4 cm from the ball centre; off once it has been above R + 6 cm for 0.1 s, so a hand at the edge (or the ball
+  // gliding between hands) does not flicker.
+  _wrapHands(ev, t) {
+    const ball = this.ball, two = ev && ev.type === 'hold' && ev.mode === 'two';
+    const who = !ev ? [] : ev.type === 'hold' ? [ev.id] : ev.ids || [];
+    if (!this._wraps) { this._wraps = {}; this._wrapOn = {}; }
+    if (!this._wrapT) this._wrapT = {};
+    for (const [id, a] of Object.entries(this.actors)) {
+      const mine = who.includes(id);
+      _back.set(0, 0, 1).applyQuaternion(a.root.quaternion);
+      for (const side of ['r', 'l']) {
+        const key = id + side, hand = a.parts[side === 'r' ? 'rHand' : 'lHand'];
+        const dist = ball.visible && mine ? handWorld(a, side, _h1).distanceTo(ball.position) : Infinity;
+        if (dist < BALL_R + 0.06) this._wrapT[key] = t;
+        const since = t - (this._wrapT[key] ?? -1);
+        let on = dist < BALL_R + 0.04 || (this._wrapOn[key] && since >= 0 && since < 0.1);
+        // dribbling: the hand has the ball only at the top of the bounce (as the ball arrives and while it pushes it down)
+        if (mine && a.drib && ev.type === 'hold') on = a.drib.side === side && (a.drib.p < 0.25 || a.drib.p > 0.94) && dist < BALL_R + 0.06;
+        this._wrapOn[key] = on;
+        let w = this._wraps[key];
+        if (on && !w) { w = this._wraps[key] = buildBallWrap(hand.children[0].material); this.scene.add(w); }
+        for (let k = 1; k < hand.children.length; k++) hand.children[k].visible = !on;
+        if (on) placeBallWrap(w, hand, ball.position, side === 'r' ? 1 : -1, _back, two ? 0.6 : 0);
+        else if (w) w.visible = false;
+      }
+    }
+  }
+
   // seek: the logical clock and the clock we draw are the same, and nothing is smoothed
   setTime(t, { stepEvent = true } = {}) {
     this.t = Math.max(0, Math.min(this.total, t));
@@ -445,6 +479,7 @@ export class Viewer {
       this._flightPos(ev, u, ball.position);
       if (ev.spin) ball.userData.mesh.rotation.x = ev.spin * Math.PI * 2 * u;
     }
+    this._wrapHands(ev, t);
     // the net swings when the ball goes through
     for (const h of this.hoops) {
       const net = h.userData.net, rimY = h.userData.rim.position.y;

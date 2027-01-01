@@ -340,6 +340,98 @@ export function applyState(actor, st) {
   actor.root.updateMatrixWorld(true);
 }
 
+// ---------------------------------------------------------------- hands on the ball
+// While a hand holds the ball its own fingers are hidden and a separate set of fingers (built in WORLD space, placed every frame)
+// lies on the ball's surface. Sizes below are in the hand's local units (multiplied by the hand's world scale).
+const WRAP_FINGERS = [ // index .. pinky: lateral offset towards the thumb, length along the ball, fan angle (rad, + = towards the thumb)
+  { y: 0.027, len: 0.074, fan: 0.2 }, { y: 0.009, len: 0.082, fan: 0.06 }, { y: -0.009, len: 0.077, fan: -0.1 }, { y: -0.027, len: 0.064, fan: -0.28 },
+];
+const WRAP_FR = 0.0075, WRAP_TR = 0.0095; // finger and thumb radius (local units)
+export function buildBallWrap(m) {
+  const g = new T.Group();
+  const finger = (r) => {
+    const segs = [limbMesh(r * 0.93, m, r), limbMesh(r * 0.86, m, r * 0.93)];
+    const joints = [ball(r, m, 8, 6), ball(r * 0.93, m, 8, 6), ball(r * 0.86, m, 8, 6)];
+    segs.forEach((x) => g.add(x)); joints.forEach((x) => g.add(x));
+    return { segs, joints, r };
+  };
+  g.userData.fingers = WRAP_FINGERS.map(() => finger(WRAP_FR));
+  g.userData.thumb = finger(WRAP_TR);
+  g.visible = false;
+  return g;
+}
+const W = { a: new T.Vector3(), f: new T.Vector3(), t: new T.Vector3(), w: new T.Vector3(), d: new T.Vector3(), tb: new T.Vector3(), h: new T.Vector3(), x: new T.Vector3(), q: new T.Quaternion(), pq: new T.Quaternion(), m: new T.Matrix4(), p: [new T.Vector3(), new T.Vector3(), new T.Vector3()] };
+function setLimbR(mesh, a, b, k) { setLimb(mesh, a, b); mesh.scale.x = mesh.scale.z = k; }
+// Wrap `hand` (an actor's hand group, already posed by applyState) round the ball centred at c. side: 1 right hand, -1 left hand.
+// back: the player's backwards direction (world, unit). behind: 0..1, how strongly the thumb is turned to point back at the player
+// (two-hand holds). The hand group is turned so the palm lies flat on the ball and moved (at most 4 cm) onto its surface;
+// applyState resets both on the next frame.
+export function placeBallWrap(g, hand, c, side, back, behind = 0) {
+  const { a, f, t, w, d, tb } = W;
+  const hp = hand.getWorldPosition(W.h);
+  const sc = hand.getWorldScale(d).x;
+  a.copy(hp).sub(c); if (a.lengthSq() < 1e-8) a.copy(back); a.normalize(); // contact normal: ball centre -> palm
+  // the finger direction is the hand's own +y (the forearm direction), laid onto the ball's surface at the contact point
+  hand.getWorldQuaternion(W.q);
+  f.set(0, 1, 0).applyQuaternion(W.q);
+  t.copy(f).addScaledVector(a, -f.dot(a));
+  const tl = t.length();
+  // w: the player's backwards direction on the ball's surface at the contact point
+  w.copy(back).addScaledVector(a, -back.dot(a));
+  if (w.lengthSq() < 1e-6) w.set(0, 1, 0).addScaledVector(a, -a.y);
+  w.normalize();
+  // tb: the finger direction that turns the thumb back towards the player. With the palm right under (or on top of) the ball the
+  // forearm says nothing about it, so the fingers point back (under: a wrist cocked for a shot) or forward (on top).
+  if (Math.abs(a.y) > 0.75) tb.copy(w).multiplyScalar(a.y < 0 ? 1 : -1);
+  else tb.crossVectors(w, a).multiplyScalar(side);
+  // (a palm under the ball is a shooting hand: the wrist is cocked back whatever the forearm does)
+  const k = Math.max(behind, tl < 0.5 ? 1 - tl / 0.5 : 0, a.y < -0.75 ? 0.85 : 0);
+  if (tl > 1e-6) t.multiplyScalar(1 / tl); else t.copy(tb);
+  t.multiplyScalar(1 - k).addScaledVector(tb, k);
+  if (t.lengthSq() < 1e-6) t.copy(tb);
+  t.addScaledVector(a, -t.dot(a)).normalize();
+  w.crossVectors(a, t).multiplyScalar(side);                        // towards the thumb (right hand: a x t)
+  // a point on the ball (shell radius R + r) reached by walking x along the fingers and y towards the thumb from the contact point
+  const S = (x, y, r, out) => {
+    const R = BALL_R + r;
+    d.copy(t).multiplyScalar(x).addScaledVector(w, y);
+    const s = d.length(), ang = s / R;
+    out.copy(c).addScaledVector(a, R * Math.cos(ang));
+    if (s > 1e-9) out.addScaledVector(d, (R * Math.sin(ang)) / s);
+    return out;
+  };
+  const P = W.p;
+  const lay = (fg) => {
+    setLimbR(fg.segs[0], P[0], P[1], sc); setLimbR(fg.segs[1], P[1], P[2], sc);
+    for (let i = 0; i < 3; i++) { fg.joints[i].position.copy(P[i]); fg.joints[i].scale.setScalar(sc); }
+  };
+  g.userData.fingers.forEach((fg, i) => {
+    const F = WRAP_FINGERS[i], r = fg.r * sc;
+    const x0 = 0.024 * sc, y0 = F.y * sc, L = F.len * sc, cx = Math.cos(F.fan), cy = Math.sin(F.fan);
+    S(x0, y0, r, P[0]);
+    S(x0 + L * 0.55 * cx, y0 + L * 0.55 * cy, r, P[1]);
+    S(x0 + L * cx, y0 + L * cy, r, P[2]);
+    lay(fg);
+  });
+  { // thumb: from the heel of the palm on the thumb side, spread wide, roughly at right angles to the fingers
+    const fg = g.userData.thumb, r = fg.r * sc;
+    S(-0.004 * sc, 0.03 * sc, r, P[0]);
+    S(0.0, 0.062 * sc, r, P[1]);
+    S(0.006 * sc, 0.092 * sc, r, P[2]);
+    lay(fg);
+  }
+  g.visible = true;
+  // the palm: flat on the ball (its thin axis along the contact normal), moved onto the surface
+  W.m.makeBasis(W.x.crossVectors(t, a), t, a);
+  W.q.setFromRotationMatrix(W.m);
+  hand.parent.getWorldQuaternion(W.pq);
+  hand.quaternion.copy(W.pq.invert().multiply(W.q));
+  const move = d.copy(c).addScaledVector(a, BALL_R + 0.012 * sc).sub(hp), ml = move.length();
+  if (ml > 0.04) move.multiplyScalar(0.04 / ml);
+  hand.position.copy(hand.parent.worldToLocal(hp.add(move)));
+  hand.updateMatrixWorld(true);
+}
+
 // World position of a hand (side 'r' or 'l'), used to attach the ball.
 export function handWorld(actor, side, out = new T.Vector3()) {
   actor.root.updateMatrixWorld(true);

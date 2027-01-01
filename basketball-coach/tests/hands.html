@@ -1,0 +1,56 @@
+<!doctype html><meta charset="utf-8"><title>hands on the ball</title>
+<style>html,body{margin:0;background:#000;height:100%}#host{position:fixed;inset:0}pre{position:fixed;left:6px;bottom:4px;margin:0;color:#fff;font:12px monospace;z-index:3;background:rgba(0,0,0,.5)}</style>
+<div id="host"></div><pre id="log"></pre>
+<script src="../vendor/three.min.js"></script>
+<script type="module">
+// Close-up of the hands on the ball. ?lesson=id &step=n &f=0..1 (fraction of the step) &az &el &d (camera round the ball,
+// &solo hides the holder's body. ?sweep plays every lesson and counts wrap on/off flicker.
+// az is relative to the holder's facing: 0 = behind the player, 180 = in front) &who=A
+import { Viewer } from '../js/viewer.js';
+import { LESSON_BY_ID } from '../js/lessons.js';
+const q = new URLSearchParams(location.search);
+const errs = []; window.addEventListener('error', (e) => errs.push(e.message));
+const v = new Viewer(document.getElementById('host'), { preserve: true, quality: q.get('q') || 'low' });
+if (q.has('sweep')) { // every lesson at 30 fps: count how often each hand's wrap turns on/off and runs shorter than 3 frames
+  const rows = [];
+  for (const L of Object.values(LESSON_BY_ID)) {
+    v.load(L, 0); const last = {}, run = {}; let toggles = 0, short = 0, frames = 0, maxGap = 0;
+    for (let tt = 0; tt <= v.total; tt += 1 / 30) {
+      v.setTime(tt); frames++;
+      for (const [k, on] of Object.entries(v._wrapOn)) {
+        if (last[k] !== undefined && last[k] !== on) { toggles++; if (run[k] < 3) { short++; const e = v.events.filter((x) => tt >= x.t0).pop(); rows.push(`  short ${k} at t ${tt.toFixed(2)} now ${on} run ${run[k]} ev ${e && e.type} ${e && (e.mode || e.ids)}`); } run[k] = 0; }
+        run[k] = (run[k] || 0) + 1; last[k] = on;
+        if (on) { const w = v._wraps[k]; const tip = w.userData.fingers[1].joints[2].position; maxGap = Math.max(maxGap, tip.distanceTo(v.ball.position) - 0.12); }
+      }
+    }
+    rows.push(`${L.id}: frames ${frames} toggles ${toggles} short ${short} tipGapMax ${maxGap.toFixed(3)}`);
+  }
+  document.getElementById('log').textContent = 'SWEEP\n' + rows.join('\n') + `\nerrs ${errs.length} ${errs.join('|')}`;
+  document.title = 'ready';
+} else {
+const l = LESSON_BY_ID[q.get('lesson') || 'triple'];
+const step = +(q.get('step') || 0);
+v.load(l, step);
+const t = v.starts[step] + (+(q.get('f') ?? 0.9)) * (l.steps[step]._dur + l.steps[step]._hold);
+v.setTime(t);
+const who = v.actors[q.get('who') || 'A'];
+const face = who ? who.root.rotation.y * 180 / Math.PI : 0;
+const b = v.ball.position;
+if (q.has('solo') && who) { // hide the holder's body (not the arms and hands) to see the ball from behind
+  const P = who.parts; const keep = new Set([P.rUp, P.rFo, P.lUp, P.lFo, P.rElb, P.lElb, P.rHand, P.lHand]);
+  who.torso.children.forEach((c) => { if (!keep.has(c)) c.visible = false; });
+  who.scaler.children.forEach((c) => { if (c !== who.torso) c.visible = false; });
+}
+v.userCam = true;
+v.camGoal = Object.assign({}, v.camGoal, { at: [b.x, b.y, b.z], d: +(q.get('d') || 0.9), az: face + +(q.get('az') || 180), el: +(q.get('el') || 10) });
+v.cam = { ...v.camGoal, at: [...v.camGoal.at] }; v._cv = null;
+v.setTime(t);
+let n = 0;
+const tick = () => { n++; if (n < 10) return requestAnimationFrame(tick);
+  v.active = false; v.setTime(t);
+  const on = Object.entries(v._wrapOn || {}).filter(([, x]) => x).map(([k]) => k).join(',');
+  document.getElementById('log').textContent = `${l.id} step ${step} t ${t.toFixed(2)} wrapped [${on}] errs ${errs.length} ${errs.join('|')}`;
+  document.title = 'ready'; };
+requestAnimationFrame(tick);
+}
+</script>
