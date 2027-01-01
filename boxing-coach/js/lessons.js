@@ -30,6 +30,11 @@ const CAM = {
   feet: { at: [0, 0.35, 0], d: 3.1, az: 60, el: 22 },
   wide: { at: [0, 0.7, -0.4], d: 6.5, az: 25, el: 20 },
   sideP: { at: [0, 0.95, -0.6], d: 5.8, az: 90, el: 6 },
+  // front three-quarter views that look past the parent (who stands straight in front of the child) instead of through them
+  frontQ: { at: 'A', d: 3.6, az: 125, el: 10 },
+  hookQ: { at: 'A', d: 3.6, az: -120, el: 12 },   // front-left: the lead (left) hook arm
+  pivotL: { at: 'A', d: 3.2, az: -105, el: 24 },  // low on the lead foot for the hook pivot
+  hips: { at: 'A', d: 3.4, az: 120, el: 10 },     // hips and back foot turning for the cross
 };
 
 export const LESSONS = [
@@ -178,7 +183,7 @@ export const LESSONS = [
     steps: [
       { cap: 'Start in guard', txt: 'The cross is thrown with the back (right) hand. It is slower than the jab but strongest, because the whole body turns.', dur: 0.8, hold: 2.4, A: { pose: 'ready' }, prints: { A: { R: 'back', L: 'front' } } },
       { cap: 'Load: sit into the back leg', txt: 'Bend the back knee a touch and turn the chest slightly toward the right. Rear fist stays at the chin.', dur: 0.6, hold: 1.6, A: { pose: 'crossLoad' } },
-      { cap: 'Turn the foot, hip, shoulder', txt: 'Push off the ball of the back foot: the heel spins out and the knee turns in toward the front. Then hips, then shoulder, then the fist, in that order.', dur: 0.7, hold: 1.8, A: { pose: 'crossHalf' }, cam: CAM.top, prints: { A: { R: 'pivot', L: 'front' } } },
+      { cap: 'Turn the foot, hip, shoulder', txt: 'Push off the ball of the back foot: the heel spins out and the knee turns in toward the front. Then hips, then shoulder, then the fist, in that order.', dur: 0.7, hold: 1.8, A: { pose: 'crossHalf' }, cam: CAM.hips, prints: { A: { R: 'pivot', L: 'front' } } },
       { cap: 'Extend and land flat', txt: 'The fist travels straight, over the front arm, palm down at the end. The front hand stays up to protect the chin. Do not lean too far.', dur: 0.5, hold: 2.6, A: { pose: 'crossOut' }, cam: CAM.side },
       { cap: 'Return to guard', txt: 'Bring the fist back to your chin, turn the hips back and settle into your stance with the heel of the back foot lifted.', dur: 0.6, hold: 2.2, A: { pose: 'ready' } },
       { cap: 'Jab then cross: "one-two"', txt: 'Put them together: jab (1), cross (2), then back to guard. Say "one, two" out loud. Slow and neat first.', dur: 0.8, hold: 3.0, A: { pose: 'crossOut' }, cam: CAM.sideP },
@@ -187,15 +192,15 @@ export const LESSONS = [
 
   // ------------------------------------------------------------------ HOOK
   {
-    id: 'hook', title: 'The hook', cam: CAM.front,
+    id: 'hook', title: 'The hook', cam: CAM.hookQ,
     blurb: 'A curved punch with the front hand to a side pad. Always aimed at pads or a bag, never at a head.',
     actors: pick('A', 'P'), init: { A: K(0, 0, 'ready'), P: PX(-1.12, 'mittsSide') },
     steps: [
-      { cap: 'The hook is a curve', txt: 'The front hand comes in a short arc, like closing a door. We aim only at a side pad held by the parent, never at a person.', dur: 0.8, hold: 2.6, A: { pose: 'ready' }, cam: CAM.front },
-      { cap: 'Load: elbow up and out', txt: 'Lift the elbow to about shoulder height, fist level with the elbow, forearm across. Turn the chest slightly to your right to load.', dur: 0.7, hold: 2.4, A: { pose: 'hookLoad' }, cam: CAM.front },
-      { cap: 'Pivot on the front foot', txt: 'Turn on the ball of the LEFT foot (the heel swings out) and turn the hips and shoulders to the left. The elbow stays bent, about 90 degrees.', dur: 0.6, hold: 2.8, A: { pose: 'hookOut' }, cam: CAM.top, prints: { A: { R: 'R', L: 'pivot' } } },
-      { cap: 'Hit the side of the pad', txt: 'The fist meets the pad palm-down, level with the elbow. The back hand guards the chin.', dur: 0.5, hold: 2.6, A: { pose: 'hookOut' }, cam: CAM.q },
-      { cap: 'Back to guard', txt: 'Turn back, bring the hand home to your cheek. Do not swing the arm wide or let the elbow drop.', dur: 0.6, hold: 2.2, A: { pose: 'ready' }, cam: CAM.front },
+      { cap: 'The hook is a curve', txt: 'The front hand comes in a short arc, like closing a door. We aim only at a side pad held by the parent, never at a person.', dur: 0.8, hold: 2.6, A: { pose: 'ready' }, cam: CAM.hookQ },
+      { cap: 'Load: elbow up and out', txt: 'Lift the elbow to about shoulder height, fist level with the elbow, forearm across. Turn the chest slightly to your right to load.', dur: 0.7, hold: 2.4, A: { pose: 'hookLoad' }, cam: CAM.hookQ },
+      { cap: 'Pivot on the front foot', txt: 'Turn on the ball of the LEFT foot (the heel swings out) and turn the hips and shoulders to the left. The elbow stays bent, about 90 degrees.', dur: 0.6, hold: 2.8, A: { pose: 'hookOut' }, cam: CAM.pivotL, prints: { A: { R: 'R', L: 'pivot' } } },
+      { cap: 'Hit the side of the pad', txt: 'The fist meets the pad palm-down, level with the elbow. The back hand guards the chin.', dur: 0.5, hold: 2.6, A: { pose: 'hookOut' }, cam: CAM.hookQ },
+      { cap: 'Back to guard', txt: 'Turn back, bring the hand home to your cheek. Do not swing the arm wide or let the elbow drop.', dur: 0.6, hold: 2.2, A: { pose: 'ready' }, cam: CAM.hookQ },
     ],
   },
 
@@ -214,14 +219,14 @@ export const LESSONS = [
 
   // ------------------------------------------------------------------ SLIP
   {
-    id: 'slip', title: 'Defence: slip', cam: CAM.front,
+    id: 'slip', title: 'Defence: slip', cam: CAM.frontQ,
     blurb: 'Move your head off the line by bending the knees and tilting the body (practised with a slow, pretend punch).',
     actors: pick('A', 'P'), init: { A: K(0, 0, 'ready'), P: PX(-1.22, 'mittsHigh') },
     steps: [
-      { cap: 'A pretend punch comes', txt: 'The parent slowly pushes a hand or mitt past your shoulder. It must stop well short of your face: no contact.', dur: 0.8, hold: 2.4, A: { pose: 'ready' }, cam: CAM.front },
-      { cap: 'Slip to the right', txt: 'Bend the knees, turn the shoulders and move the head a hand-width to the side of the line. Keep your eyes on your partner and your hands up.', dur: 0.7, hold: 2.8, A: { pose: 'slipRight' }, cam: CAM.front, knees: ['A'] },
-      { cap: 'Back to the middle', txt: 'Straighten the legs and come back to your stance. The movement comes from the knees, not from folding the back.', dur: 0.7, hold: 2.2, A: { pose: 'ready' }, cam: CAM.front },
-      { cap: 'Slip the other side', txt: 'Now slip to the left side of the line, the same way. Both ways, slowly, with a light touch from the parent only on the glove.', dur: 0.7, hold: 2.8, A: { pose: 'slipLeft' }, cam: CAM.front },
+      { cap: 'A pretend punch comes', txt: 'The parent slowly pushes a hand or mitt past your shoulder. It must stop well short of your face: no contact.', dur: 0.8, hold: 2.4, A: { pose: 'ready' }, cam: CAM.frontQ },
+      { cap: 'Slip to the right', txt: 'Bend the knees, turn the shoulders and move the head a hand-width to the side of the line. Keep your eyes on your partner and your hands up.', dur: 0.7, hold: 2.8, A: { pose: 'slipRight' }, cam: CAM.frontQ, knees: ['A'] },
+      { cap: 'Back to the middle', txt: 'Straighten the legs and come back to your stance. The movement comes from the knees, not from folding the back.', dur: 0.7, hold: 2.2, A: { pose: 'ready' }, cam: CAM.frontQ },
+      { cap: 'Slip the other side', txt: 'Now slip to the left side of the line, the same way. Both ways, slowly, with a light touch from the parent only on the glove.', dur: 0.7, hold: 2.8, A: { pose: 'slipLeft' }, cam: CAM.frontQ },
     ],
   },
 
@@ -247,7 +252,7 @@ export const LESSONS = [
     steps: [
       { cap: 'Parry: a small tap', txt: 'When a slow pretend jab comes (stopping short), tap it to the side with the open front hand. A small, quick movement.', dur: 0.8, hold: 2.8, A: { pose: 'parry' } },
       { cap: 'Then home again', txt: 'Bring the hand back to guard at once. You may counter with a jab on the pad after a parry.', dur: 0.7, hold: 2.2, A: { pose: 'ready' } },
-      { cap: 'Block: cover up', txt: 'Forearms together in front of the face, elbows tight to the ribs, chin down. This works for high or body shots.', dur: 0.8, hold: 2.8, A: { pose: 'highGuard' }, cam: CAM.front },
+      { cap: 'Block: cover up', txt: 'Forearms together in front of the face, elbows tight to the ribs, chin down. This works for high or body shots.', dur: 0.8, hold: 2.8, A: { pose: 'highGuard' }, cam: CAM.frontQ },
       { cap: 'Body block', txt: 'For a pretend body shot, bring the elbows in to cover the ribs and bend the knees a little. Parent: practise with slow, light taps on the gloves only.', dur: 0.8, hold: 2.8, A: { pose: 'blockBody' }, cam: CAM.q },
     ],
   },
