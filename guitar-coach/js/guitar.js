@@ -5,6 +5,7 @@
 /* global THREE */
 import { procTextures } from './scenery.js';
 import { OPEN_MIDI } from './synth.js';
+import { CHORDS as SHAPES } from './chords.js';
 const T = THREE;
 
 export const SIZES = {
@@ -27,19 +28,12 @@ export function pressPoint(s, fret, L = 0.58) {
 }
 export const midiOf = (s, fret) => OPEN_MIDI[s] + fret;
 
-// ------------------------------------------------------------------ the chord book. [string, fret, finger]; strum = strings that ring (6 = thickest).
-export const CHORDS = {
-  Em: { name: 'E minor', press: [[5, 2, 2], [4, 2, 3]], strum: [6, 5, 4, 3, 2, 1] },
-  Am: { name: 'A minor', press: [[4, 2, 2], [3, 2, 3], [2, 1, 1]], strum: [5, 4, 3, 2, 1] },
-  D: { name: 'D major', press: [[3, 2, 1], [1, 2, 2], [2, 3, 3]], strum: [4, 3, 2, 1] },
-  A: { name: 'A major', press: [[4, 2, 1], [3, 2, 2], [2, 2, 3]], strum: [5, 4, 3, 2, 1] },
-  E: { name: 'E major', press: [[5, 2, 2], [4, 2, 3], [3, 1, 1]], strum: [6, 5, 4, 3, 2, 1] },
-  C: { name: 'C major', press: [[5, 3, 3], [4, 2, 2], [2, 1, 1]], strum: [5, 4, 3, 2, 1] },
-  G: { name: 'G major', press: [[6, 3, 2], [5, 2, 1], [1, 3, 3]], strum: [6, 5, 4, 3, 2, 1] },
-  Dm: { name: 'D minor', press: [[3, 2, 2], [2, 3, 3], [1, 1, 1]], strum: [4, 3, 2, 1] },
-  F1: { name: 'Easy F (small F)', press: [[4, 3, 3], [3, 2, 2], [2, 1, 1], [1, 1, 1]], strum: [4, 3, 2, 1] },
-  open: { name: 'Open strings', press: [], strum: [6, 5, 4, 3, 2, 1] },
-};
+// ------------------------------------------------------------------ the chord book, built from chords.js (the single source of chord shapes).
+// press: [string, fret, finger as a number]; strum = strings that ring, thickest first (6 = thickest).
+export const CHORDS = { open: { name: 'Open strings', press: [], strum: [6, 5, 4, 3, 2, 1] } };
+for (const [id, c] of Object.entries(SHAPES)) {
+  CHORDS[id] = { name: c.name, press: c.fret.map(([s, f, fin]) => [s, f, +fin]), strum: [6, 5, 4, 3, 2, 1].filter((s) => !c.mute.includes(s)) };
+}
 export const chordNotes = (name) => CHORDS[name].strum.map((s) => {
   const p = CHORDS[name].press.find((q) => q[0] === s);
   return { s, fret: p ? p[1] : 0, midi: midiOf(s, p ? p[1] : 0) };

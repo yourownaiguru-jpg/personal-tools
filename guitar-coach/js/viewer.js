@@ -339,7 +339,9 @@ export class Viewer {
     applyState(a, st);
     const tips = L.tips.map((q) => P(q.x, q.y, q.z));
     const step = this.lesson.steps[this.stepAt(Math.max(0, t))];
-    poseHand(this.handL, { wrist: armL.wrist, ey: eyL, n: nL, tips, dist: dL, thumbTip: thumb, labelDir: zG, thumbLabelDir: zG.clone().multiplyScalar(-1), showThumb: this.lesson.id === 'hand', showLabels: this.labels && step.fn !== false });
+    // a finger gets its number badge only if the shape being played uses it (L.grip comes from the chord book / the notes)
+    const used = L.grip.map((g) => !!g);
+    poseHand(this.handL, { wrist: armL.wrist, ey: eyL, n: nL, tips, used, dist: dL, thumbTip: thumb, labelDir: zG, labelSpread: V(new T.Vector3(0, 1, 0)), thumbLabelDir: zG.clone().multiplyScalar(-1), showThumb: this.lesson.id === 'hand', showLabels: this.labels && step.fn !== false });
     // right hand: thumb and index hold the pick, the others curl
     const tR = new T.Vector3().crossVectors(eyR, nR).normalize();
     const thumbR = armR.wrist.clone().addScaledVector(eyR, 0.066).addScaledVector(tR, 0.004).addScaledVector(nR, -0.002);
@@ -353,14 +355,15 @@ export class Viewer {
     G.updateMatrixWorld(true);
   }
 
-  // test hook: where the pick tip and the fingertips really are, in the guitar frame
+  // test hook: where the pick tip, the fingertips and the visible finger badges (null = hidden) really are, in the guitar frame
   diag() {
     const G = this.gtr, a = this.actors[this.gid]; if (!G) return null;
     a.root.updateMatrixWorld(true); this.pick.updateMatrixWorld(true);
     const inv = new T.Matrix4().copy(G.matrixWorld).invert();
     const toG = (v) => v.clone().applyMatrix4(a.torso.matrixWorld).applyMatrix4(inv);
     const pick = new T.Vector3(0, 0.026, 0).applyMatrix4(this.pick.matrixWorld).applyMatrix4(inv);
-    return { pick: { x: pick.x, y: pick.y, z: pick.z }, tips: this.handL.fingers.map((f) => { const q = toG(f.p[3]); return { x: q.x, y: q.y, z: q.z }; }), ik: this._ik };
+    const labels = this.handL.labels.slice(0, 4).map((lab) => { if (!lab.visible) return null; lab.updateMatrixWorld(true); const q = new T.Vector3().setFromMatrixPosition(lab.matrixWorld).applyMatrix4(inv); return { x: q.x, y: q.y, z: q.z }; });
+    return { pick: { x: pick.x, y: pick.y, z: pick.z }, tips: this.handL.fingers.map((f) => { const q = toG(f.p[3]); return { x: q.x, y: q.y, z: q.z }; }), labels, ik: this._ik };
   }
 
   // seek: the logical clock and the clock we draw are the same, and nothing is smoothed
@@ -596,6 +599,7 @@ export class Viewer {
 
   // ---------------------------------------------------------------- contact sheet (used by the test lab)
   // opts.at: seconds after a step's music starts at which to draw it. opts.cam: force one camera for every tile.
+  // opts.steps: only draw these step indices (0-based), one tile each, in that order.
   renderSheet(lesson, cols, tileW, tileH, opts = {}) {
     if (this._ro) this._ro.disconnect();
     window.removeEventListener('resize', this._resize);
@@ -603,7 +607,8 @@ export class Viewer {
     if (this.look) { this.look.dispose(); this.look = null; }
     this._lookFailed = true;
     this.load(lesson, 0);
-    const n = lesson.steps.length;
+    const which = opts.steps || lesson.steps.map((_, i) => i);
+    const n = which.length;
     const rows = Math.ceil(n / cols);
     const W = cols * tileW, H = rows * tileH;
     this.renderer.setPixelRatio(1);
@@ -614,14 +619,14 @@ export class Viewer {
     this.renderer.setClearColor('#e8dccb', 1);
     this.renderer.clear();
     this.camera.aspect = tileW / tileH; this.camera.fov = 36; this.camera.updateProjectionMatrix();
-    for (let i = 0; i < n; i++) {
-      const st = lesson.steps[i];
+    for (let k = 0; k < n; k++) {
+      const i = which[k], st = lesson.steps[i];
       const t = this.starts[i] + this.durs[i] + (st.m ? (st.m.lead ?? 0.4) + (opts.at ?? 0.12) : 0.0001);
       this.setTime(t, { stepEvent: false });
       const camc = this._camCfg(opts.cam || st.cam || lesson.cam || 'front');
       this.cam = { ...camc, at: [...camc.at] }; this._cv = null;
       this._placeCamera();
-      const cx = (i % cols) * tileW, cy = H - (Math.floor(i / cols) + 1) * tileH;
+      const cx = (k % cols) * tileW, cy = H - (Math.floor(k / cols) + 1) * tileH;
       this.renderer.setViewport(cx, cy, tileW, tileH);
       this.renderer.setScissor(cx, cy, tileW, tileH);
       this.renderer.render(this.scene, this.camera);

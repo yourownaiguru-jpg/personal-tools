@@ -14,7 +14,11 @@ export const OFFT = [0.0285, 0.0095, -0.0095, -0.0285];
 const smooth = (u) => { u = Math.min(1, Math.max(0, u)); return u * u * (3 - 2 * u); };
 const lerp = (a, b, u) => a + (b - a) * u;
 
-const HOVER_Z = 0.026, PICK_X = -0.425;
+// A finger the shape does not use hovers, curled and relaxed, about 1 cm above the thin strings in its own fret slot: off the strings
+// the chord needs, not touching any string, and ready to drop. (It used to float 2.6 cm out over the middle of the neck, which made
+// the unused fingers stick straight out, as if they were pointing at something.)
+export const HOVER_Z = 0.014, HOVER_Y = -0.016;
+const PICK_X = -0.425, MOVE_MAX = 0.6;
 
 function fingerForFret(f) { return Math.min(4, Math.max(1, f)); }
 
@@ -54,14 +58,18 @@ export function compile(lesson, starts, durs, holds) {
     if (m.chord) pattern(m.chord, m.pat || 'D . D . D . D .', m.reps || 1);
     else if (m.chords) for (const [c, n] of m.chords) pattern(c, m.pat || 'D . D . D . D .', n || 1);
     else if (m.notes) {
+      // a step that holds a chord (L: 'Em') and picks its strings one by one keeps the whole shape down for every note of the chord
+      const held = typeof st.L === 'string' && CHORDS[st.L] ? CHORDS[st.L] : null;
       for (const nt of m.notes) {
         const [s, fret, len, fin] = nt;
         if (s) {
           const midi = midiOf(s, fret), vel = 0.8;
-          const note = { s, fret, midi, t, vel, finger: fret > 0 ? (fin || fingerForFret(fret)) : 0 };
+          const hp = held && held.press.find((q) => q[0] === s);
+          const inShape = !!held && held.strum.includes(s) && fret === (hp ? hp[1] : 0);
+          const note = { s, fret, midi, t, vel, finger: fret > 0 ? ((inShape && hp[2]) || fin || fingerForFret(fret)) : 0 };
           events.push({ t, kind: 'pluck', dir: 'D', notes: [note], step: i, vel });
           strokes.push({ t, dir: 'D', n: 1, ys: [s], dt: 0, step: i });
-          gripEvents.push({ t, step: i, press: fret > 0 ? [[s, fret, note.finger]] : [] });
+          gripEvents.push(inShape ? { t, step: i, chord: st.L } : { t, step: i, press: fret > 0 ? [[s, fret, note.finger]] : [] });
         }
         t += (len ?? 1) * beat; nBeats += len ?? 1;
       }
@@ -111,7 +119,7 @@ export class Performance {
     grip.forEach((g, i) => { if (g) { const p = pressPoint(g[0], g[1], L0); tips[i] = { x: p.x, y: p.y, z: p.z }; pressed[i] = true; sx += p.x - OFFT[i] * this.size; sy += p.y; n++; } else pressed[i] = false; });
     const xc = n ? sx / n : xcCarry;
     const ybar = n ? sy / n : 0;
-    for (let i = 0; i < 4; i++) if (!pressed[i]) tips[i] = { x: xc + OFFT[i] * this.size, y: -0.004 + (1.5 - i) * 0.002, z: HOVER_Z };
+    for (let i = 0; i < 4; i++) if (!pressed[i]) tips[i] = { x: xc + OFFT[i] * this.size, y: HOVER_Y + (1.5 - i) * 0.0015, z: HOVER_Z };
     const ym = Math.max(-0.05, Math.min(-0.036, -0.04 + 0.35 * ybar));
     return { grip, tips, pressed, xc, ym, ybar };
   }
@@ -157,7 +165,10 @@ export class Performance {
     });
     for (let j = 0; j < kf.length - 1; j++) {
       const gap = kf[j + 1].ta - kf[j].last;
-      kf[j].td = Math.max(kf[j].ta, Math.min(kf[j].last + Math.min(0.1, gap * 0.25), kf[j + 1].ta - 0.05));
+      // leave a shape as late as possible: a held chord stays down for the whole hold and the move to the next shape takes at most
+      // MOVE_MAX seconds (it used to start right after arriving and crawl across the whole hold, so a "hold this chord" step showed
+      // the fingers half-lifted, drifting to the next shape)
+      kf[j].td = Math.max(kf[j].ta, Math.min(Math.max(kf[j].last + Math.min(0.1, gap * 0.25), kf[j + 1].ta - MOVE_MAX), kf[j + 1].ta - 0.05));
     }
     this.kf = kf;
   }

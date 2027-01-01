@@ -27,12 +27,13 @@ Serve the folder (`python3 -m http.server 8932 --bind 127.0.0.1`) and run:
 
 ```
 node tests/validate.mjs                                                    # plan, drills, lessons, privacy rules
+node tests/chord_hands.mjs                                                 # the 3D fretting hand matches js/chords.js in every chord and note step
 node --experimental-websocket tests/run.mjs http://127.0.0.1:8932/tests/smoke.html   # the app in headless Chrome (38 checks)
 node --experimental-websocket tests/run.mjs http://127.0.0.1:8932/tests/audio.html   # pitch, level and onset checks on rendered audio
 node --experimental-websocket tests/run.mjs http://127.0.0.1:8932/tests/sync.html    # pick and fingertips against the note timeline
 ```
 
-`tests/lab.html?lesson=em&cols=3` renders a contact sheet of a lesson for visual review.
+`tests/lab.html?lesson=em&cols=3` renders a contact sheet of a lesson for visual review; add `&steps=1,2&d=0.3&az=188&el=12` for a close-up of the fretting hand in chosen steps.
 
 ## Microphone tuner
 On the Gear and care tab, "Listen to my guitar" uses the microphone to name the nearest string and say how many cents flat or sharp it is. The pitch is worked out on the device with the YIN method (`js/pitch.js`); no audio is recorded, stored or sent, and the microphone stops when you press stop or hide the page. `node tests/pitch.mjs` checks the detector on synthetic notes (all six strings within 1 cent, off-pitch notes, noise and silence). The tuner was tested end to end in Chrome with a synthetic tone; it has not been tried with a real guitar and room noise.

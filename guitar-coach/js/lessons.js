@@ -113,7 +113,7 @@ export const LESSONS = [
     actors: ONE, init: { A: { pose: 'sit' } },
     steps: [
       { cap: 'Thumb behind the neck', txt: 'The thumb rests on the back of the neck, roughly behind the middle finger. Think of holding a small pillow, not squeezing a lemon.', cam: 'hands', hold: 3.6, L: 'hover' },
-      { cap: 'Fingers are numbered 1 to 4', txt: '1 is the index finger, 2 the middle, 3 the ring, 4 the little finger. T is the thumb. The numbers show on the fingertips.', cam: 'hands', hold: 3.2, L: 'hover', hl: [[2, 1, '1'], [2, 2, '2'], [2, 3, '3'], [2, 4, '4']] },
+      { cap: 'Fingers are numbered 1 to 4', txt: '1 is the index finger, 2 the middle, 3 the ring, 4 the little finger. T is the thumb. The numbers show on the fingertips.', cam: 'hands', hold: 3.2, L: [[2, 1, 1], [2, 2, 2], [2, 3, 3], [2, 4, 4]], hl: [[2, 1, '1'], [2, 2, '2'], [2, 3, '3'], [2, 4, '4']] },
       { cap: 'Curved fingers, tips down', txt: 'Curve the fingers like you are holding a ball. Press with the very tip, not the flat pad, so you do not touch the next string.', cam: 'side', hold: 3.6, L: [[2, 1, 1]] },
       { cap: 'Just behind the fret', txt: 'Put the fingertip close to the fret wire on the side nearest the headstock. That is where the note rings clearly with the least pressure. Pressing in the middle of the space makes a buzz.', cam: 'board', hold: 3.6, L: [[2, 1, 1]], hl: [[2, 1, '1']] },
       { cap: 'One finger for each fret', txt: 'Finger 1 on fret 1, finger 2 on fret 2, finger 3 on fret 3, finger 4 on fret 4. Press, listen, lift.', cam: 'board', hold: 1.0,
