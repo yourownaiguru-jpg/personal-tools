@@ -1,0 +1,26 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Label check</title>
+<!-- One lesson step in the live viewer at a chosen stage size, for checking that labels are legible and do not overlap.
+     labels.html?lesson=drop&step=3&w=560&h=480   (step is 0-based; w/h are the stage size in CSS px) -->
+<style>body{margin:0;background:#cfe7e4;font:13px system-ui}#host{position:relative}#cap{padding:4px 8px}</style>
+<div id="host"></div>
+<div id="cap"></div>
+<script src="../vendor/three.min.js"></script>
+<script type="module">
+import { Viewer, camCfg } from '../js/viewer.js';
+import { LESSONS } from '../js/lessons.js';
+const q = new URLSearchParams(location.search);
+const host = document.getElementById('host');
+host.style.width = (+(q.get('w') || 560)) + 'px'; host.style.height = (+(q.get('h') || 480)) + 'px';
+const lesson = LESSONS.find((l) => l.id === (q.get('lesson') || 'drop'));
+const v = new Viewer(host);
+const k = Math.min(lesson.steps.length - 1, +(q.get('step') || 0));
+v.load(lesson, k);
+v.seekStep(k);
+const st = lesson.steps[k];
+const c = camCfg(st.cam || lesson.cam || 'behind', v);
+v.camGoal = c; v.cam = { ...c, at: [...c.at] }; v._cv = null; v.needsRender = true;
+document.getElementById('cap').textContent = `${lesson.id} step ${k + 1}: ${st.cap}`;
+window.__ready = true;
+</script>

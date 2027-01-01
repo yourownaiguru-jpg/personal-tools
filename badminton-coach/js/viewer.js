@@ -2,7 +2,7 @@
 /* global THREE */
 import { createActor, applyState, fullPose, racketHeadWorld, NUM_KEYS, VEC_KEYS } from './rig.js';
 import { NCH, buildTrack, unpackPose, packState } from './timeline.js';
-import { buildHall, buildLights, makeShuttle, buildMark, makeLabel, tubeFor } from './world.js';
+import { buildHall, buildLights, makeShuttle, buildMark, makeLabel, layoutLabels, tubeFor } from './world.js';
 import { POSES } from './poses.js';
 import { Look, PRESETS } from './fx.js';
 import { planStep, feetAt, bendOf, restFeet, STEP } from './steps.js';
@@ -107,8 +107,9 @@ export class Viewer {
       const a = createActor(cfg);
       a.id = id;
       if (cfg.label) {
-        const lab = makeLabel(cfg.label, { size: 0.26, bg: cfg.labelBg || 'rgba(22,48,42,.82)' });
-        lab.position.y = 1.9 * (cfg.scale || 1);
+        // name tag: its bottom edge sits just above the head, so growing it for a far camera never covers the player
+        const lab = makeLabel(cfg.label, { size: 0.26, bg: cfg.labelBg || 'rgba(22,48,42,.9)', anchor: 'bottom', minPx: 19, prio: 1 });
+        lab.position.y = 1.78 * (cfg.scale || 1);
         a.root.add(lab); a.label = lab;
       }
       this.scene.add(a.root);
@@ -392,7 +393,7 @@ export class Viewer {
           foot.position.set(p.x + fx, 0.02, p.z + fz);
           foot.userData.plant = p.j; foot.userData.actor = id;
           g.add(foot);
-          const lab = makeLabel(String(p.j), { size: 0.3, bg: right ? 'rgba(30,90,170,.92)' : 'rgba(190,100,20,.92)' });
+          const lab = makeLabel(String(p.j), { size: 0.3, bg: right ? 'rgba(30,90,170,.95)' : 'rgba(190,100,20,.95)', minPx: 20, prio: 2 });
           lab.position.set(p.x + fx, 0.42, p.z + fz);
           g.add(lab);
         }
@@ -417,7 +418,7 @@ export class Viewer {
         g.add(ring);
       }
       const mid = bend.feet.length === 2 ? { x: (feet.R.x + feet.L.x) / 2, z: (feet.R.z + feet.L.z) / 2 } : feet[bend.feet[0]];
-      const lab = makeLabel(bend.tag, { size: 0.26, bg: 'rgba(120,80,0,.92)' });
+      const lab = makeLabel(bend.tag, { size: 0.26, bg: 'rgba(120,80,0,.95)', minPx: 18, prio: 2 });
       lab.position.set(mid.x, 0.8, mid.z);
       g.add(lab);
     }
@@ -581,9 +582,24 @@ export class Viewer {
     }
     if (this.needsRender) {
       this._placeCamera();
+      this._layoutLabels(this._w || 600, this._h || 400, this.playing ? 0.35 : 0);
       if (this.look) this.look.render(); else this.renderer.render(this.scene, this.camera);
       this.needsRender = false;
     }
+  }
+
+  // every label on screen now (player name tags + the current step's marks), kept legible and apart
+  _layoutLabels(W, H, smooth = 0) {
+    const list = [], said = new Set();
+    const g = this.markGroups && this.markGroups[this._lastStep];
+    if (g && g.visible) g.traverseVisible((o) => { if (o.isSprite && o.userData.label) { list.push(o); said.add(o.userData.label.text); } });
+    // a step that already writes "You" or "Partner" on the court does not need the same name tag over the head as well
+    for (const a of Object.values(this.actors)) {
+      if (!a.label) continue;
+      a.label.visible = !said.has(a.label.userData.label.text);
+      if (a.label.visible && a.root.visible) list.push(a.label);
+    }
+    layoutLabels(list, this.camera, W, H, smooth);
   }
 
   _placeCamera() {
@@ -696,6 +712,7 @@ export class Viewer {
       const camc = camCfg(st.cam || lesson.cam || 'behind', this);
       this.cam = { ...camc, at: [...camc.at] }; this._cv = null;
       this._placeCamera();
+      this._layoutLabels(tileW, tileH);
       const cx = (i % cols) * tileW, cy = H - (Math.floor(i / cols) + 1) * tileH;
       this.renderer.setViewport(cx, cy, tileW, tileH);
       this.renderer.setScissor(cx, cy, tileW, tileH);
