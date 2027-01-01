@@ -420,6 +420,10 @@ export class Viewer {
         let on = dist < BALL_R + 0.04 || (this._wrapOn[key] && since >= 0 && since < 0.1);
         // dribbling: the hand has the ball only at the top of the bounce (as the ball arrives and while it pushes it down)
         if (mine && a.drib && ev.type === 'hold') on = a.drib.side === side && (a.drib.p < 0.25 || a.drib.p > 0.94) && dist < BALL_R + 0.06;
+        // once the fingers close on the ball they stay closed for at least 0.1 s, so a fast dribble never flickers a grip for a frame or two
+        if (!this._wrapStart) this._wrapStart = {};
+        if (on && !this._wrapOn[key]) this._wrapStart[key] = t;
+        else if (!on && this._wrapOn[key] && mine && ball.visible && t >= (this._wrapStart[key] ?? -1) && t - (this._wrapStart[key] ?? -1) < 0.1) on = true;
         this._wrapOn[key] = on;
         let w = this._wraps[key];
         if (on && !w) { w = this._wraps[key] = buildBallWrap(hand.children[0].material); this.scene.add(w); }

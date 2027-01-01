@@ -341,7 +341,7 @@ export class Viewer {
     const step = this.lesson.steps[this.stepAt(Math.max(0, t))];
     // a finger gets its number badge only if the shape being played uses it (L.grip comes from the chord book / the notes)
     const used = L.grip.map((g) => !!g);
-    poseHand(this.handL, { wrist: armL.wrist, ey: eyL, n: nL, tips, used, dist: dL, thumbTip: thumb, labelDir: zG, labelSpread: V(new T.Vector3(0, 1, 0)), thumbLabelDir: zG.clone().multiplyScalar(-1), showThumb: this.lesson.id === 'hand', showLabels: this.labels && step.fn !== false });
+    poseHand(this.handL, { wrist: armL.wrist, ey: eyL, n: nL, tips, used, dist: dL, thumbTip: thumb, labelDir: zG, labelSpread: V(new T.Vector3(0.8, 0.6, 0)), thumbLabelDir: zG.clone().multiplyScalar(-1), showThumb: this.lesson.id === 'hand', showLabels: this.labels && step.fn !== false });
     // right hand: thumb and index hold the pick, the others curl
     const tR = new T.Vector3().crossVectors(eyR, nR).normalize();
     const thumbR = armR.wrist.clone().addScaledVector(eyR, 0.066).addScaledVector(tR, 0.004).addScaledVector(nR, -0.002);
