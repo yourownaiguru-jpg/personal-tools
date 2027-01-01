@@ -121,7 +121,7 @@ export class Viewer {
       a.id = id;
       if (cfg.label) {
         const lab = makeLabel(cfg.label, { size: 0.26, bg: cfg.labelBg || 'rgba(60,24,24,.84)' });
-        lab.position.y = 1.9 * (cfg.scale || 1);
+        lab.position.y = 1.55 * (cfg.scale || 1);   // just above the head, so close-up lesson cameras keep it in frame
         a.root.add(lab); a.label = lab;
       }
       this.scene.add(a.root);
