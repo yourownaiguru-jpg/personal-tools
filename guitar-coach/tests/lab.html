@@ -7,6 +7,7 @@
 <script src="../vendor/three.min.js"></script>
 <script type="module">
 // Contact sheet of a lesson: tests/lab.html?lesson=<id>&cols=3&w=480&h=340[&cam=hands][&at=0.2]
+// close-up of chosen steps (1-based): tests/lab.html?lesson=em&steps=1,2&cols=2&w=600&h=450&d=0.32&az=200&el=40[&gx=-0.06]
 // or a pose sheet: tests/lab.html?poses=sit,sitSlouch&cam=side
 import { Viewer } from '../js/viewer.js';
 import { POSES } from '../js/poses.js';
@@ -23,12 +24,14 @@ if (q.get('poses')) {
   const mod = await import('../js/lessons.js');
   lesson = mod.LESSONS.find((l) => l.id === q.get('lesson'));
 }
-v.renderSheet(lesson, cols, w, h, { cam: q.get('cam') || undefined, at: q.get('at') ? +q.get('at') : undefined });
+const steps = q.get('steps') ? q.get('steps').split(',').map((x) => +x - 1) : lesson.steps.map((_, i) => i);
+const cam = q.get('d') ? { at: `G:${q.get('gx') || -0.06},${q.get('gy') || 0},${q.get('gz') || 0}`, d: +q.get('d'), az: +(q.get('az') || 195), el: +(q.get('el') || 35) } : q.get('cam') || undefined;
+v.renderSheet(lesson, cols, w, h, { cam, at: q.get('at') ? +q.get('at') : undefined, steps });
 const wrap = document.getElementById('wrap');
-lesson.steps.forEach((s, i) => {
+steps.map((i) => [lesson.steps[i], i]).forEach(([s, n], i) => {
   const t = document.createElement('div'); t.className = 'tag';
   t.style.left = ((i % cols) * w + 4) + 'px'; t.style.top = (Math.floor(i / cols) * h + 4) + 'px';
-  t.textContent = (i + 1) + '. ' + (s.cap || ''); wrap.appendChild(t);
+  t.textContent = (n + 1) + '. ' + (s.cap || ''); wrap.appendChild(t);
 });
 window.__ready = true;
 </script>

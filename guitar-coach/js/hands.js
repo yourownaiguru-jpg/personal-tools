@@ -75,7 +75,8 @@ export function addFingerLabels(rig, names) {
 const dirAt = (ey, n, th, out) => out.copy(ey).multiplyScalar(Math.cos(th)).addScaledVector(n, Math.sin(th));
 
 // Pose a hand.
-// H: { wrist, ey (finger direction), n (palm normal), tips: [V3|null x4], dist: V3 (way the pads press), thumbTip: V3|null, curl, labelDir, showLabels, pressed: [bool x4] }
+// H: { wrist, ey (finger direction), n (palm normal), tips: [V3|null x4], used: [bool x4] (fingers the shape uses: only these get a badge),
+//      dist: V3 (way the pads press), thumbTip: V3|null, curl, labelDir, showLabels }
 export function poseHand(rig, H) {
   const size = rig.size, ey = H.ey, n = H.n, side = rig.side;
   const t = (side > 0 ? tmp.b.copy(ey).cross(n) : tmp.b.copy(n).cross(ey)).normalize().clone(); // thumb side
@@ -112,8 +113,23 @@ export function poseHand(rig, H) {
     f.nail.quaternion.copy(q);
     if (rig.labels) {
       const lab = rig.labels[i];
-      lab.visible = !!H.showLabels && !!tip;
+      // only a finger that the shape uses gets a number; a relaxed or hovering finger has none
+      lab.visible = !!H.showLabels && !!tip && (H.used ? !!H.used[i] : true);
       if (lab.visible) lab.position.copy(f.p[3]).addScaledVector(H.labelDir || pole, 0.02);
+    }
+  }
+  // Fingers on neighbouring strings at the same fret are closer together than a badge is wide, so the badges would cover each other
+  // (Em: 3 hidden under 2). Push overlapping badges apart along H.labelSpread (across the strings), keeping them in string order.
+  if (rig.labels && H.labelSpread) {
+    const ax = H.labelSpread, gap = H.labelGap || 0.025;
+    const vis = rig.labels.slice(0, 4).map((lab, i) => ({ lab, i, k: rig.fingers[i].p[3].dot(ax) })).filter((o) => o.lab.visible);
+    for (let it = 0; it < 12; it++) {
+      for (let a = 0; a < vis.length; a++) for (let b = a + 1; b < vis.length; b++) {
+        const A = vis[a], B = vis[b], d = A.lab.position.distanceTo(B.lab.position);
+        if (d >= gap) continue;
+        const s = (B.k > A.k + 1e-6 || (Math.abs(B.k - A.k) <= 1e-6 && B.i > A.i)) ? 1 : -1, push = (gap - d) / 2 + 1e-4;
+        B.lab.position.addScaledVector(ax, s * push); A.lab.position.addScaledVector(ax, -s * push);
+      }
     }
   }
   // thumb: two bones from the base of the palm to a target pad
