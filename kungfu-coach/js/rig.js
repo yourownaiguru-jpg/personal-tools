@@ -152,8 +152,9 @@ function setHandShape(g, c) {
   if (Math.abs(u.shape - c) < 1e-3) return;
   u.shape = c;
   for (const { f, j, i } of u.fingers) {
-    f.rotation.x = -(0.04 + c * 1.35);
-    j.rotation.x = -(0.04 + c * 1.5);
+    const wf = Math.max(0, (c - 0.6) / 0.4);   // past curl 0.6 the far joint keeps folding, so a full fist puts the fingertips on the palm instead of leaving a claw
+    f.rotation.x = -(0.04 + c * 1.35 + wf * 0.16);
+    j.rotation.x = -(0.04 + c * 1.5 + wf * 0.76);
     f.rotation.z = (i - 1.5) * 0.07 * (1 - c) * (c < 0.15 ? 0.0 : 1); // flat palm keeps the fingers together
   }
   // thumb: out to the side when open, tucked against the palm when flat, wrapped across the fingers in a fist

@@ -102,9 +102,10 @@ function makeHand(m, size = 1, side = 1) {
     curl = Math.max(0, Math.min(1, curl));
     if (Math.abs(curl - last) < 0.004) return;
     last = curl;
+    const w = Math.max(0, (curl - 0.6) / 0.4);   // past curl 0.6 the far joint keeps folding, so a full fist puts the fingertips on the palm instead of leaving a claw
     for (const { f, j, i } of fing) {
-      j.rotation.x = -(0.25 + curl * 1.3);
-      f.rotation.x = -(0.05 + curl * 1.45);
+      j.rotation.x = -(0.25 + curl * 1.3 + w * 0.75);
+      f.rotation.x = -(0.05 + curl * 1.45 + w * 0.05);
       f.rotation.z = (i - 1.5) * 0.06 * (1 - curl);
     }
     th.rotation.z = side * (0.75 - curl * 1.05);
