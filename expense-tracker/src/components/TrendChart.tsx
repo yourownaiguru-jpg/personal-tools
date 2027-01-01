@@ -43,8 +43,8 @@ export function TrendChart({ data, currency }: { data: MonthTotal[]; currency: C
             width={70}
           />
           <Tooltip
-            labelFormatter={(label: string) => formatMonth(label)}
-            formatter={(value: number) => format(value)}
+            labelFormatter={(label) => formatMonth(String(label))}
+            formatter={(value) => format(Number(value))}
             contentStyle={{
               background: '#1a1a19',
               border: '1px solid #2c2c2a',

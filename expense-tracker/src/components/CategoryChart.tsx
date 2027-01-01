@@ -44,7 +44,7 @@ export function CategoryChart({ data, currency }: { data: CategoryTotal[]; curre
               borderRadius: 8,
               fontSize: 12,
             }}
-            formatter={(value: number) => format(value)}
+            formatter={(value) => format(Number(value))}
           />
           <Bar dataKey="total" radius={[0, 4, 4, 0]} maxBarSize={22}>
             {top.map((entry) => (

@@ -14,12 +14,11 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl
  */
 export async function extractLinesFromPdf(file: File): Promise<string[][]> {
   const data = await file.arrayBuffer()
-  // isEvalSupported: false — statements are untrusted input, and pdf.js's
-  // eval-based fast path for Type1 font hinting (the CVE-2024-4367 vector,
-  // fixed upstream but disabled here anyway) is pure defense-in-depth to
-  // give up: text extraction doesn't need it, and the page's CSP bans eval
-  // regardless.
-  const doc = await pdfjsLib.getDocument({ data, isEvalSupported: false }).promise
+  // Statements are untrusted input. pdf.js 5+ no longer has the eval-based
+  // font path (the CVE-2024-4367 vector) or the isEvalSupported switch that
+  // turned it off, and the page's CSP bans eval regardless.
+  const task = pdfjsLib.getDocument({ data })
+  const doc = await task.promise
 
   const pages: string[][] = []
   try {
@@ -55,7 +54,7 @@ export async function extractLinesFromPdf(file: File): Promise<string[][]> {
       page.cleanup()
     }
   } finally {
-    await doc.destroy()
+    await task.destroy()   // pdf.js 6: the loading task owns the worker and the document
   }
 
   return pages
