@@ -95,7 +95,7 @@ export const LESSONS = [
 
   // ------------------------------------------------------------------ READY
   {
-    id: 'ready', title: 'Ready position, split step and first steps', cam: camA(0, 3, 20, 6, 12),
+    id: 'ready', title: 'Ready position, split step and first steps', cam: camA(0, 3.4, 110, 5.2, 10),   // side-front: the knee bend shows
     blurb: 'Bend the knees, split step, then take your first steps: step 1, step 2, stop.',
     actors: pick('A'),
     init: { A: s(0, 3.6, 'relaxed'), ball: null },
@@ -138,7 +138,7 @@ export const LESSONS = [
 
   // ------------------------------------------------------------------ BALL MASTERY
   {
-    id: 'mastery', title: 'Ball mastery: taps and rolls', cam: camA(0, 3, 30, 4.6, 22, 0.6),
+    id: 'mastery', title: 'Ball mastery: taps and rolls', cam: camA(0, 2.8, 145, 3.8, 24, 0.5),   // from the front: the foot on the ball is not hidden by the body
     blurb: 'Sole taps, toe taps and rolling the ball between your feet.',
     actors: pick('A'),
     init: { A: s(0, 3, 'ready'), ball: g(0.07, 2.62) },
@@ -544,7 +544,7 @@ export const LESSONS = [
 
   // ------------------------------------------------------------------ WARM-UP
   {
-    id: 'warmup', title: 'Warm-up moves', cam: camA(0, 3, 25, 7, 12),
+    id: 'warmup', title: 'Warm-up moves', cam: camA(0, 3, 150, 4.8, 12),
     blurb: 'Jog, high knees, jacks, arm circles, leg swings, lunges and stretches.',
     actors: pick('A'),
     init: { A: s(0, 3, 'relaxed'), ball: null },
@@ -605,13 +605,13 @@ export const LESSONS = [
 
   // ------------------------------------------------------------------ SAFE
   {
-    id: 'safe', title: 'Safety first (no heading under 12)', cam: camA(0, 3, 30, 6, 14),
+    id: 'safe', title: 'Safety first (no heading under 12)', cam: camA(0, 3, 150, 6, 14),   // from the front: shin pads and kit show
     blurb: 'Warm up, the right kit, no heading for under-12s, no sliding tackles, fixed goals and plenty of water.',
     actors: pick('A'),
     init: { A: s(0, 3, 'relaxed'), ball: null },
     steps: [
       { footprints: false, cap: 'Warm up first', txt: 'Always warm up before kicking. Cold muscles are more likely to be injured.', dur: 0.8, hold: 2.6, A: { pose: 'jackOpen' }, marks: [lab('Warm up first', 0, 2.2, 3, 0.55)] },
-      { footprints: false, cap: 'The right kit', txt: 'Shoes with good grip for the surface. Shin pads for games. Check the ground for stones and glass.', dur: 0.8, hold: 2.8, A: { pose: 'ready' }, cam: camA(0, 3, 40, 4, 8, 0.4),
+      { footprints: false, cap: 'The right kit', txt: 'Shoes with good grip for the surface. Shin pads for games. Check the ground for stones and glass.', dur: 0.8, hold: 2.8, A: { pose: 'ready' }, cam: camA(0, 3, 150, 3.6, 8, 0.4),
         marks: [lab('Grippy shoes, shin pads', 0, 1.3, 3, 0.45)] },
       { footprints: false, cap: 'No heading under 12', txt: 'Children under 12 should not practise heading. Follow your football association\'s youth heading guidance. For 12 and over it is optional: a soft ball, short tosses, only a few.', dur: 0.8, hold: 4.0, A: { pose: 'ready' },
         marks: [lab('NO HEADING under 12', 0, 2.2, 3, 0.65, { bg: '#d3202a', fg: '#ffffff' }), { t: 'ball', x: 0.9, y: 0.11, z: 2.4 }] },
