@@ -2,7 +2,7 @@
 /* global THREE */
 import { createActor, applyState, fullPose, racketHeadWorld, handWorld, anklesWorld } from './rig.js';
 import { NCH, buildTrack, unpackPose } from './timeline.js';
-import { buildHall, buildLights, buildMini, VENUE_LOOK, makeBall, buildMark, makeLabel, tubeFor } from './world.js';
+import { buildHall, buildLights, buildMini, VENUE_LOOK, makeBall, buildMark, makeLabel, layoutLabels, tubeFor } from './world.js';
 import { POSES } from './poses.js';
 import { Look, PRESETS } from './fx.js';
 
@@ -420,6 +420,7 @@ export class Viewer {
     }
     if (this.needsRender) {
       this._placeCamera();
+      this._layoutLabels(this._w || 600, this._h || 400, this.playing ? 0.35 : 0);
       if (this.look) this.look.render(); else this.renderer.render(this.scene, this.camera);
       this.needsRender = false;
     }
@@ -499,6 +500,19 @@ export class Viewer {
   }
 
   // ---------------------------------------------------------------- contact sheet (used by the test lab)
+  _layoutLabels(W, H, smooth = 0) {
+    const list = [], said = new Set();
+    const g = this.markGroups && this.markGroups[this._lastStep];
+    if (g && g.visible) g.traverseVisible((o) => { if (o.isSprite && o.userData.label) { list.push(o); said.add(o.userData.label.text); } });
+    // a step that already writes "You" or "Partner" on the field does not need the same name tag over the head as well
+    for (const a of Object.values(this.actors)) {
+      if (!a.label) continue;
+      a.label.visible = !said.has(a.label.userData.label.text);
+      if (a.label.visible && a.root.visible) list.push(a.label);
+    }
+    layoutLabels(list, this.camera, W, H, smooth);
+  }
+
   renderSheet(lesson, cols, tileW, tileH) {
     if (this._ro) this._ro.disconnect();
     window.removeEventListener('resize', this._resize);
@@ -523,6 +537,7 @@ export class Viewer {
       const camc = camCfg(st.cam || lesson.cam || 'behind', this);
       this.cam = { ...camc, at: [...camc.at] }; this._cv = null;
       this._placeCamera();
+      this._layoutLabels(tileW, tileH);
       const cx = (i % cols) * tileW, cy = H - (Math.floor(i / cols) + 1) * tileH;
       this.renderer.setViewport(cx, cy, tileW, tileH);
       this.renderer.setScissor(cx, cy, tileW, tileH);

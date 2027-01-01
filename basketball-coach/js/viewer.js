@@ -597,7 +597,10 @@ export class Viewer {
   _placeCamera() {
     const c = this.cam;
     const az = c.az * D2R, el = c.el * D2R;
-    this.camera.position.set(c.at[0] + c.d * Math.sin(az) * Math.cos(el), c.at[1] + c.d * Math.sin(el), c.at[2] + c.d * Math.cos(az) * Math.cos(el));
+    // small screens: pull close-up cameras in (by up to 25%) so the hands and the ball stay readable; wide court views are left alone
+    const phone = (this._w || 600) < 520 ? 0.75 : 1;
+    const d = c.d * (phone + (1 - phone) * Math.max(0, Math.min(1, (c.d - 7) / 4)));
+    this.camera.position.set(c.at[0] + d * Math.sin(az) * Math.cos(el), c.at[1] + d * Math.sin(el), c.at[2] + d * Math.cos(az) * Math.cos(el));
     this.camera.lookAt(c.at[0], c.at[1], c.at[2]);
     if (c.el > 80) this.camera.up.set(0, 0, -1); else this.camera.up.set(0, 1, 0);
     this.camera.lookAt(c.at[0], c.at[1], c.at[2]);
