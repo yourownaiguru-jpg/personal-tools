@@ -26,7 +26,7 @@ const SET1 = [
     init: { A: { x: 0, z: 9, face: 0, pose: 'musubi' }, P: { x: 0, z: -3.2, face: 0, pose: 'musubi' } },
     steps: [
       { cap: 'Bow at the door', txt: 'Stop at the edge of the mat. Heels together, a small bow from the waist. It says "I am ready to learn".', dur: 0.9, hold: 2.6,
-        A: { x: 0, z: 7.6, face: 0, pose: 'rei' }, cam: cam(30, 5.6, 14, [0, 0.8, 7.6]), marks: [lab('Bow at the mat edge', 0, 1.7, 7.0)] },
+        A: { x: 0, z: 7.6, face: 0, pose: 'rei' }, cam: cam(100, 5, 12, [0, 0.8, 7.6]), marks: [lab('Bow at the mat edge', 0, 1.7, 7.0)] },
       { cap: 'Walk in and line up', txt: 'Walk (do not run) to your place. Newer students stand towards the back or the side. Stand in "ready" with your feet together.', dur: 2.2, hold: 2.2,
         A: { x: 0, z: 3.6, face: 0, pose: 'musubi' }, cam: { at: [0, 0.9, 3], d: 11, az: 25, el: 25 } },
       { cap: 'Face the front', txt: 'The teacher stands at the front. Everyone faces the front and waits quietly, eyes up, hands by the sides.', dur: 0.8, hold: 2.4,
@@ -34,7 +34,7 @@ const SET1 = [
       { cap: 'Bow to the teacher', txt: 'When the teacher says "rei" (bow), bow together. Many clubs say "oss" or "onegaishimasu". Check what your club says.', dur: 0.9, hold: 2.6,
         A: { pose: 'rei' }, P: { pose: 'rei' }, cam: { at: [0, 0.9, 0.2], d: 12, az: 20, el: 22 } },
       { cap: 'Bow to your partner', txt: 'Before any partner drill, face each other and bow. Say thank you after. This is how we keep practice safe and kind.', dur: 0.9, hold: 2.6,
-        A: { pose: 'musubi' }, P: { pose: 'musubi' }, cam: { at: [0, 0.9, 1], d: 9, az: 70, el: 14 } },
+        A: { pose: 'musubi' }, P: { pose: 'musubi' }, cam: { at: [0, 0.9, 0.2], d: 11, az: 35, el: 22 } },
     ],
   },
   {

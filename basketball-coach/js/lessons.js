@@ -583,7 +583,7 @@ export const LESSONS = [
   },
 
   {
-    id: 'legwork', title: 'Balance and leg strength', cam: { at: [0, 0.9, 6], d: 4.8, az: 40, el: 10 },
+    id: 'legwork', title: 'Balance and leg strength', cam: { at: [0, 0.9, 6], d: 4.6, az: 100, el: 10 },
     blurb: 'Stork balance, chair squat, lunge, calf raise, jump and stick, skater hop and picking up the ball with your legs.',
     actors: pick('A'),
     init: { A: o(0, 6, 'stand') },

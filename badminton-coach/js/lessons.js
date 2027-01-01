@@ -88,7 +88,7 @@ export const LESSONS = [
 
   // ------------------------------------------------------------------ READY / SPLIT STEP
   {
-    id: 'ready', title: 'Ready position and split step', cam: { at: 'A', d: 4.4, az: 28, el: 8 },
+    id: 'ready', title: 'Ready position and split step', cam: { at: 'A', d: 4.2, az: 115, el: 8 },
     blurb: 'How to stand while you wait, and the tiny hop that makes every first step faster.',
     actors: pick('A', 'B'),
     init: { A: s(0, BASE_Z, 'relaxed'), B: f(0, -4.4, 'ready'), shuttle: [0.15, 1.2, -4.3] },
@@ -423,7 +423,7 @@ export const LESSONS = [
 
   // ------------------------------------------------------------------ WARM-UP
   {
-    id: 'warmup', title: 'Warm-up moves', cam: { at: [0, 0.8, 3.4], d: 5.4, az: 20, el: 8 },
+    id: 'warmup', title: 'Warm-up moves', cam: { at: [0, 0.8, 3.4], d: 4.6, az: 150, el: 8 },
     blurb: 'A ten-minute warm-up keeps young muscles safe and the brain switched on.',
     actors: pick('A'),
     init: { A: s(0, 3.4, 'relaxed') },

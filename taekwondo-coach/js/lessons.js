@@ -209,7 +209,7 @@ export const LESSONS = [
         A: { ...pl('fight', 0, 'L', -0.09, -0.25) } },
       { cap: 'Step 2: bend the knees', feet: { A: [2, 1] }, txt: 'Step 2: bend both knees a little. Weight is even, 50:50, and ready to go either way. Do not stand stiff.', dur: 0.7, hold: 3.0, cam: side(0, 0, 3.4, 90),
         A: { ...pl('fight', 0, 'L', -0.09, -0.25) }, marks: [plumb(-0.09, -0.3, 0.55, 'front knee over toes')] },
-      { cap: 'Guard up', txt: 'Step 3: fists up near the chin, elbows in, front hand a little ahead. Chin tucked, eyes on your partner\'s chest.', dur: 0.7, hold: 3.0, cam: three(0, 0, 3.4, 35),
+      { cap: 'Guard up', txt: 'Step 3: fists up near the chin, elbows in, front hand a little ahead. Chin tucked, eyes on your partner\'s chest.', dur: 0.7, hold: 3.0, cam: three(0, 0, 3.0, 150),
         A: { ...pl('fight', 0, 'L', -0.09, -0.25) } },
       { cap: 'Front view: narrow target', txt: 'From the front the body is turned side-on, which makes you a narrow target. The two feet are about hip width apart, not on one line.', dur: 0.6, hold: 3.0, cam: front(0, 0, 3.6),
         A: { ...pl('fight', 0, 'L', -0.09, -0.25) } },
@@ -491,7 +491,7 @@ export const LESSONS = [
 
   // ------------------------------------------------------------------ WARM-UP
   {
-    id: 'warmup', title: 'Warm-up moves', cam: three(0, 0, 4.4, 30), venue: 'dojang',
+    id: 'warmup', title: 'Warm-up moves', cam: three(0, 0, 3.8, 150), venue: 'dojang',
     blurb: 'Jog, jump, circle and swing: ten minutes that wake up the whole body before any kicking.',
     actors: pick('A'),
     init: { A: { ...pl('relaxed', 0, 'R', 0.11, 0) } },
@@ -512,7 +512,7 @@ export const LESSONS = [
     actors: pick('G', 'B'),
     init: { G: { x: -0.5, z: 0, face: 0, pose: 'attention' }, B: { x: 0.7, z: 0.0, face: 0, pose: 'attention' } },
     steps: [
-      { cap: 'Dobok and belt', txt: 'The uniform (dobok) should fit loosely so the child can kick. Tie the belt with a flat knot, ends of equal length. Wash it often.', dur: 0.7, hold: 2.8, cam: three(-0.5, 0, 3.4, 20), G: { pose: 'attention' } },
+      { cap: 'Dobok and belt', txt: 'The uniform (dobok) should fit loosely so the child can kick. Tie the belt with a flat knot, ends of equal length. Wash it often.', dur: 0.7, hold: 2.8, cam: three(-0.5, 0, 3.0, 150), G: { pose: 'attention' } },
       { cap: 'Chest guard (hogu)', txt: 'The chest guard covers the belly and chest. It should reach from the collar bones to the hips and be snug, with the straps tight.', dur: 0.7, hold: 3.0, cam: front(-0.5, 0, 3.0), marks: [lab('Chest guard', -0.5, 1.45, 0, 0.36)] },
       { cap: 'Headgear and mouthguard', txt: 'Headgear protects when you spar, but it is not a reason to hit the head. A fitted mouthguard is a must for sparring classes. Check your club or federation.', dur: 0.7, hold: 3.0, cam: { at: [-0.5, 1.1, 0], d: 2.2, az: 180, el: 6 }, marks: [lab('Headgear + mouthguard', -0.5, 1.7, 0, 0.36)] },
       { cap: 'Shin and forearm guards, gloves', txt: 'Shin guards and forearm guards stop bruises. Light gloves protect the knuckles. Groin guard for boys, and a pelvic protector for girls if the club asks.', dur: 0.7, hold: 3.2, cam: front(-0.5, 0, 3.0), marks: [lab('Shin + forearm guards', -0.5, 0.7, 0, 0.36)] },
