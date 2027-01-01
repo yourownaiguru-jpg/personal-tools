@@ -9,7 +9,7 @@
 //   - single-note steps: only the finger that plays the note has a badge and it sits on the right string and fret; open notes have none
 import './headless-three.mjs';
 import { CHORDS as BOOK } from '../js/chords.js';
-import { fretX, stringY, stringZ } from '../js/guitar.js';
+import { fretX, stringY, stringZ, boardHalf } from '../js/guitar.js';
 const { Viewer } = await import('../js/viewer.js');
 const { LESSONS } = await import('../js/lessons.js');
 const T = THREE;
@@ -41,6 +41,9 @@ function checkHand(v, want, where) {
     const ta = d.tips[shown[a].fin - 1], tb = d.tips[shown[b].fin - 1];
     if (Math.abs(ta.y - tb.y) > 0.003) check(Math.sign(A.y - B.y) === Math.sign(ta.y - tb.y), `${where}: badges ${shown[a].fin} and ${shown[b].fin} are in the wrong string order`);
   }
+  // every badge sits over the fretboard (its centre at most 1 mm past the edge), not hanging off the neck
+  for (const { p } of shown) globalThis.__maxOver = Math.max(globalThis.__maxOver ?? -1, Math.abs(p.y) - boardHalf(p.x, L));
+  for (const { p, fin } of shown) check(Math.abs(p.y) <= boardHalf(p.x, L) + 0.001, `${where}: badge ${fin} is off the neck (${((Math.abs(p.y) - boardHalf(p.x, L)) * 1000).toFixed(1)} mm past the edge)`);
   for (let i = 0; i < 4; i++) {
     const fin = i + 1, tip = d.tips[i], lab = d.labels[i], w = want.get(fin);
     if (w) {
@@ -119,4 +122,5 @@ for (const lesson of LESSONS) {
 for (const c of ['Em', 'Am', 'D', 'A', 'E', 'C', 'G']) check(seen.has(c), `no lesson step plays ${c}`);
 console.log(`${chordSteps} chord steps, ${chordMoments} chord moments, ${noteMoments} single-note moments, chords ${[...seen].join(' ')}; ${checks} checks`);
 console.log(bad ? `${bad} problem(s)` : 'fretting hand matches the chord book in every lesson');
+console.log('max badge overhang past the fretboard edge (mm):', ((globalThis.__maxOver ?? 0) * 1000).toFixed(1));
 process.exit(bad ? 1 : 0);
