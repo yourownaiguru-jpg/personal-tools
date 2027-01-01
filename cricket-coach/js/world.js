@@ -17,24 +17,28 @@ export function makeLabel(text, opt = {}) {
   const size = opt.size || 0.5;
   const c = document.createElement('canvas');
   const ctx = c.getContext('2d');
-  const font = '800 54px "Trebuchet MS", system-ui, sans-serif';
+  const font = '800 56px "Trebuchet MS", system-ui, sans-serif';
   ctx.font = font;
-  const w = Math.ceil(ctx.measureText(text).width) + 56;
+  const w = Math.max(96, Math.ceil(ctx.measureText(text).width) + 56);
   c.width = w; c.height = 96;
   ctx.font = font;
-  ctx.fillStyle = opt.bg || 'rgba(22,48,42,.88)';
   const r = 44;
-  ctx.beginPath();
-  ctx.moveTo(r, 4); ctx.arcTo(w - 4, 4, w - 4, 92, r); ctx.arcTo(w - 4, 92, 4, 92, r); ctx.arcTo(4, 92, 4, 4, r); ctx.arcTo(4, 4, w - 4, 4, r);
+  const pill = () => { ctx.beginPath(); ctx.moveTo(r, 4); ctx.arcTo(w - 4, 4, w - 4, 92, r); ctx.arcTo(w - 4, 92, 4, 92, r); ctx.arcTo(4, 92, 4, 4, r); ctx.arcTo(4, 4, w - 4, 4, r); ctx.closePath(); };
+  pill();
+  ctx.fillStyle = opt.bg || 'rgba(22,48,42,.92)';
   ctx.fill();
+  // a light rim keeps the pill readable on the green court and on the dark surround alike
+  ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.stroke();
   ctx.fillStyle = opt.fg || '#ffffff';
   ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
-  ctx.fillText(text, w / 2, 52);
+  ctx.fillText(text, w / 2, 51);
   const tex = new T.CanvasTexture(c);
   tex.minFilter = T.LinearFilter;
   const sp = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
   sp.scale.set(size * (w / 96), size, 1);
   sp.renderOrder = 20;
+  if (opt.anchor === 'bottom') sp.center.set(0.5, 0);
+  sp.userData.label = { text, size, aspect: w / 96, minPx: opt.minPx ?? 22, prio: opt.prio ?? 3, cx: sp.center.x, cy: sp.center.y, ox: 0, oy: 0 };
   return sp;
 }
 
