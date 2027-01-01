@@ -63,6 +63,9 @@ const arms = (rH, lH, rE, lE) => ({ rH, lH, rE, lE });
 
 const OUT_R = [1, -0.3, 0.2], OUT_L = [-1, -0.3, 0.2];
 const ballTwo = (x, y, z, rE = [0.8, -0.8, 0.4], lE = [-0.8, -0.8, 0.4]) => arms([x + 0.125, y, z], [x - 0.125, y, z], rE, lE);
+// both hands on the ball from opposite sides along direction u (unit, body frame): the shooting hand on +u, the guide hand
+// on -u. The viewer puts a 'two' ball midway between the hands, so the ball centre is c.
+const ballGrip = (c, u, rE, lE) => { const k = 0.135 / Math.hypot(...u); return arms(add(c, mul(u, k)), sub(c, mul(u, k)), rE, lE); };
 const FLAT = { rth: [0.05, -1, 0], rsh: [0, -1, 0.02], lth: [-0.05, -1, 0], lsh: [0, -1, 0.02] };
 
 const RAW = {
@@ -73,7 +76,9 @@ const RAW = {
 
   // ---------------------------------------------------------------- ball handling
   // triple threat: ball on the shooting-side hip, knees bent, one foot a little ahead, head up
-  tripleThreat: { lean: 12, hp: 8, ...stance(0.58, [0.16, -0.17], [-0.2, 0.02]), ...ballTwo(0.1, 0.1, -0.3, OUT_R, OUT_L) },
+  // the grip is not a mirror image: the shooting hand sits behind and on top of the ball (ready to shoot), the guide hand
+  // in front and to the side (to protect it), with the ball out by the shooting-side hip
+  tripleThreat: { lean: 12, hp: 8, ...stance(0.58, [0.16, -0.17], [-0.2, 0.02]), ...ballGrip([0.17, 0.1, -0.2], [0.55, 0.4, 0.73], [0.6, -0.6, 0.8], [-0.9, -0.6, 0.1]) },
   // ball in two hands in front of the chest, elbows in (the ready-to-pass position)
   chestSet: { lean: 8, hp: 5, ...stance(0.6, [0.17, -0.16], [-0.2, 0.02]), ...ballTwo(0, 0.24, -0.27) },
   // ball held up by the chin / head high (rebound grab, protect)
@@ -118,12 +123,12 @@ const RAW = {
   // set point: feet shoulder-width, shooting-side foot a little ahead, ball at the forehead, elbow under the ball, guide hand on the side
   shootSet: {
     lean: 4, hp: 20, ...stance(0.58, [0.14, -0.14], [-0.14, 0.02]),
-    rH: [0.19, 0.5, -0.3], rE: [0.2, -1, 0.5], lH: [-0.1, 0.57, -0.3], lE: [-0.6, -1, 0.5],
+    rH: [0.19, 0.5, -0.3], rE: [0.2, -1, 0.5], lH: [0.045, 0.6, -0.3], lE: [-0.7, -1, 0.35],   // guide hand flat on the side of the ball
   },
   // the dip: knees bend, ball drops to the chest pocket before it rises (rhythm)
   shootDip: {
     lean: 12, hp: 14, ...stance(0.5, [0.14, -0.14], [-0.14, 0.02]),
-    rH: [0.17, 0.2, -0.25], rE: [0.3, -1, 0.3], lH: [-0.08, 0.28, -0.25], lE: [-0.6, -1, 0.3],
+    rH: [0.17, 0.2, -0.25], rE: [0.3, -1, 0.3], lH: [0.025, 0.3, -0.25], lE: [-0.7, -1, 0.3],
   },
   // release: legs straighten, arm extends up toward the rim, wrist snaps, guide hand falls away
   shootRelease: {
