@@ -2,7 +2,7 @@
 /* global THREE */
 import { createActor, applyState, fullPose, anklesWorld, kneeWorld } from './rig.js';
 import { NCH, buildTrack, unpackPose } from './timeline.js';
-import { buildVenue, buildLights, buildMark, makeLabel, makeFootprint } from './world.js';
+import { buildVenue, buildLights, buildMark, makeLabel, layoutLabels, makeFootprint } from './world.js';
 import { POSES } from './poses.js';
 import { Look, PRESETS } from './fx.js';
 
@@ -341,6 +341,7 @@ export class Viewer {
     }
     if (this.needsRender) {
       this._placeCamera();
+      this._layoutLabels(this._w || 600, this._h || 400, this.playing ? 0.35 : 0);
       this._cutaway(this.cam.el);
       if (this.look) this.look.render(); else this.renderer.render(this.scene, this.camera);
       this.needsRender = false;
@@ -418,6 +419,26 @@ export class Viewer {
   }
 
   // ---------------------------------------------------------------- contact sheet (used by the test lab)
+  _layoutLabels(W, H, smooth = 0) {
+    const list = [], said = new Set();
+    this.camera.updateMatrixWorld();
+    const g = this.markGroups && this.markGroups[this._lastStep];
+    if (g && g.visible) g.traverseVisible((o) => { if (o.isSprite && o.userData.label) { list.push(o); said.add(o.userData.label.text); } });
+    // a step that already writes "You" on the floor does not need the same name tag over the head as well
+    for (const a of Object.values(this.actors || {})) {
+      if (!a.label || !a.label.userData.label) continue;
+      a.label.visible = !said.has(a.label.userData.label.text);
+      // a close-up does not need a name tag: hide it when it would fill more than 9% of the frame height
+      if (a.label.visible) {
+        const p = a.label.getWorldPosition(new T.Vector3()).applyMatrix4(this.camera.matrixWorldInverse), depth = -p.z;
+        const px = depth > 0 ? a.label.userData.label.size / (2 * Math.tan((this.camera.fov * Math.PI) / 360) * depth) * H : 0;
+        if (px > 0.09 * H) a.label.visible = false;
+      }
+      if (a.label.visible && a.root.visible) list.push(a.label);
+    }
+    layoutLabels(list, this.camera, W, H, smooth);
+  }
+
   renderSheet(lesson, cols, tileW, tileH) {
     if (this._ro) this._ro.disconnect();
     window.removeEventListener('resize', this._resize);
@@ -443,6 +464,7 @@ export class Viewer {
       this.cam = { ...camc, at: [...camc.at] }; this._cv = null;
       this._cutaway(camc.el);
       this._placeCamera();
+      this._layoutLabels(tileW, tileH);
       const cx = (i % cols) * tileW, cy = H - (Math.floor(i / cols) + 1) * tileH;
       this.renderer.setViewport(cx, cy, tileW, tileH);
       this.renderer.setScissor(cx, cy, tileW, tileH);

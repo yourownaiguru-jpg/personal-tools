@@ -10,25 +10,79 @@ export function makeLabel(text, opt = {}) {
   const size = opt.size || 0.5;
   const c = document.createElement('canvas');
   const ctx = c.getContext('2d');
-  const font = '800 54px "Trebuchet MS", system-ui, sans-serif';
+  const font = '800 56px "Trebuchet MS", system-ui, sans-serif';
   ctx.font = font;
-  const w = Math.ceil(ctx.measureText(text).width) + 56;
+  const w = Math.max(96, Math.ceil(ctx.measureText(text).width) + 56);
   c.width = w; c.height = 96;
   ctx.font = font;
-  ctx.fillStyle = opt.bg || 'rgba(60,24,40,.9)';
   const r = 44;
-  ctx.beginPath();
-  ctx.moveTo(r, 4); ctx.arcTo(w - 4, 4, w - 4, 92, r); ctx.arcTo(w - 4, 92, 4, 92, r); ctx.arcTo(4, 92, 4, 4, r); ctx.arcTo(4, 4, w - 4, 4, r);
+  const pill = () => { ctx.beginPath(); ctx.moveTo(r, 4); ctx.arcTo(w - 4, 4, w - 4, 92, r); ctx.arcTo(w - 4, 92, 4, 92, r); ctx.arcTo(4, 92, 4, 4, r); ctx.arcTo(4, 4, w - 4, 4, r); ctx.closePath(); };
+  pill();
+  ctx.fillStyle = opt.bg || 'rgba(60,24,40,.9)';
   ctx.fill();
+  // a light rim keeps the pill readable on the green court and on the dark surround alike
+  ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.stroke();
   ctx.fillStyle = opt.fg || '#ffffff';
   ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
-  ctx.fillText(text, w / 2, 52);
+  ctx.fillText(text, w / 2, 51);
   const tex = new T.CanvasTexture(c);
   tex.minFilter = T.LinearFilter;
   const sp = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
   sp.scale.set(size * (w / 96), size, 1);
   sp.renderOrder = 20;
+  if (opt.anchor === 'bottom') sp.center.set(0.5, 0);
+  sp.userData.label = { text, size, aspect: w / 96, minPx: opt.minPx ?? 22, prio: opt.prio ?? 3, cx: sp.center.x, cy: sp.center.y, ox: 0, oy: 0 };
   return sp;
+}
+
+// Keeps label sprites legible and apart, in screen space. Call it after the camera is placed and before rendering.
+// Each label keeps its designed world size but never drops below its minPx on screen (a wide top-down shot would
+// otherwise shrink "You" to a few pixels); then, from the highest priority down, a label that would cover one already
+// placed is nudged to the nearest free spot (above, below, left or right of what it hits) by shifting the sprite's centre.
+const _v = new T.Vector3();
+export function layoutLabels(sprites, camera, W, H, smooth = 0) {
+  camera.updateMatrixWorld();
+  const k = 2 * Math.tan((camera.fov * Math.PI) / 360) / H; // world units per pixel at depth 1
+  const items = [];
+  for (const sp of sprites) {
+    const L = sp.userData.label;
+    sp.getWorldPosition(_v);
+    const depth = -_v.clone().applyMatrix4(camera.matrixWorldInverse).z;
+    if (depth <= camera.near) continue;
+    const wpp = k * depth;
+    const hw = Math.max(L.size, L.minPx * wpp);
+    sp.scale.set(hw * L.aspect, hw, 1);
+    _v.project(camera);
+    const h = hw / wpp, w = h * L.aspect;
+    const left = (_v.x + 1) / 2 * W - L.cx * w, bottom = (1 - _v.y) / 2 * H + L.cy * h;
+    items.push({ sp, L, w, h, x0: left, y0: bottom - h });
+  }
+  items.sort((a, b) => b.L.prio - a.L.prio);
+  const placed = [], gap = 2;
+  const hit = (x, y, w, h) => { let s = 0; for (const r of placed) { const ox = Math.min(x + w, r.x + r.w) - Math.max(x, r.x), oy = Math.min(y + h, r.y + r.h) - Math.max(y, r.y); if (ox > -gap && oy > -gap) s += (ox + gap) * (oy + gap); } return s; };
+  for (const it of items) {
+    const { w, h, x0, y0 } = it;
+    const outOf = (x, y) => Math.max(0, -x) + Math.max(0, x + w - W) + Math.max(0, -y) + Math.max(0, y + h - H);
+    let best = { dx: 0, dy: 0, s: hit(x0, y0, w, h) + outOf(x0, y0) * h * 4, d: 0 };
+    if (best.s > 0) {
+      const cands = [];
+      // first choice: the same spot, slid back inside the frame
+      { const cx = Math.max(-x0, Math.min(0, W - w - x0)), cy = Math.max(-y0, Math.min(0, H - h - y0)); cands.push([cx, 0], [0, cy], [cx, cy]); }
+      for (const r of placed) cands.push([0, r.y - gap - h - y0], [0, r.y + r.h + gap - y0], [r.x - gap - w - x0, 0], [r.x + r.w + gap - x0, 0]);
+      for (const [dx, dy] of cands.slice()) for (const r of placed) cands.push([dx, dy + r.y - gap - h - (y0 + dy)], [dx, dy + r.y + r.h + gap - (y0 + dy)]);
+      for (const [dx, dy] of cands) {
+        const d = Math.hypot(dx, dy * 1.2);
+        if (d > 4 * h + w) continue;
+        const x = x0 + dx, y = y0 + dy;
+        const s = hit(x, y, w, h) + outOf(x, y) * h * 4;
+        if (s < best.s - 1e-6 || (s <= best.s + 1e-6 && d < best.d)) best = { dx, dy, s, d };
+      }
+    }
+    const L = it.L;
+    if (smooth > 0 && smooth < 1) { L.ox += (best.dx - L.ox) * smooth; L.oy += (best.dy - L.oy) * smooth; } else { L.ox = best.dx; L.oy = best.dy; }
+    it.sp.center.set(L.cx - L.ox / w, L.cy + L.oy / h);
+    placed.push({ x: x0 + best.dx, y: y0 + best.dy, w, h });
+  }
 }
 
 // ---------------------------------------------------------------- drum heads (canvas textures)

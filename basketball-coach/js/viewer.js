@@ -677,12 +677,19 @@ export class Viewer {
   // ---------------------------------------------------------------- contact sheet (used by the test lab)
   _layoutLabels(W, H, smooth = 0) {
     const list = [], said = new Set();
+    this.camera.updateMatrixWorld();
     const g = this.markGroups && this.markGroups[this._lastStep];
     if (g && g.visible) g.traverseVisible((o) => { if (o.isSprite && o.userData.label) { list.push(o); said.add(o.userData.label.text); } });
     // a step that already writes "You" on the court does not need the same name tag over the head as well
     for (const a of Object.values(this.actors)) {
       if (!a.label) continue;
       a.label.visible = !said.has(a.label.userData.label.text);
+      // a close-up does not need a name tag: hide it when it would fill more than 9% of the frame height
+      if (a.label.visible) {
+        const p = a.label.getWorldPosition(new T.Vector3()).applyMatrix4(this.camera.matrixWorldInverse), depth = -p.z;
+        const px = depth > 0 ? a.label.userData.label.size / (2 * Math.tan((this.camera.fov * Math.PI) / 360) * depth) * H : 0;
+        if (px > 0.09 * H) a.label.visible = false;
+      }
       if (a.label.visible && a.root.visible) list.push(a.label);
     }
     layoutLabels(list, this.camera, W, H, smooth);
