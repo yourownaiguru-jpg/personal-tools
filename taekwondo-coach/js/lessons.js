@@ -243,7 +243,7 @@ export const LESSONS = [
     actors: pick('A'),
     init: { A: { ...pl('horseFists', 0, 'L', -0.25, 0) } },
     steps: [
-      { cap: 'Make a fist', txt: 'Curl the fingers in tight, then fold the thumb OVER the fingers (never tucked inside). The punching part is the first two knuckles. Wrist straight.', dur: 0.6, hold: 3.0, cam: { at: [0.1, 0.9, 0], d: 1.6, az: 150, el: 5 },
+      { cap: 'Make a fist', txt: 'Curl the fingers in tight, then fold the thumb OVER the fingers (never tucked inside). The punching part is the first two knuckles. Wrist straight.', dur: 0.6, hold: 3.0, cam: { at: [0.25, 0.8, -0.02], d: 0.5, az: 140, el: 28 },   // close on the right fist at the hip
         A: { pose: 'punchChamber', ...pl('punchChamber', 0, 'R', 0.11, -0.2) } },
       { cap: 'Chamber: fist at the hip', txt: 'Both fists rest at the hips, palms up, elbows back. The punching fist starts here every time.', dur: 0.7, hold: 2.8, cam: three(0, 0, 3.6, 40),
         A: { ...pl('punchChamber', 0, 'R', 0.11, -0.2) } },

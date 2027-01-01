@@ -56,7 +56,7 @@ const SET1 = [
     ],
   },
   {
-    id: 'fist', title: 'Making a fist (seiken)', gait: false, cam: { at: [0.12, 1.0, 4.0], d: 1.7, az: 150, el: 10 },
+    id: 'fist', title: 'Making a fist (seiken)', gait: false, cam: { at: [0.19, 1.07, 3.64], d: 0.5, az: 235, el: 22 },   // close on the right hand, from the front-left: the fingers roll in and the thumb folds across
     blurb: 'Roll the fingers in, thumb outside, wrist straight, hit with the first two knuckles.',
     actors: pick('A'),
     init: { A: { x: 0, z: 4.2, face: 0, pose: ['yoi', { ru: [0.3, -0.3, -0.9], rf: [-0.2, 0.2, -0.97], rc: 0, rhr: -20, lc: 0.4 }] } },
@@ -68,7 +68,7 @@ const SET1 = [
       { cap: 'Thumb outside', txt: 'Fold the thumb across the outside of the first two fingers. Never tuck the thumb inside: it can get hurt.', dur: 0.8, hold: 2.6,
         A: { pose: ['yoi', { ru: [0.3, -0.3, -0.9], rf: [-0.2, 0.2, -0.97], rc: 1, rhr: -20, lc: 0.4 }] } },
       { cap: 'Straight wrist, two knuckles', txt: 'Turn the fist so the first two knuckles face forward. The back of the hand and the forearm make one straight line.', dur: 0.9, hold: 2.8,
-        A: { pose: ['yoi', { ru: [-0.1, -0.22, -0.97], rf: [-0.1, -0.22, -0.97], rc: 1, rhr: 90, lc: 0.4 }] }, cam: { at: [0.1, 1.0, 3.8], d: 2.0, az: 120, el: 8 } },
+        A: { pose: ['yoi', { ru: [-0.1, -0.22, -0.97], rf: [-0.1, -0.22, -0.97], rc: 1, rhr: 90, lc: 0.4 }] }, cam: { at: [0.1, 0.98, 3.66], d: 0.8, az: 110, el: 8 } },
     ],
   },
   {

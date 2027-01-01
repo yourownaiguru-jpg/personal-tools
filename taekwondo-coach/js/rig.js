@@ -160,7 +160,8 @@ function makeHand(m, size = 1, side = 1) {
   g.scale.setScalar(size * 1.15);
   g.userData.curl = (c) => {
     for (const { f, j, i } of fingers) {
-      j.rotation.x = -(0.25 + c * 1.25); f.rotation.x = -(0.05 + c * 1.0); f.rotation.z = (i - 1.5) * 0.06 * (1 - c);
+      const wf = Math.max(0, (c - 0.6) / 0.4);   // past curl 0.6 the far joint keeps folding, so a full fist puts the fingertips on the palm instead of leaving a claw
+      j.rotation.x = -(0.25 + c * 1.25 + wf * 0.8); f.rotation.x = -(0.05 + c * 1.0 + wf * 0.5); f.rotation.z = (i - 1.5) * 0.06 * (1 - c);
     }
     const w = Math.max(0, (c - 0.55) / 0.45); // the thumb folds across the fingers as the hand closes
     th.position.set(side * (0.034 - 0.03 * w), 0.004 + 0.012 * w, -0.004 - 0.026 * w);

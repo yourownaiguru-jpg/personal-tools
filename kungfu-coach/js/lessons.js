@@ -40,16 +40,16 @@ export const LESSONS = [
 
   // ------------------------------------------------------------------ HANDS
   {
-    id: 'hands', title: 'Fist, palm and hook', cam: { at: [-0.3, 1.2, 0.2], d: 1.5, az: 15, el: 4 },
+    id: 'hands', title: 'Fist, palm and hook', cam: { at: [-0.02, 1.1, 0.45], d: 0.6, az: 15, el: 12 },
     blurb: 'The three hand shapes of kung fu: quan (fist), zhang (palm) and gou (hook).',
     actors: pick('A'), init: { A: st('palmShow', 'R', 0.075, 0, 180) },
     steps: [
-      { cap: 'Quan: the fist', txt: 'Roll the fingers into the palm tightly, then close the thumb over the middle of the first two fingers. Keep the wrist straight in line with the arm.', dur: 0.9, hold: 3.0, cam: { at: [-0.3, 1.25, 0.2], d: 1.5, az: 15, el: 4 },
-        A: { pose: 'fistShow', face: 180 }, marks: [lab('Thumb over the fingers, never inside', -0.3, 1.5, 0.3, 0.2)] },
-      { cap: 'Zhang: the palm', txt: 'Fingers together and stretched, thumb bent and tucked in. The hard part you use to push is the heel of the palm.', dur: 0.9, hold: 3.0, cam: { at: [-0.3, 1.25, 0.2], d: 1.5, az: 15, el: 4 },
-        A: { pose: 'palmShow' }, marks: [lab('Fingers together, thumb tucked', -0.3, 1.5, 0.3, 0.2)] },
-      { cap: 'Gou: the hook', txt: 'Bring all five fingertips together like a bird\'s beak and bend the wrist so the fingertips point down. Used for pulling and for tiger and crane moves.', dur: 0.9, hold: 3.0, cam: { at: [-0.3, 1.2, 0.2], d: 1.5, az: 15, el: 4 },
-        A: { pose: 'hookShow' }, marks: [lab('Wrist bent, fingertips together', -0.3, 1.5, 0.3, 0.2)] },
+      { cap: 'Quan: the fist', txt: 'Roll the fingers into the palm tightly, then close the thumb over the middle of the first two fingers. Keep the wrist straight in line with the arm.', dur: 0.9, hold: 3.0, cam: { at: [-0.02, 1.12, 0.45], d: 0.6, az: 15, el: 12 },
+        A: { pose: 'fistShow', face: 180 }, marks: [lab('Thumb over the fingers, never inside', -0.02, 1.32, 0.45, 0.06)] },
+      { cap: 'Zhang: the palm', txt: 'Fingers together and stretched, thumb bent and tucked in. The hard part you use to push is the heel of the palm.', dur: 0.9, hold: 3.0, cam: { at: [-0.02, 1.12, 0.45], d: 0.6, az: 15, el: 12 },
+        A: { pose: 'palmShow' }, marks: [lab('Fingers together, thumb tucked', -0.02, 1.32, 0.45, 0.06)] },
+      { cap: 'Gou: the hook', txt: 'Bring all five fingertips together like a bird\'s beak and bend the wrist so the fingertips point down. Used for pulling and for tiger and crane moves.', dur: 0.9, hold: 3.0, cam: { at: [-0.06, 0.93, 0.48], d: 0.6, az: 15, el: 12 },
+        A: { pose: 'hookShow' }, marks: [lab('Wrist bent, fingertips together', -0.02, 1.32, 0.45, 0.06)] },
       { cap: 'Never squeeze everything', txt: 'Keep the hand loose until the end of a move, then tighten. A loose arm is fast; a stiff arm is slow and tires you.', dur: 0.8, hold: 2.4, cam: FRONT(3.6),
         A: { pose: 'attention' } },
     ],
