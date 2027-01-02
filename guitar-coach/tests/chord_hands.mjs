@@ -2,7 +2,8 @@
 // It builds the real 3D scene (real three.js, no drawing), plays every lesson, and at each moment a chord or a note sounds it reads where
 // the four fingertips and the number badges REALLY are after the hand is solved. It then checks them against the chord diagrams with
 // the guitar's own geometry (which string is nearest, which fret slot the tip is in), not against the code that aims the fingers:
-//   - exactly the fingers the chord uses show a badge, each badge sits at its own fingertip, and no two badges overlap
+//   - exactly the fingers the chord uses show a badge, each badge sits on its own finger and covers neither another badge nor a fingertip
+//   - the wrist is nearly straight, no knuckle bends backwards, and the fingers do not run into each other
 //   - each used fingertip is on the right string, in the right fret slot, close behind the fret wire, pressing the string
 //   - every unused finger is lifted clear of the strings (it touches none) and has no badge
 //   - the sound of the strum uses the same frets, and the lesson's rings (hl) agree with the chord book
@@ -14,7 +15,9 @@ const { Viewer } = await import('../js/viewer.js');
 const { LESSONS } = await import('../js/lessons.js');
 const T = THREE;
 
+const { DIG, along } = await import('../js/hand.js');
 let bad = 0, checks = 0;
+const worst = { side: 0, back: 0, knuckle: 90, into: 1, crowded: 1 };
 const fail = (m) => { console.log('FAIL', m); bad++; };
 const check = (cond, m) => { checks++; if (!cond) fail(m); return cond; };
 
@@ -33,28 +36,33 @@ const shapeOf = (name) => {
 function checkHand(v, want, where) {
   const d = v.diag();
   check(d.ik.handL < 0.001, `${where}: fretting hand cannot reach (IK short by ${(d.ik.handL * 1000).toFixed(1)} mm)`);
-  // badges must not cover each other
+  // badges must not cover each other, nor any fingertip that plays (seen from the front)
   const shown = d.labels.map((p, i) => p && { p, fin: i + 1 }).filter(Boolean);
   for (let a = 0; a < shown.length; a++) for (let b = a + 1; b < shown.length; b++) {
     const A = shown[a].p, B = shown[b].p;
-    check(Math.hypot(A.x - B.x, A.y - B.y, A.z - B.z) > 0.022, `${where}: badges ${shown[a].fin} and ${shown[b].fin} overlap`);
-    const ta = d.tips[shown[a].fin - 1], tb = d.tips[shown[b].fin - 1];
-    if (Math.abs(ta.y - tb.y) > 0.003) check(Math.sign(A.y - B.y) === Math.sign(ta.y - tb.y), `${where}: badges ${shown[a].fin} and ${shown[b].fin} are in the wrong string order`);
+    check(Math.hypot(A.x - B.x, A.y - B.y, A.z - B.z) > 0.0165, `${where}: badges ${shown[a].fin} and ${shown[b].fin} overlap`);
   }
-  // every badge sits over the fretboard (its centre at most 1 mm past the edge), not hanging off the neck
-  for (const { p } of shown) globalThis.__maxOver = Math.max(globalThis.__maxOver ?? -1, Math.abs(p.y) - boardHalf(p.x, L));
-  for (const { p, fin } of shown) check(Math.abs(p.y) <= boardHalf(p.x, L) + 0.001, `${where}: badge ${fin} is off the neck (${((Math.abs(p.y) - boardHalf(p.x, L)) * 1000).toFixed(1)} mm past the edge)`);
+  for (const { p, fin } of shown) for (const k of want.keys()) { const t = d.tips[k - 1]; check(Math.hypot(p.x - t.x, p.y - t.y) > 0.0115, `${where}: badge ${fin} covers fingertip ${k}`); }
+  // a hand a person could make: wrist nearly straight, no knuckle bent backwards, fingers next to each other and not inside each other
+  const h = d.hand, F = h.fore, side = Math.atan2(F.x, F.y) * 57.3, back = Math.atan2(F.z, F.y) * 57.3;
+  worst.side = Math.max(worst.side, Math.abs(side)); worst.back = Math.max(worst.back, Math.abs(back));
+  check(Math.abs(side) < 22 && Math.abs(back) < 37, `${where}: wrist bends ${side.toFixed(0)} deg sideways, ${back.toFixed(0)} deg back`);
+  h.hand.pose.f.forEach((a, i) => { worst.knuckle = Math.min(worst.knuckle, a[0]); check(a[0] > -6, `${where}: finger ${i + 1} bends backwards at the knuckle (${a[0].toFixed(0)} deg)`); });
+  const crowd = [...want.values()].filter(([, f], _, all) => all.filter((q) => q[1] === f).length > 2).length > 0; // A: three fingers in one fret do press against each other
+  const pts = [0, 1, 2, 3].map((i) => { const a = []; for (let t = DIG[i].len[0] * 0.55; t <= DIG[i].L - 0.006; t += 0.004) a.push([along(i, h.hand.bones[i], t), DIG[i].rad(t)]); return a; });
+  for (let a = 0; a < 4; a++) for (let b = a + 1; b < 4; b++) { let m = 1; for (const [p, r] of pts[a]) for (const [q, s] of pts[b]) m = Math.min(m, p.distanceTo(q) - r - s); worst[crowd ? 'crowded' : 'into'] = Math.min(worst[crowd ? 'crowded' : 'into'], m); check(m > (crowd ? -0.0098 : -0.0055), `${where}: fingers ${a + 1} and ${b + 1} run into each other (${(-m * 1000).toFixed(1)} mm)`); }
   for (let i = 0; i < 4; i++) {
     const fin = i + 1, tip = d.tips[i], lab = d.labels[i], w = want.get(fin);
     if (w) {
       const [s, f] = w;
       check(!!lab, `${where}: finger ${fin} plays string ${s} fret ${f} but shows no badge`);
-      if (lab) check(Math.hypot(lab.x - tip.x, lab.y - tip.y, lab.z - tip.z) < 0.03, `${where}: badge ${fin} is not at fingertip ${fin}`);
+      if (lab) check(Math.hypot(lab.x - tip.x, lab.y - tip.y, lab.z - tip.z) < 0.045, `${where}: badge ${fin} is not on finger ${fin}`);
       const ns = nearestString(tip);
       check(ns.s === s && ns.d < 0.0025, `${where}: finger ${fin} should be on string ${s}, is nearest string ${ns.s} (${(ns.d * 1000).toFixed(1)} mm off)`);
       check(slotOf(tip.x) === f, `${where}: finger ${fin} should be behind fret ${f}, is in fret slot ${slotOf(tip.x)}`);
+      const mates = [...want].filter(([k, q]) => k > fin && q[1] === f).length; // fingers on the same fret that stand nearer the wire
       const slot = fretX(f - 1, L) - fretX(f, L), behind = tip.x - fretX(f, L);
-      check(behind > 0 && behind < 0.45 * slot, `${where}: finger ${fin} is not close behind fret ${f} (${(behind * 1000).toFixed(1)} mm from the wire, slot ${(slot * 1000).toFixed(0)} mm)`);
+      check(behind > 0 && behind < (0.27 + 0.39 * mates) * slot, `${where}: finger ${fin} is not close behind fret ${f} (${(behind * 1000).toFixed(1)} mm from the wire, slot ${(slot * 1000).toFixed(0)} mm)`);
       check(tip.z <= stringZ(tip.x, L) + 0.0005, `${where}: finger ${fin} does not press string ${s} down (tip ${(1000 * (tip.z - stringZ(tip.x, L))).toFixed(1)} mm above it)`);
     } else {
       check(!lab, `${where}: finger ${fin} is not used but shows a badge`);
@@ -122,5 +130,5 @@ for (const lesson of LESSONS) {
 for (const c of ['Em', 'Am', 'D', 'A', 'E', 'C', 'G']) check(seen.has(c), `no lesson step plays ${c}`);
 console.log(`${chordSteps} chord steps, ${chordMoments} chord moments, ${noteMoments} single-note moments, chords ${[...seen].join(' ')}; ${checks} checks`);
 console.log(bad ? `${bad} problem(s)` : 'fretting hand matches the chord book in every lesson');
-console.log('max badge overhang past the fretboard edge (mm):', ((globalThis.__maxOver ?? 0) * 1000).toFixed(1));
+console.log(`worst: wrist ${worst.side.toFixed(0)} deg sideways, ${worst.back.toFixed(0)} deg back; knuckle ${worst.knuckle.toFixed(0)} deg; fingers ${(-worst.into * 1000).toFixed(1)} mm into each other (A chord ${(-worst.crowded * 1000).toFixed(1)})`);
 process.exit(bad ? 1 : 0);

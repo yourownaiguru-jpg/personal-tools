@@ -21,11 +21,14 @@ export const stringZ = (x, L = 0.58) => 0.0028 + 0.0078 * (-x / L);            /
 export const boardHalf = (x, L = 0.58) => 0.0262 + 0.0036 * (-x / L);
 
 // where a fingertip presses: just behind the fret wire (towards the nut), on the string. fret 0 = open string (no press).
-export function pressPoint(s, fret, L = 0.58) {
+// back: how far behind the wire, as a part of the slot. Fingers that share a fret stand one behind the other (see shareFret), as there is no room for them side by side.
+export function pressPoint(s, fret, L = 0.58, back = 0.22) {
   const x1 = fretX(fret, L), x0 = fretX(fret - 1, L);
-  const x = x1 + (x0 - x1) * 0.22;
+  const x = x1 + (x0 - x1) * back;
   return { x, y: stringY(s, x, L), z: stringZ(x, L) - 0.0012 };
 }
+// grip: four fingers, each null or [string, fret]. For each finger how far behind its wire it stands: the highest finger on a fret is next to the wire.
+export const shareFret = (grip) => grip.map((g, i) => { if (!g) return 0.22; const mates = grip.filter((q) => q && q[1] === g[1]).length, after = grip.filter((q, j) => q && j > i && q[1] === g[1]).length; return mates < 2 ? 0.22 : 0.13 + after * (mates > 2 ? 0.36 : 0.5); });
 export const midiOf = (s, fret) => OPEN_MIDI[s] + fret;
 
 // ------------------------------------------------------------------ the chord book, built from chords.js (the single source of chord shapes).

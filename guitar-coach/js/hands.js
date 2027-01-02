@@ -62,12 +62,12 @@ export function makeHandRig(skin, side, size = 1) {
   return { group: new T.Group().add(hand.g), hand, side, size, fingers: [0, 1, 2, 3].map(() => ({ p: [_v(), _v(), _v(), _v()] })), thumb: { p: _v() }, err: 0, errT: 0, keys: [] };
 }
 
-// number badges floating at the fingertips (left hand: 1 2 3 4 and T)
+// number badges on the fingers, below the tips so that the tips stay in view (left hand: 1 2 3 4 and T)
 export function addFingerLabels(rig, names) {
   rig.labels = [];
   names.forEach((nm, i) => {
     const key = nm.toUpperCase();
-    const lab = makeLabel(nm, { size: 0.026, bg: FINGER_COLOR[key] || '#2f7de1' });
+    const lab = makeLabel(nm, { size: i < 4 ? 0.0165 : 0.026, bg: FINGER_COLOR[key] || '#2f7de1' });
     lab.visible = false; lab.renderOrder = 30;
     rig.group.add(lab); rig.labels.push(lab);
   });
@@ -93,40 +93,39 @@ export function poseHand(rig, H) {
   const { side, size } = rig, arm = stand(rig, H.wrist, H.ey, H.n, H.elbow), g = rig.hand.g, inv = g.quaternion.clone().invert();
   const loc = (p) => { const q = p.clone().sub(g.position).applyQuaternion(inv).divideScalar(size); q.x *= side; return q; };
   const way = (v) => { const q = v.clone().applyQuaternion(inv).normalize(); q.x *= side; return q; };
-  const press = H.dist.clone().normalize(), dir = way(press), key = (v) => v.toArray().map((x) => x.toFixed(5)).join();
+  const press = H.dist.clone().normalize(), dir = way(press), idle = H.idle && way(H.idle), key = (v) => v.toArray().map((x) => x.toFixed(5)).join();
   rig.err = 0;
   const f = H.tips.map((tip, i) => {
-    const q = loc(tip.clone().addScaledVector(press, -PAD * size)), k = key(q) + key(dir), c = rig.keys[i];
-    const s = c && c.k === k ? c.s : fingerTo(i, q, dir); rig.keys[i] = { k, s }; rig.err += s.miss * size; return s.a;
+    const to = H.used && !H.used[i] && H.idle ? idle : dir, q = loc(tip.clone().addScaledVector(press, -PAD * size)), k = key(q) + key(to), c = rig.keys[i];
+    const s = c && c.k === k ? c.s : fingerTo(i, q, to); rig.keys[i] = { k, s }; rig.err += s.miss * size; return s.a;
   });
   const tt = loc(H.thumbTip), tk = key(tt), face = way(H.thumbFace);
   if (!rig.keys[4] || rig.keys[4].k !== tk) rig.keys[4] = { k: tk, s: layThumb(() => 1, { tip: tt, face, start: [45, 5, 10, 12, 8], keep: 0.0006 }) };
   rig.hand.set({ pose: { f, fan: 0.35, thumb: rig.keys[4].s }, fore: arm.fore, stretch: arm.stretch });
+  rig.fore = arm.fore; // for the tests: how far the wrist bends
   rig.fingers.forEach((o, i) => { const l = DIG[i].len; spotOf(rig, i, 0, o.p[0]); spotOf(rig, i, l[0], o.p[1]); spotOf(rig, i, l[0] + l[1], o.p[2]); spotOf(rig, i, DIG[i].L - 0.0085, o.p[3]).addScaledVector(press, PAD * size); });
   rig.errT = spotOf(rig, 4, DIG[4].L - 0.009, rig.thumb.p).distanceTo(H.thumbTip);
   if (!rig.labels) return;
   rig.labels.slice(0, 4).forEach((lab, i) => {
     lab.visible = !!H.showLabels && (H.used ? !!H.used[i] : true); // only a finger that the shape uses gets a number
-    if (lab.visible) lab.position.copy(rig.fingers[i].p[3]).addScaledVector(H.labelDir, 0.02);
+    if (lab.visible) lab.position.copy(rig.fingers[i].p[1]).lerp(rig.fingers[i].p[2], 0.35).addScaledVector(H.labelDir, 0.016);
   });
-  // Fingers on neighbouring strings at the same fret are closer together than a badge is wide, so the badges would cover each other
-  // (Em: 3 hidden under 2). Push overlapping badges apart along H.labelSpread (across the strings), keeping them in string order.
-  if (rig.labels && H.labelSpread) {
-    const ax = H.labelSpread, gap = H.labelGap || 0.025;
-    const vis = rig.labels.slice(0, 4).map((lab, i) => ({ lab, i, k: rig.fingers[i].p[3].dot(ax) })).filter((o) => o.lab.visible);
-    for (let it = 0; it < 12; it++) {
-      for (let a = 0; a < vis.length; a++) for (let b = a + 1; b < vis.length; b++) {
-        const A = vis[a], B = vis[b], d = A.lab.position.distanceTo(B.lab.position);
-        if (d >= gap) continue;
-        const s = (B.k > A.k + 1e-6 || (Math.abs(B.k - A.k) <= 1e-6 && B.i > A.i)) ? 1 : -1, push = (gap - d) / 2 + 1e-4;
-        B.lab.position.addScaledVector(ax, s * push); A.lab.position.addScaledVector(ax, -s * push);
-      }
-    }
+  // On a crowded fret two badges can still touch: move them apart along the neck.
+  const vis = rig.labels.slice(0, 4).filter((l) => l.visible), gap = 0.0172, d = tmp.d;
+  for (let it = 0; it < 12; it++) for (let a = 0; a < vis.length; a++) for (let b = a + 1; b < vis.length; b++) {
+    const A = vis[a].position, B = vis[b].position, far = d.copy(B).sub(A).length(); if (far >= gap) continue;
+    d.addScaledVector(H.along, -0.004); d.setLength((gap - far) / 2 + 1e-4); B.add(d); A.sub(d);
   }
+  // and a strongly curled finger would hide its own tip under its badge: slide the badge down, away from the tip
+  rig.labels.slice(0, 4).forEach((lab, i) => {
+    if (!lab.visible) return;
+    d.copy(lab.position).sub(rig.fingers[i].p[3]); d.addScaledVector(H.labelDir, -d.dot(H.labelDir)); const far = d.length();
+    if (far < 0.0125) lab.position.add(d.setLength(0.0125 - far));
+  });
   // The thumb sits behind the neck, so its badge is shown only where the thumb is the topic (the fretting-hand lesson).
   const lab = rig.labels[4]; lab.visible = !!H.showLabels && H.showThumb !== false;
-  // behind the neck and a little below its edge, so from the front the T never sits on finger 1's number
-  if (lab.visible) { lab.position.copy(rig.thumb.p).addScaledVector(H.thumbLabelDir, 0.032); lab.position.y -= 0.038; }
+  // above the edge of the neck, where it covers no finger
+  if (lab.visible) lab.position.copy(H.thumbLabel);
 }
 
 // The picking hand: the pick lies on the side of the curled first finger, the thumb presses it from above, the other fingers stay loose.

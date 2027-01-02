@@ -7,7 +7,7 @@
 //   { bpm, clap: 'x . x x', reps }                                  claps (no guitar)
 // One time, three consumers: the synth plays the note at its onset, the pick reaches the string at that same onset, and the fingers are on the
 // fret before it. The 3D viewer and the tests both read the same `Performance`.
-import { fretX, stringY, pressPoint, CHORDS, midiOf } from './guitar.js';
+import { fretX, stringY, pressPoint, shareFret, CHORDS, midiOf } from './guitar.js';
 
 const L0 = 0.58;
 export const OFFT = [0.0285, 0.0095, -0.0095, -0.0285];
@@ -17,7 +17,32 @@ const lerp = (a, b, u) => a + (b - a) * u;
 // A finger the shape does not use hovers, curled and relaxed, about 1 cm above the thin strings in its own fret slot: off the strings
 // the chord needs, not touching any string, and ready to drop. (It used to float 2.6 cm out over the middle of the neck, which made
 // the unused fingers stick straight out, as if they were pointing at something.)
-export const HOVER_Z = 0.014, HOVER_Y = -0.016;
+export const HOVER_Z = 0.022, HOVER_Y = -0.004;
+// Where the knuckles are for each shape (metres, guitar frame, from the middle of the shape), so that no finger has to fold up or push into the next one.
+// Key: finger 1 2 3 4, each string + fret, or - if the finger rests. The fourth number turns the whole hand a little (degrees).
+export const HAND_AT = {
+  any: [-0.0070, -0.0091, -0.0005, 0],
+  '- - - -': [0.0010, -0.0120, 0.0180],
+  '- - - 24': [0.0009, -0.0094, 0.0180],
+  '- - 13 -': [-0.0004, -0.0149, 0.0172],
+  '- - 23 -': [0.0014, -0.0114, -0.0009],
+  '- - 43 -': [-0.0009, -0.0118, -0.0056],
+  '- - 53 -': [0.0044, -0.0179, 0.0126],
+  '- 22 - -': [0.0000, -0.0159, 0.0158],
+  '- 32 - -': [-0.0012, -0.0091, -0.0094],
+  '- 42 - -': [0.0019, -0.0108, 0.0180],
+  '- 52 - -': [0.0029, -0.0099, 0.0106],
+  '- 52 42 -': [0.0059, -0.0197, 0.0177, -3.2884],
+  '11 - - -': [0.0013, -0.0110, 0.0180],
+  '21 - - -': [0.0011, -0.0095, 0.0180],
+  '21 22 23 24': [-0.0087, -0.0104, 0.0010],
+  '21 42 32 -': [0.0028, -0.0089, -0.0084, 11.2],
+  '21 42 53 -': [-0.0036, -0.0142, 0.0118],
+  '31 52 42 -': [0.0011, -0.0187, 0.0163, -1.4158],
+  '32 12 23 -': [0.0008, -0.0125, -0.0030, -0.2],
+  '42 32 22 -': [0.0066, -0.0109, -0.0093, -0.8],
+  '52 63 13 -': [0.0005, -0.0093, -0.0029, 0.7],
+};
 const PICK_X = -0.425, MOVE_MAX = 0.6;
 
 function fingerForFret(f) { return Math.min(4, Math.max(1, f)); }
@@ -116,12 +141,14 @@ export class Performance {
     // the fingertip targets (guitar frame) and the hand centre for a grip
     const tips = [], pressed = [];
     let sx = 0, n = 0, sy = 0;
-    grip.forEach((g, i) => { if (g) { const p = pressPoint(g[0], g[1], L0); tips[i] = { x: p.x, y: p.y, z: p.z }; pressed[i] = true; sx += p.x - OFFT[i] * this.size; sy += p.y; n++; } else pressed[i] = false; });
+    const back = shareFret(grip);
+    grip.forEach((g, i) => { if (g) { const p = pressPoint(g[0], g[1], L0, back[i]); tips[i] = { x: p.x, y: p.y, z: p.z }; pressed[i] = true; sx += p.x - OFFT[i] * this.size; sy += p.y; n++; } else pressed[i] = false; });
     const xc = n ? sx / n : xcCarry;
     const ybar = n ? sy / n : 0;
     for (let i = 0; i < 4; i++) if (!pressed[i]) tips[i] = { x: xc + OFFT[i] * this.size, y: HOVER_Y + (1.5 - i) * 0.0015, z: HOVER_Z };
     const ym = Math.max(-0.05, Math.min(-0.036, -0.04 + 0.35 * ybar));
-    return { grip, tips, pressed, xc, ym, ybar };
+    const at = HAND_AT[grip.map((g) => (g ? g.join('') : '-')).join(' ')] || HAND_AT.any;
+    return { grip, tips, pressed, xc, ym, ybar, at };
   }
 
   _buildGrips() {
@@ -222,7 +249,7 @@ export class Performance {
     let j = 0;
     for (let k = 0; k < kf.length; k++) if (t >= kf[k].ta) j = k;
     const A = kf[j], B = kf[j + 1];
-    if (!B || t < A.td) return { xc: A.xc, ym: A.ym, ybar: A.ybar, tips: A.tips, pressed: A.pressed, grip: A.grip };
+    if (!B || t < A.td) return { xc: A.xc, ym: A.ym, ybar: A.ybar, at: A.at, tips: A.tips, pressed: A.pressed, grip: A.grip };
     const u = smooth((t - A.td) / Math.max(0.03, B.ta - A.td)), it = Math.min(1, (t - A.td) / Math.max(0.03, B.ta - A.td));
     const tips = [], pressed = [];
     for (let i = 0; i < 4; i++) {
@@ -233,7 +260,7 @@ export class Performance {
       else if (!same && (A.pressed[i] || B.pressed[i])) p.z += 0.006 * Math.sin(Math.PI * it);
       tips.push(p); pressed.push(same || (it < 0.08 && A.pressed[i]) || (it > 0.92 && B.pressed[i]));
     }
-    return { xc: lerp(A.xc, B.xc, u), ym: lerp(A.ym, B.ym, u), ybar: lerp(A.ybar, B.ybar, u), tips, pressed, grip: it < 0.5 ? A.grip : B.grip };
+    return { xc: lerp(A.xc, B.xc, u), ym: lerp(A.ym, B.ym, u), ybar: lerp(A.ybar, B.ybar, u), at: A.at.map((x, i) => lerp(x, B.at[i] || 0, u)), tips, pressed, grip: it < 0.5 ? A.grip : B.grip };
   }
 
   // pick tip (guitar frame) at time t

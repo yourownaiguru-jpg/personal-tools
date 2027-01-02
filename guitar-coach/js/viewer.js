@@ -5,7 +5,7 @@ import { NCH, buildTrack, unpackPose } from './timeline.js';
 import { buildRoom, buildLights, makeLabel, buildMark } from './world.js';
 import { POSES } from './poses.js';
 import { Look, PRESETS } from './fx.js';
-import { makeGuitar, setHalo, fretX, stringY, STRING_NAMES, FINGER_COLOR } from './guitar.js';
+import { makeGuitar, setHalo, fretX, stringY, boardHalf, STRING_NAMES, FINGER_COLOR, shareFret } from './guitar.js';
 import { makeHandRig, poseHand, posePick, pickReach, addFingerLabels, solveArm, PALM } from './hands.js';
 import { Performance } from './music.js';
 
@@ -18,6 +18,8 @@ export const CAMS = {
   wide: { at: [0, 0.6, -0.1], d: 3.6, az: 160, el: 16 },
   hands: { at: 'G:-0.1,-0.01,0.0', d: 0.85, az: 212, el: 14 },
   board: { at: 'G:-0.16,0,0.0', d: 0.7, az: 188, el: 10 },
+  chord: { at: 'G:-0.09,-0.012,0', d: 0.5, az: 165, el: 8 },   // the fretting hand, close, from the front: every finger of a chord can be seen
+  thumb: { at: 'G:-0.09,0,0', d: 0.55, az: 30, el: 28 },         // from behind, over the shoulder: the thumb on the back of the neck
   strum: { at: 'G:-0.4,0,0.0', d: 0.72, az: 187, el: 4 },   // from the front, so the pick shows
   pinch: { at: 'G:-0.39,0.02,0.0', d: 0.42, az: 190, el: 3 },
   both: { at: 'G:-0.25,0,0.0', d: 1.55, az: 190, el: 14 },
@@ -37,18 +39,18 @@ const CAM_OMEGA = 7.5;
 const shortAngle = (a, b) => { let d = (b - a) % 360; if (d > 180) d -= 360; if (d < -180) d += 360; return d; };
 
 // where the guitar sits in the child's frame (metres; x right, y up from the pelvis, z back): the waist rests on the right thigh,
-// the neck points to the left and up a little, the top faces away from the child
-const GX = new T.Vector3(-0.94, 0.28, -0.18).normalize();
+// the neck points to the left and up, so the wrist can stay nearly straight, the top faces away from the child
+const GX = new T.Vector3(-0.94, 0.45, -0.18).normalize();
 const GZ0 = new T.Vector3(0.1, 0.12, -0.99);
 const GZ = GZ0.clone().addScaledVector(GX, -GZ0.dot(GX)).normalize();
 const GY = new T.Vector3().crossVectors(GZ, GX).normalize();
-const G_ORIGIN = new T.Vector3(-0.445, 0.355, -0.25); // the nut, relative to the pelvis point under the child
+const G_ORIGIN = new T.Vector3(-0.445, 0.415, -0.25); // the nut, relative to the pelvis point under the child
 const G_QUAT = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(GX, GY, GZ));
 
 // hand frames in the guitar frame
 // the fretting hand: the palm is below and behind the neck, the fingers come up over the front. Chosen so that every finger reaches its string in all the shapes of the lessons.
-const L_EY = new T.Vector3(-0.0147, Math.cos(1.0075), Math.sin(1.0075)).normalize(), L_N = new T.Vector3(0, Math.sin(1.0013), -Math.cos(1.0013)).normalize(), L_DIST = new T.Vector3(0, 0.195, -0.981).normalize();
-const L_OFF = [0.0033, -0.0111, 0.0012]; // the knuckles, from the middle of the shape
+const L_EY = new T.Vector3(0.3275, 0.4565, 0.8272).normalize(), L_N = new T.Vector3(0.0000, 0.8723, -0.4889).normalize(), L_DIST = new T.Vector3(0, 0.385, -0.981).normalize();
+const L_IDLE = new T.Vector3(0, 0.53, -0.85).normalize();   // the way a resting fingertip points: not straight at the strings, so the whole finger shows
 // the picking hand: the forearm comes over the body of the guitar, the fingers carry on along it, the palm faces the strings with the thumb side a little closer
 const R_EY = new T.Vector3(0.62, -0.7, -0.3).normalize(), R_N = new T.Vector3(-0.1, -0.5, -0.86).normalize();
 
@@ -262,16 +264,18 @@ export class Viewer {
     const L = this.gtr.userData.L;
     this.lesson.steps.forEach((st) => {
       const g = new T.Group(); g.visible = false; this.gtr.add(g);
+      const shape = [null, null, null, null]; for (const [s, fret, text] of st.hl || []) if (/^[1-4]$/.test(String(text || ''))) shape[text - 1] = [s, fret];
+      const back = shareFret(shape);
       for (const h of st.hl || []) {
         const [s, fret, text] = h;
-        const x1 = fretX(fret, L), x0 = fretX(fret - 1, L), x = fret ? x1 + (x0 - x1) * 0.4 : 0.012;
         const isFinger = /^[1-4]$/.test(String(text || ''));
+        const x1 = fretX(fret, L), x0 = fretX(fret - 1, L), x = fret ? x1 + (x0 - x1) * (isFinger ? back[text - 1] : 0.22) : 0.012; // where the fingertip lands
         const col = isFinger ? FINGER_COLOR[text] : '#ffd23f';
         const ring = new T.Mesh(new T.RingGeometry(0.0078, 0.0112, 28), new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.95, depthWrite: false, side: T.DoubleSide }));
         ring.position.set(x, stringY(s, x, L), 0.0035); ring.userData.pulse = true; g.add(ring);
         const disc = new T.Mesh(new T.CircleGeometry(0.0068, 20), new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.35, depthWrite: false }));
         disc.position.set(x, stringY(s, x, L), 0.0032); g.add(disc);
-        if (text && !isFinger) { const lab = makeLabel(String(text), { size: 0.034, bg: 'rgba(120,80,0,.92)' }); lab.position.set(x, stringY(s, x, L) - 0.032, 0.02); g.add(lab); }
+        if (text && !isFinger) { const lab = makeLabel(String(text), { size: 0.034, bg: 'rgba(120,80,0,.92)' }); lab.position.set(x, boardHalf(x, L) + 0.022 + 0.032 * (st.hl || []).filter((q) => q[2] && !/^[1-4]$/.test(String(q[2])) && q[1] === fret && q[0] < s).length, 0.01); g.add(lab); } // above the neck, clear of the fingers
       }
       if (st.fretNums) for (let n = 1; n <= (st.fretNums === true ? 5 : st.fretNums); n++) {
         const x = (fretX(n, L) + fretX(n - 1, L)) / 2;
@@ -323,10 +327,9 @@ export class Viewer {
     const MG = new T.Matrix4().copy(a.torso.matrixWorld).invert().multiply(G.matrixWorld);
     const P = (x, y, z) => new T.Vector3(x, y, z).applyMatrix4(MG);
     const V = (v) => v.clone().transformDirection(MG);
-    const eyL = V(L_EY), nL = V(L_N), dL = V(L_DIST), zG = V(new T.Vector3(0, 0, 1));
-    const L = perf.leftAt(t);
+    const L = perf.leftAt(t), eyL = V(L_EY.clone().applyAxisAngle(L_N, (L.at[3] || 0) * Math.PI / 180)), nL = V(L_N), dL = V(L_DIST), zG = V(new T.Vector3(0, 0, 1));
     const size = this.handSize;
-    const M0 = P(L.xc + L_OFF[0], L.ym + L_OFF[1], L_OFF[2]);
+    const M0 = P(L.xc + L.at[0], L.ym + L.at[1], L.at[2]);
     const wristL = M0.clone().addScaledVector(eyL, -PALM * size);
     const thumb = P(L.xc + 0.012, 0.3 * L.ybar - 0.003, -0.031);
     // the right hand carries the pick
@@ -335,7 +338,7 @@ export class Viewer {
     const tipT = P(tip.x, tip.y, tip.z);
     const wristR = tipT.clone().sub(pickReach(eyR, nR, size));
     const shR = new T.Vector3(LEN.shW, LEN.torso - 0.06, 0), shL = new T.Vector3(-LEN.shW, LEN.torso - 0.06, 0);
-    const armL = solveArm(shL, wristL, LEN.upper, LEN.fore, new T.Vector3(-0.55, -1, 0.35));
+    const armL = solveArm(shL, wristL, LEN.upper, LEN.fore, new T.Vector3(-0.94, -1, 1.09));
     const armR = solveArm(shR, wristR, LEN.upper, LEN.fore, new T.Vector3(0.5, -1, 0.35));
     p.lu = armL.u; p.lf = armL.f; p.ru = armR.u; p.rf = armR.f;
     applyState(a, st);
@@ -343,7 +346,7 @@ export class Viewer {
     const step = this.lesson.steps[this.stepAt(Math.max(0, t))];
     // a finger gets its number badge only if the shape being played uses it (L.grip comes from the chord book / the notes)
     const used = L.grip.map((g) => !!g);
-    poseHand(this.handL, { wrist: armL.wrist, elbow: armL.elbow, ey: eyL, n: nL, tips, used, dist: dL, thumbTip: thumb, thumbFace: zG, labelDir: zG, labelSpread: V(new T.Vector3(0.8, 0.6, 0)), thumbLabelDir: zG.clone().multiplyScalar(-1), showThumb: this.lesson.id === 'hand', showLabels: this.labels && step.fn !== false });
+    poseHand(this.handL, { wrist: armL.wrist, elbow: armL.elbow, ey: eyL, n: nL, tips, used, dist: dL, idle: V(L_IDLE), along: V(new T.Vector3(1, 0, 0)), thumbTip: thumb, thumbFace: zG, labelDir: zG, thumbLabel: P(L.xc + 0.012, 0.046, 0), showThumb: this.lesson.id === 'hand', showLabels: this.labels && step.fn !== false });
     posePick(this.handR, this.pick, { wrist: armR.wrist, elbow: armR.elbow, ey: eyR, n: nR });
     this._ik = { armL: armL.err, armR: armR.err, handL: this.handL.err, handR: this.handR.err, thumb: this.handL.errT };
     for (let s = 1; s <= 6; s++) setHalo(G, s, perf.stringAmp(s, t));
@@ -358,7 +361,7 @@ export class Viewer {
     const toG = (v) => v.clone().applyMatrix4(a.torso.matrixWorld).applyMatrix4(inv);
     const pick = new T.Vector3(0, 0.026, 0).applyMatrix4(this.pick.matrixWorld).applyMatrix4(inv);
     const labels = this.handL.labels.slice(0, 4).map((lab) => { if (!lab.visible) return null; lab.updateMatrixWorld(true); const q = new T.Vector3().setFromMatrixPosition(lab.matrixWorld).applyMatrix4(inv); return { x: q.x, y: q.y, z: q.z }; });
-    return { pick: { x: pick.x, y: pick.y, z: pick.z }, tips: this.handL.fingers.map((f) => { const q = toG(f.p[3]); return { x: q.x, y: q.y, z: q.z }; }), labels, ik: this._ik };
+    return { pick: { x: pick.x, y: pick.y, z: pick.z }, tips: this.handL.fingers.map((f) => { const q = toG(f.p[3]); return { x: q.x, y: q.y, z: q.z }; }), labels, ik: this._ik, hand: this.handL };
   }
 
   // seek: the logical clock and the clock we draw are the same, and nothing is smoothed

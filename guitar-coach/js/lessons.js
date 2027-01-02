@@ -109,13 +109,13 @@ export const LESSONS = [
   },
   // ------------------------------------------------------------------ 7
   {
-    id: 'hand', title: 'The fretting hand', cam: 'hands', blurb: 'Thumb, curved fingers, tips just behind the fret.',
+    id: 'hand', title: 'The fretting hand', cam: 'thumb', blurb: 'Thumb, curved fingers, tips just behind the fret.',
     actors: ONE, init: { A: { pose: 'sit' } },
     steps: [
-      { cap: 'Thumb behind the neck', txt: 'The thumb rests on the back of the neck, roughly behind the middle finger. Think of holding a small pillow, not squeezing a lemon.', cam: 'hands', hold: 3.6, L: 'hover' },
-      { cap: 'Fingers are numbered 1 to 4', txt: '1 is the index finger, 2 the middle, 3 the ring, 4 the little finger. T is the thumb. The numbers show on the fingertips.', cam: 'hands', hold: 3.2, L: [[2, 1, 1], [2, 2, 2], [2, 3, 3], [2, 4, 4]], hl: [[2, 1, '1'], [2, 2, '2'], [2, 3, '3'], [2, 4, '4']] },
-      { cap: 'Curved fingers, tips down', txt: 'Curve the fingers like you are holding a ball. Press with the very tip, not the flat pad, so you do not touch the next string.', cam: 'side', hold: 3.6, L: [[2, 1, 1]] },
-      { cap: 'Just behind the fret', txt: 'Put the fingertip close to the fret wire on the side nearest the headstock. That is where the note rings clearly with the least pressure. Pressing in the middle of the space makes a buzz.', cam: 'board', hold: 3.6, L: [[2, 1, 1]], hl: [[2, 1, '1']] },
+      { cap: 'Thumb behind the neck', txt: 'The thumb rests on the back of the neck, roughly behind the middle finger. Think of holding a small pillow, not squeezing a lemon.', cam: 'thumb', hold: 3.6, L: 'hover' },
+      { cap: 'Fingers are numbered 1 to 4', txt: '1 is the index finger, 2 the middle, 3 the ring, 4 the little finger. T is the thumb. The numbers show on the fingertips.', cam: 'chord', hold: 3.2, L: [[2, 1, 1], [2, 2, 2], [2, 3, 3], [2, 4, 4]], hl: [[2, 1, '1'], [2, 2, '2'], [2, 3, '3'], [2, 4, '4']] },
+      { cap: 'Curved fingers, tips down', txt: 'Curve the fingers like you are holding a ball. Press with the very tip, not the flat pad, so you do not touch the next string.', cam: 'chord', hold: 3.6, L: [[2, 1, 1]] },
+      { cap: 'Just behind the fret', txt: 'Put the fingertip close to the fret wire on the side nearest the headstock. That is where the note rings clearly with the least pressure. Pressing in the middle of the space makes a buzz.', cam: 'chord', hold: 3.6, L: [[2, 1, 1]], hl: [[2, 1, '1']] },
       { cap: 'One finger for each fret', txt: 'Finger 1 on fret 1, finger 2 on fret 2, finger 3 on fret 3, finger 4 on fret 4. Press, listen, lift.', cam: 'board', hold: 1.0,
         m: { bpm: 60, notes: [[2, 1, 1], [2, 2, 1], [2, 3, 1], [2, 4, 1]] }, hl: [[2, 1, '1'], [2, 2, '2'], [2, 3, '3'], [2, 4, '4']] },
     ],
@@ -182,23 +182,23 @@ export const LESSONS = [
   },
   // ------------------------------------------------------------------ 12
   {
-    id: 'em', title: 'Em: your first chord', cam: 'board', blurb: 'E minor with two fingers, then strum it.',
+    id: 'em', title: 'Em: your first chord', cam: 'chord', blurb: 'E minor with two fingers, then strum it.',
     actors: ONE, init: { A: { pose: 'sit' } },
     steps: [
-      { cap: 'Two fingers: 2 and 3', txt: 'Finger 2 on string 5, fret 2. Finger 3 on string 4, fret 2. Both strings use fret 2. Strings 3, 2 and 1 stay open.', cam: 'board', hold: 3.6, L: 'Em', hl: [[5, 2, '2'], [4, 2, '3']] },
+      { cap: 'Two fingers: 2 and 3', txt: 'Finger 2 on string 5, fret 2. Finger 3 on string 4, fret 2. Both strings use fret 2. Strings 3, 2 and 1 stay open.', cam: 'chord', hold: 3.6, L: 'Em', hl: [[5, 2, '2'], [4, 2, '3']] },
       { cap: 'All six strings ring', txt: 'Strum all six strings for Em. If one sounds dull or buzzy, a finger is touching it or is too far from the fret.', cam: 'hands', hold: 1.0, m: { bpm: 60, chord: 'Em', pat: 'D . D . D . D .' } },
       { cap: 'Check each string', txt: 'Pick the strings one by one, from 6 to 1. Each should ring clearly. Fix any that does not by curving the fingers more.', cam: 'board', hold: 1.0, L: 'Em',
         m: { bpm: 72, notes: [[6, 0, 1], [5, 2, 1, 2], [4, 2, 1, 3], [3, 0, 1], [2, 0, 1], [1, 0, 1]] } },
       { cap: 'Strum Em in time', txt: 'Down, down, down, down: one strum on each beat. Count 1, 2, 3, 4.', cam: 'both', hold: 1.0, m: { bpm: 72, chord: 'Em', pat: 'D . D . D . D .', reps: 2 } },
-      { cap: 'Parent check', txt: 'Look from the front: are the fingertips close to the frets, with space under the fingers? Is the thumb behind the neck? Is the wrist relaxed?', cam: 'parent', hold: 3.4, L: 'Em' },
+      { cap: 'Parent check', txt: 'Look from the front: are the fingertips close to the frets, with space under the fingers? Is the thumb behind the neck? Is the wrist relaxed?', cam: 'chord', hold: 3.4, L: 'Em' },
     ],
   },
   // ------------------------------------------------------------------ 13
   {
-    id: 'am', title: 'Am: three fingers', cam: 'board', blurb: 'A minor: the same shape as Em, one string lower, plus finger 1.',
+    id: 'am', title: 'Am: three fingers', cam: 'chord', blurb: 'A minor: the same shape as Em, one string lower, plus finger 1.',
     actors: ONE, init: { A: { pose: 'sit' } },
     steps: [
-      { cap: 'Three fingers: 2, 3 and 1', txt: 'Finger 2 on string 4, fret 2. Finger 3 on string 3, fret 2. Finger 1 on string 2, fret 1. Do not play string 6.', cam: 'board', hold: 3.8, L: 'Am', hl: [[4, 2, '2'], [3, 2, '3'], [2, 1, '1']] },
+      { cap: 'Three fingers: 2, 3 and 1', txt: 'Finger 2 on string 4, fret 2. Finger 3 on string 3, fret 2. Finger 1 on string 2, fret 1. Do not play string 6.', cam: 'chord', hold: 3.8, L: 'Am', hl: [[4, 2, '2'], [3, 2, '3'], [2, 1, '1']] },
       { cap: 'Strum from string 5', txt: 'Start the strum on the 5th string (A). Aim the pick at the 5th string and brush down to the 1st. Leave the thick 6th string alone.', cam: 'strum', hold: 1.0, m: { bpm: 60, chord: 'Am', pat: 'D . D . D . D .' } },
       { cap: 'Same shape as Em', txt: 'Compare: Em was fingers 2 and 3 on strings 5 and 4. Am is the same two fingers, one string lower, with finger 1 added.', cam: 'hands', hold: 1.0, m: { bpm: 66, chords: [['Em', 1], ['Am', 1]], pat: 'D . . . D . . .' } },
       { cap: 'Strum Am in time', txt: 'Four down-strokes in a row. Keep the fingers curved and the thumb behind the neck.', cam: 'both', hold: 1.0, m: { bpm: 72, chord: 'Am', pat: 'D . D . D . D .', reps: 2 } },
@@ -206,35 +206,35 @@ export const LESSONS = [
   },
   // ------------------------------------------------------------------ 14
   {
-    id: 'd', title: 'D: a small triangle', cam: 'board', blurb: 'D major uses the three thinnest strings, plus the open D string.',
+    id: 'd', title: 'D: a small triangle', cam: 'chord', blurb: 'D major uses the three thinnest strings, plus the open D string.',
     actors: ONE, init: { A: { pose: 'sit' } },
     steps: [
-      { cap: 'Three fingers in a triangle', txt: 'Finger 1 on string 3, fret 2. Finger 2 on string 1, fret 2. Finger 3 on string 2, fret 3. The fingers make a small triangle.', cam: 'board', hold: 3.8, L: 'D', hl: [[3, 2, '1'], [1, 2, '2'], [2, 3, '3']] },
+      { cap: 'Three fingers in a triangle', txt: 'Finger 1 on string 3, fret 2. Finger 2 on string 1, fret 2. Finger 3 on string 2, fret 3. The fingers make a small triangle.', cam: 'chord', hold: 3.8, L: 'D', hl: [[3, 2, '1'], [1, 2, '2'], [2, 3, '3']] },
       { cap: 'Only four strings', txt: 'Play the four thinnest strings (4, 3, 2, 1). Start the strum on the open 4th string (D). Skip strings 5 and 6.', cam: 'strum', hold: 1.0, m: { bpm: 60, chord: 'D', pat: 'D . D . D . D .' } },
-      { cap: 'Space between the fingers', txt: 'Squeezed fingers touch each other and mute strings. Keep a little gap and stand each fingertip straight up.', cam: 'hands', hold: 3.4, L: 'D' },
+      { cap: 'Space between the fingers', txt: 'Squeezed fingers touch each other and mute strings. Keep a little gap and stand each fingertip straight up.', cam: 'chord', hold: 3.4, L: 'D' },
       { cap: 'Strum D in time', txt: 'Count 1, 2, 3, 4 and strum down on each beat.', cam: 'both', hold: 1.0, m: { bpm: 72, chord: 'D', pat: 'D . D . D . D .', reps: 2 } },
     ],
   },
   // ------------------------------------------------------------------ 15
   {
-    id: 'ae', title: 'A and E', cam: 'board', blurb: 'Two more major chords.',
+    id: 'ae', title: 'A and E', cam: 'chord', blurb: 'Two more major chords.',
     actors: ONE, init: { A: { pose: 'sit' } },
     steps: [
-      { cap: 'A: three fingers in a row', txt: 'Fingers 1, 2 and 3 on fret 2 of strings 4, 3 and 2. They sit side by side like three people on a bench. Play strings 5 to 1.', cam: 'board', hold: 3.8, L: 'A', hl: [[4, 2, '1'], [3, 2, '2'], [2, 2, '3']] },
+      { cap: 'A: three fingers in a row', txt: 'Fingers 1, 2 and 3 on fret 2 of strings 4, 3 and 2. They sit side by side like three people on a bench. Play strings 5 to 1.', cam: 'chord', hold: 3.8, L: 'A', hl: [[4, 2, '1'], [3, 2, '2'], [2, 2, '3']] },
       { cap: 'Strum A', txt: 'Start on string 5 and brush down. If the thin string sounds muted, the third finger may be leaning on it. Arch it up.', cam: 'strum', hold: 1.0, m: { bpm: 66, chord: 'A', pat: 'D . D . D . D .' } },
-      { cap: 'E: Em plus one finger', txt: 'Start from Em (fingers 2 and 3 on strings 5 and 4, fret 2) and add finger 1 on string 3, fret 1. All six strings ring.', cam: 'board', hold: 3.8, L: 'E', hl: [[5, 2, '2'], [4, 2, '3'], [3, 1, '1']] },
+      { cap: 'E: Em plus one finger', txt: 'Start from Em (fingers 2 and 3 on strings 5 and 4, fret 2) and add finger 1 on string 3, fret 1. All six strings ring.', cam: 'chord', hold: 3.8, L: 'E', hl: [[5, 2, '2'], [4, 2, '3'], [3, 1, '1']] },
       { cap: 'Strum E', txt: 'Strum all six strings. The chord sounds bright and happy compared with Em.', cam: 'strum', hold: 1.0, m: { bpm: 66, chord: 'E', pat: 'D . D . D . D .' } },
       { cap: 'Em to E and back', txt: 'Add and lift finger 1 to change between sad (Em) and happy (E). The other two fingers do not move.', cam: 'hands', hold: 1.0, m: { bpm: 60, chords: [['Em', 1], ['E', 1]], pat: 'D . D . D . D .' } },
     ],
   },
   // ------------------------------------------------------------------ 16
   {
-    id: 'cg', title: 'C and G', cam: 'board', blurb: 'The two chords with bigger stretches. Go slowly.',
+    id: 'cg', title: 'C and G', cam: 'chord', blurb: 'The two chords with bigger stretches. Go slowly.',
     actors: ONE, init: { A: { pose: 'sit' } },
     steps: [
-      { cap: 'C: a staircase', txt: 'Finger 3 on string 5, fret 3. Finger 2 on string 4, fret 2. Finger 1 on string 2, fret 1. Strings 3 and 1 are open. Play strings 5 to 1.', cam: 'board', hold: 4, L: 'C', hl: [[5, 3, '3'], [4, 2, '2'], [2, 1, '1']] },
+      { cap: 'C: a staircase', txt: 'Finger 3 on string 5, fret 3. Finger 2 on string 4, fret 2. Finger 1 on string 2, fret 1. Strings 3 and 1 are open. Play strings 5 to 1.', cam: 'chord', hold: 4, L: 'C', hl: [[5, 3, '3'], [4, 2, '2'], [2, 1, '1']] },
       { cap: 'Strum C', txt: 'Brush down from string 5. The stretch is wide for small hands. If it is hard, work on it for a few minutes a day, never until it hurts.', cam: 'strum', hold: 1.0, m: { bpm: 60, chord: 'C', pat: 'D . D . D . D .' } },
-      { cap: 'G: fingers 2, 1 and 3', txt: 'Finger 2 on string 6, fret 3. Finger 1 on string 5, fret 2. Finger 3 on string 1, fret 3. Strings 4, 3 and 2 are open.', cam: 'board', hold: 4, L: 'G', hl: [[6, 3, '2'], [5, 2, '1'], [1, 3, '3']] },
+      { cap: 'G: fingers 2, 1 and 3', txt: 'Finger 2 on string 6, fret 3. Finger 1 on string 5, fret 2. Finger 3 on string 1, fret 3. Strings 4, 3 and 2 are open.', cam: 'chord', hold: 4, L: 'G', hl: [[6, 3, '2'], [5, 2, '1'], [1, 3, '3']] },
       { cap: 'Strum G', txt: 'All six strings. The big reach between string 6 and string 1 is the hard part. Keep your wrist relaxed.', cam: 'strum', hold: 1.0, m: { bpm: 60, chord: 'G', pat: 'D . D . D . D .' } },
       { cap: 'C to G', txt: 'Change slowly and count. It is fine to take a whole bar to place the fingers.', cam: 'hands', hold: 1.0, m: { bpm: 54, chords: [['C', 1], ['G', 1]], pat: 'D . . . D . . .' } },
     ],
@@ -256,9 +256,9 @@ export const LESSONS = [
     id: 'change', title: 'Changing chords', cam: 'both', blurb: 'Move all the fingers at once, close to the strings.',
     actors: ONE, init: { A: { pose: 'sit' } },
     steps: [
-      { cap: 'Lift together, land together', txt: 'Do not move one finger at a time. Lift all the fingers a little and move the whole hand as one shape.', cam: 'hands', hold: 3.2, L: 'Em' },
+      { cap: 'Lift together, land together', txt: 'Do not move one finger at a time. Lift all the fingers a little and move the whole hand as one shape.', cam: 'chord', hold: 3.2, L: 'Em' },
       { cap: 'Em to Am, slowly', txt: 'Em: fingers 2 and 3 on strings 5 and 4. Slide the same shape down one string and add finger 1 on string 2. Count 1, 2, 3, 4 and change on the next 1.', cam: 'both', hold: 1.0, m: { bpm: 54, chords: [['Em', 1], ['Am', 1], ['Em', 1], ['Am', 1]], pat: 'D . D . D . D .' } },
-      { cap: 'Name it before you move', txt: 'Look at where the fingers must go before you lift. Say the chord name out loud, "Am", and then go.', cam: 'hands', hold: 3.2, L: 'Am' },
+      { cap: 'Name it before you move', txt: 'Look at where the fingers must go before you lift. Say the chord name out loud, "Am", and then go.', cam: 'chord', hold: 3.2, L: 'Am' },
       { cap: 'Em, Am, D, Em', txt: 'Four chords, one bar each. Strum four down-strokes per bar. If you miss a change, keep the strum going and rejoin at the next bar.', cam: 'both', hold: 1.0, m: { bpm: 60, chords: [['Em', 1], ['Am', 1], ['D', 1], ['Em', 1]], pat: 'D . D . D . D .' } },
       { cap: 'Speed up a tiny bit', txt: 'When four changes in a row are clean, raise the tempo a small step. Slow and clean wins.', cam: 'both', hold: 1.0, m: { bpm: 72, chords: [['Em', 1], ['Am', 1], ['D', 1], ['Em', 1]], pat: 'D . D . D . D .' } },
     ],

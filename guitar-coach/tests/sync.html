@@ -6,7 +6,7 @@
 // (b) the fretting fingertip is on its fret (within 5 mm) when the sound starts, (c) the arms and fingers can reach where they should.
 import { Viewer } from '../js/viewer.js';
 import { LESSONS } from '../js/lessons.js';
-import { pressPoint, stringY, stringZ } from '../js/guitar.js';
+import { pressPoint, shareFret, stringY, stringZ } from '../js/guitar.js';
 const out = [];
 const v = new Viewer(document.getElementById('host'));
 v.active = false;
@@ -42,7 +42,8 @@ for (const l of LESSONS) {
       if (!nt.fret) continue;
       const fin = ev.kind === 'pluck' ? nt.finger : (CHORDFIN(ev.chord, nt.s));
       if (!fin) continue;
-      const p = pressPoint(nt.s, nt.fret, 0.58), q = d.tips[fin - 1];
+      const grip = v.perf.leftAt(ev.t + 0.001).grip; // which fingers share the fret
+      const p = pressPoint(nt.s, nt.fret, 0.58, shareFret(grip)[fin - 1]), q = d.tips[fin - 1];
       const err = Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z) * 1000;
       fingNotes++; worstF = Math.max(worstF, err);
       if (err > 5) { badF++; bad.push(`${l.id}: finger ${fin} is ${err.toFixed(1)} mm from string ${nt.s} fret ${nt.fret} at ${ev.t.toFixed(2)}`); }
