@@ -57,7 +57,7 @@ export function layoutLabels(sprites, camera, W, H, smooth = 0) {
     const depth = -_v.clone().applyMatrix4(camera.matrixWorldInverse).z;
     if (depth <= camera.near) continue;
     const wpp = k * depth;
-    const hw = Math.max(L.size, L.minPx * wpp);
+    const hw = Math.min(Math.max(L.size, L.minPx * wpp), Math.max(26, H * 0.062) * wpp); // a name tag never covers what it names
     sp.scale.set(hw * L.aspect, hw, 1);
     _v.project(camera);
     const h = hw / wpp, w = h * L.aspect;

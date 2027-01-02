@@ -419,6 +419,13 @@ export class Viewer {
     if (c.el > 80) this.camera.up.set(0, 0, -1); else this.camera.up.set(0, 1, 0);
     this.camera.lookAt(c.at[0], c.at[1], c.at[2]);
     this._cutaway(c.el > 50);
+    this._ownEyes(c.el > 65);
+  }
+
+  // from above, the child's own head would hide the drums: leave it out, so the view is what the child sees
+  _ownEyes(on) {
+    this._above = on;
+    for (const a of Object.values(this.actors || {})) if (a.label?.userData.label?.text === 'You') a.head.visible = !on;
   }
 
   // looking down from above, hide the ceiling and its light so the hands stay clear
@@ -488,7 +495,7 @@ export class Viewer {
     // a step that already writes "You" on the floor does not need the same name tag over the head as well
     for (const a of Object.values(this.actors || {})) {
       if (!a.label || !a.label.userData.label) continue;
-      a.label.visible = !said.has(a.label.userData.label.text);
+      a.label.visible = !said.has(a.label.userData.label.text) && !(this._above && a.label.userData.label.text === 'You');
       // a close-up does not need a name tag: hide it when it would fill more than 9% of the frame height
       if (a.label.visible) {
         const p = a.label.getWorldPosition(new T.Vector3()).applyMatrix4(this.camera.matrixWorldInverse), depth = -p.z;

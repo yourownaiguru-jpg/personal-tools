@@ -16,15 +16,18 @@ const EASY = 65 * RAD, CROSS = 0.063, DEEP = 0.0172; // CROSS: how far from the 
 
 export class Hold {
   // side: 1 right hand, -1 left hand; r: radius of the handle; size: of the hand; y: where along the handle it holds
-  constructor(m, { side = 1, r = 0.0165, size = 1, y = 0, palm = PALM, fine, glove = null, roll = 36 } = {}) {
-    Object.assign(this, { side, r: r / size, size, y, palm, roll: roll * RAD });
+  constructor(m, { side = 1, r = 0.0165, size = 1, y = 0, palm = PALM, fine, glove = null, roll = 36, free = 0 } = {}) {
+    Object.assign(this, { side, r: r / size, size, y, palm, roll: roll * RAD, free });
     this.hand = new Hand(m, { side, size, fine, glove }); this.g = this.hand.g; this.g.position.y = y; this.info = {};
   }
 
   // how the hand lies on the handle for a forearm direction F (in the tool's frame): its axes, and the way from the middle of the grip to the wrist
   _sit(F, palm, keep = 0) {
     const s = this.side, aG = s > 0 ? palm : Math.PI - palm, off = Math.hypot(F.x, F.z), at = Math.atan2(-F.z, -F.x);
-    const q = Math.sin(at - s * EASY - aG), a0 = aG + (1 - keep) * this.roll * q / (0.3 + 0.7 * Math.abs(q)) * sst(0.1, 0.75, off);
+    const q = Math.sin(at - s * EASY - aG);
+    // the first hand sets the grip, so it only turns a little. A second hand may come at the handle from wherever its forearm is (free).
+    const turnTo = Math.atan2(Math.sin(at - s * EASY - aG), Math.cos(at - s * EASY - aG)), loose = this.free * sst(0.03, 0.2, off);
+    const a0 = aG + (1 - keep) * mix(this.roll * q / (0.3 + 0.7 * Math.abs(q)) * sst(0.1, 0.75, off), turnTo, loose);
     // the more the forearm lines up with the handle, the more slantwise the handle lies across the palm
     const gam = (16 + 27 * sst(0, 0.9, F.y) - 14 * sst(0, 0.8, -F.y)) * RAD, z = V3(Math.cos(a0), 0, Math.sin(a0)), t = V3(s * Math.sin(a0), 0, -s * Math.cos(a0));
     const y = t.clone().multiplyScalar(Math.cos(gam)).add(V3(0, Math.sin(gam), 0)), x = y.clone().cross(z), c = V3(0, CROSS, -DEEP - this.r);
@@ -47,16 +50,31 @@ export class Hold {
   }
 
   // An arm that reaches for the handle: bends shoulder and elbow so that this hand closes on the tool at height y. Returns { elbow, wrist, fore }.
-  reach(tool, sh, l1, l2, pole, { palm = this.palm[0], turn = 0, keep = 0 } = {}) {
+  reach(tool, sh, l1, l2, pole, opt = {}) {
+    // the elbow may swing round the line from shoulder to hand: take the swings that leave the wrist straightest and the elbow outside the body
+    const axis = V3(0, this.y, 0).applyQuaternion(tool.quaternion).add(tool.position).sub(sh).normalize(), out = Math.sign(sh.x) || -1;
+    let sum = 0, swing = 0;
+    for (let d = -100; d <= 100; d += 20) {
+      const r = this._reach(tool, sh, l1, l2, pole.clone().applyAxisAngle(axis, d * RAD), opt);
+      const cost = Math.max(0, r.bend - 25) + Math.max(0, 0.15 - out * r.elbow.x) * (r.elbow.y < sh.y ? 250 : 0) + Math.max(0, r.elbow.y - sh.y) * 150 + Math.abs(d) * 0.08, w = Math.exp(-cost / 6) + 1e-30;
+      sum += w; swing += w * d;
+    }
+    return this._reach(tool, sh, l1, l2, pole.clone().applyAxisAngle(axis, swing / sum * RAD), opt);
+  }
+
+  _reach(tool, sh, l1, l2, pole, { palm = this.palm[0], turn = 0, keep = 0 } = {}) {
     const q = tool.quaternion, inv = q.clone().invert(), mid = V3(0, this.y, 0).applyQuaternion(q).add(tool.position), elbow = V3(), wrist = mid.clone(), fore = mid.clone().sub(sh).normalize();
-    for (let k = 0; k < 8; k++) {
-      const { toW } = this._sit(fore.clone().applyQuaternion(inv), palm + turn * RAD, keep); wrist.lerp(toW.clone().multiplyScalar(this.size).applyQuaternion(q).add(mid), k ? 0.7 : 1);
+    let short = 0, S;
+    for (let k = 0; k < 24; k++) {
+      const { toW } = this._sit(fore.clone().applyQuaternion(inv), palm + turn * RAD, keep); wrist.lerp(toW.clone().multiplyScalar(this.size).applyQuaternion(q).add(mid), k ? (k < 8 ? 0.7 : 0.35) : 1);
       const d = wrist.clone().sub(sh), L = d.length(), D = Math.min(l1 + l2 - 0.002, Math.max(Math.abs(l1 - l2) + 0.02, L)); d.multiplyScalar(1 / (L || 1));
       const a = (l1 * l1 - l2 * l2 + D * D) / (2 * D), h = Math.sqrt(Math.max(0, l1 * l1 - a * a)), n = pole.clone().addScaledVector(d, -pole.dot(d)).normalize();
-      elbow.copy(sh).addScaledVector(d, a).addScaledVector(n, h); fore.copy(sh).addScaledVector(d, D).sub(elbow).normalize(); this.info.short = L - D;
+      elbow.copy(sh).addScaledVector(d, a).addScaledVector(n, h); fore.copy(sh).addScaledVector(d, D).sub(elbow).normalize(); short = L - D;
     }
+    const F = fore.clone().applyQuaternion(inv); S = this._sit(F, palm + turn * RAD, keep);
+    this.info.short = short;
     wrist.copy(elbow).addScaledVector(fore, l2);
-    return { elbow, wrist, fore };
+    return { elbow, wrist, fore, short, bend: Math.acos(Math.max(-1, Math.min(1, F.dot(S.y)))) / RAD };
   }
 
   // the bends of fingers and thumb, in the frame of a right hand

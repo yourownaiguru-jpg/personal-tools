@@ -226,7 +226,7 @@ export function createActor(o = {}) {
   racket.visible = !o.noRacket;
   torso.add(racket);
   // the hands on the racket are rebuilt round the handle for every pose (hold.js); the open hands show when they hold nothing
-  const hold = new Hold(mSkin, { r: 0.0178, roll: 50 }), hold2 = new Hold(mSkin, { side: -1, roll: 50, r: 0.0178, y: 0.08 });
+  const hold = new Hold(mSkin, { r: 0.0178, roll: 50 }), hold2 = new Hold(mSkin, { side: -1, free: 1, roll: 50, r: 0.0178, y: 0.08 });
   racket.add(hold.g, hold2.g); racket.userData.hold = hold; racket.userData.hold2 = hold2; hold2.g.visible = false;
   rHand.visible = !!o.noRacket;
 
@@ -340,7 +340,21 @@ export function applyState(actor, st) {
   actor.racket.quaternion.setFromRotationMatrix(V.m);
   const { hold, hold2 } = actor.racket.userData;
   hold.place(actor.racket, wrR, dirOf(p.rf, V.c), { palm: p.gp * D2R, loose: p.gl });
-
+  // two hands: if the other arm cannot get to the handle, the hands and racket come nearer to it
+  const near = Math.min(1, Math.max(0, (p.lh || 0) / 0.08));
+  if (near > 0) {
+    // the whole right arm and the racket swing together round the shoulder, so the wrist stays as it was
+    const wr = wrR.clone(), er = elR.clone(), f = dirOf(p.rf, V.c).clone();
+    for (let k = 0; k < 5; k++) {
+      hold2.y = Math.max(0.08, p.lh - 0.015);
+      const r = hold2.reach(actor.racket, shL, LEN.upper, LEN.fore, new T.Vector3(-0.45, -1, 0.15), { palm: Math.PI / 2 });
+      if (r.short < 0.002) break;
+      const from = wr.clone().sub(shR), to = from.clone().add(shL.clone().sub(wr).setLength(r.short * near * near * (3 - 2 * near))), q = new T.Quaternion().setFromUnitVectors(from.normalize(), to.normalize());
+      for (const v of [wr, er]) v.sub(shR).applyQuaternion(q).add(shR);
+      f.applyQuaternion(q); actor.racket.quaternion.premultiply(q); hold.place(actor.racket, wr, f, { palm: p.gp * D2R, loose: p.gl });
+      setLimb(parts.rUp, shR, er); setLimb(parts.rSl, shR, new T.Vector3().lerpVectors(shR, er, 0.5)); parts.rElb.position.copy(er); parts.rHand.position.copy(wr).addScaledVector(f, 0.03); parts.rHand.quaternion.setFromUnitVectors(UP, f);
+    }
+  }
   // ---- left arm: free (direction vectors) or on the racket (two-handed grip / hand on the throat) by two-bone IK
   const elL0 = shL.clone().addScaledVector(dirOf(p.lu, V.c), LEN.upper);
   const wrL0 = elL0.clone().addScaledVector(dirOf(p.lf, V.c), LEN.fore);
@@ -351,8 +365,8 @@ export function applyState(actor, st) {
     const pole = new T.Vector3(-0.45, -1, 0.15), r = hold2.reach(actor.racket, shL, LEN.upper, LEN.fore, pole, { palm: Math.PI / 2 });
     const wr = wrL0.clone().lerp(r.wrist, wgt), to = wr.clone().sub(shL), dist = Math.min(to.length(), LEN.upper + LEN.fore - 0.002), dn = to.normalize();
     const aa = (LEN.upper * LEN.upper - LEN.fore * LEN.fore + dist * dist) / (2 * dist), hh = Math.sqrt(Math.max(0, LEN.upper * LEN.upper - aa * aa));
-    pole.addScaledVector(dn, -pole.dot(dn)).normalize();
-    elL = shL.clone().addScaledVector(dn, aa).addScaledVector(pole, hh); wr.copy(shL).addScaledVector(dn, dist);
+    const side = elL0.clone().lerp(r.elbow, wgt).sub(shL); side.addScaledVector(dn, -side.dot(dn)).normalize();
+    elL = shL.clone().addScaledVector(dn, aa).addScaledVector(side, hh); wr.copy(shL).addScaledVector(dn, dist);
     const fd = wr.clone().sub(elL).normalize(); handL = wr.clone().addScaledVector(fd, 0.03);
     setLimb(parts.lUp, shL, elL);
     if (wgt > 0.9) hold2.place(actor.racket, wr, fd, { palm: Math.PI / 2, move: false, loose: p.lh > 0.13 ? 0.6 : p.gl });

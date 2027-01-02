@@ -30,6 +30,14 @@ export function makeLabel(text, opt = {}) {
   sp.renderOrder = 20;
   if (opt.anchor === 'bottom') sp.center.set(0.5, 0);
   sp.userData.label = { text, size, aspect: w / 96, minPx: opt.minPx ?? 22, prio: opt.prio ?? 3, cx: sp.center.x, cy: sp.center.y, ox: 0, oy: 0 };
+  // a name tag never covers what it names: however near the camera is, it stays under about a sixteenth of the picture's height
+  const tall = sp.scale.y, wide = sp.scale.x / tall;
+  sp.onBeforeRender = function (renderer, scene, camera) {
+    if (this.userData.label?.laid) return; // already sized by layoutLabels
+    const depth = -this.getWorldPosition(new THREE.Vector3()).applyMatrix4(camera.matrixWorldInverse).z; if (!(depth > 0)) return;
+    const h = Math.min(tall, 0.062 * 2 * Math.tan((camera.fov * Math.PI) / 360) * depth);
+    if (Math.abs(h - this.scale.y) > 1e-6) { this.scale.set(h * wide, h, 1); this.updateMatrixWorld(); }
+  };
   return sp;
 }
 

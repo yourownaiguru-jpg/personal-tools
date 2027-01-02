@@ -239,7 +239,7 @@ export function createActor(o = {}) {
   const bat = makeBat(o.bat || '#e9c98d', o.batGrip || '#2457c5');
   torso.add(bat);
   // gloves on the bat, rebuilt round the handle for every pose (hold.js); fingers on the ball, seam up
-  const hold = new Hold(mSkin, { glove: o.gloves, roll: 75, r: 0.0148, size: o.gloves ? 1.12 : 1 }), hold2 = new Hold(mSkin, { glove: o.gloves, roll: 110, side: -1, r: 0.0148, size: o.gloves ? 1.12 : 1, y: o.gloves ? -0.1 : -0.09 });
+  const hold = new Hold(mSkin, { glove: o.gloves, roll: 75, r: 0.0148, size: o.gloves ? 1.12 : 1 }), hold2 = new Hold(mSkin, { glove: o.gloves, roll: 110, free: 1, side: -1, r: 0.0148, size: o.gloves ? 1.12 : 1, y: o.gloves ? -0.1 : -0.09 });
   bat.add(hold.g, hold2.g); bat.userData.hold = hold; bat.userData.hold2 = hold2;
   hold2.y0 = hold2.y;
   const seamHand = ballHand(mSkin, { r: 0.0357 * 1.4, size: 1.1 }); torso.add(seamHand);

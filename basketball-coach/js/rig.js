@@ -317,6 +317,7 @@ export function applyState(actor, st) {
 }
 
 // ---------------------------------------------------------------- hands on the ball
+const WRIST = 75 * Math.PI / 180;
 const W = { a: new T.Vector3(), f: new T.Vector3(), t: new T.Vector3(), w: new T.Vector3(), d: new T.Vector3(), tb: new T.Vector3(), h: new T.Vector3(), x: new T.Vector3(), q: new T.Quaternion(), pq: new T.Quaternion() };
 // Lay `hand` (an actor's hand, already posed by applyState) on the ball centred at c: the palm on its surface, fingers and thumb spread over it.
 // side: 1 right hand, -1 left hand. back: the player's backwards direction (world, unit). behind: 0..1, how strongly the thumb is turned to
@@ -344,6 +345,14 @@ export function placeBallWrap(hand, elbow, c, side, back, behind = 0) {
   t.multiplyScalar(1 - k).addScaledVector(tb, k);
   if (t.lengthSq() < 1e-6) t.copy(tb);
   t.addScaledVector(a, -t.dot(a)).normalize();
+  // whatever the shape asks for, a wrist only bends so far: the fingers stay within WRIST of the way the forearm runs
+  elbow.getWorldPosition(d).sub(c).addScaledVector(a, -BALL_R).negate().normalize(); // elbow -> palm
+  tb.copy(d).addScaledVector(a, -d.dot(a));
+  if (tb.lengthSq() > 1e-6) {
+    tb.normalize();
+    const now = t.angleTo(tb), over = now - WRIST;
+    if (over > 0) t.applyAxisAngle(a, Math.sign(f.crossVectors(t, tb).dot(a) || 1) * over * Math.min(1, tb.dot(d) * 4 + 0.4));
+  }
   layOnBall(hand, elbow, c, BALL_R, a, t);
 }
 
