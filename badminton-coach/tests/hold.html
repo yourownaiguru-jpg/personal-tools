@@ -1,0 +1,36 @@
+<!doctype html>
+<!-- Measures every lesson frame by frame: does the racket go through the player, does the hand suit the grip, does anything jump? Prints a table.
+     hold.html[?lesson=clear,smash][&dt=0.033] -->
+<meta charset="utf-8"><title>Hold check</title><style>body{font:13px monospace;white-space:pre}#host{position:fixed;left:-4000px;width:200px;height:200px}</style>
+<div id="host"></div><div id="out"></div>
+<script src="../vendor/three.min.js"></script>
+<script type="module">
+import { Viewer } from '../js/viewer.js';
+import { withReps } from '../js/reps.js';
+import { applyState, fullPose, LEN } from '../js/rig.js';
+import { LESSONS } from '../js/lessons.js';
+const T = THREE, q = new URLSearchParams(location.search), only = q.get('lesson') && q.get('lesson').split(','), dt = +(q.get('dt') || 1 / 30), host = document.getElementById('host');
+const v = withReps(new Viewer(host), host, { applyState, fullPose, LEN }); v.active = false;
+const out = [], p = new T.Vector3(), inv = new T.Matrix4();
+// how deep (in cm) a point is inside the head or the trunk, both taken as ovals
+const SOLIDS = (a) => [['head', a.head, [0, 0.01, 0.01], [0.155, 0.16, 0.155]], ['body', a.torso, [0, 0.2, 0], [0.145, 0.24, 0.11]]];
+for (const l of LESSONS) {
+  if (only && !only.includes(l.id)) continue;
+  v.load(l, 0);
+  for (const [id, a] of Object.entries(v.actors)) {
+    const tool = a.racket || a.bat; if (!tool) continue;
+    const r = { lesson: l.id, who: id, head: 0, body: 0, grip: 0, at: {} }, [lo, hi] = a.bat ? [0.0, a.bat.userData.length || 0.6] : [0.05, a.racket.userData.head.position.y + 0.1];
+    for (let t = 0; t < v.total; t += dt) {
+      v._evalActors(t); a.root.updateMatrixWorld(true); if (!tool.visible) continue;
+      for (const [n, o, c, R] of SOLIDS(a)) { inv.copy(o.matrixWorld).invert();
+        for (let k = 0; k <= 14; k++) { tool.localToWorld(p.set(0, lo + (hi - lo) * k / 14, 0)).applyMatrix4(inv); const d = Math.hypot((p.x - c[0]) / R[0], (p.y - c[1]) / R[1], (p.z - c[2]) / R[2]), deep = (1 - d) * Math.min(...R) * 100; if (deep > r[n]) { r[n] = deep; r.at[n] = `${v.stepAt(t) + 1}@${(t - v.starts[v.stepAt(t)]).toFixed(2)}`; } } }
+      const h = tool.userData.hold, i = h && h.info; if (i && i.off > 0.3) { const g = Math.abs(Math.atan2(Math.sin(i.a0 - i.aG), Math.cos(i.a0 - i.aG))) * 57.3 * Math.min(1, i.off * 1.4); if (g > r.grip) { r.grip = g; r.at.grip = `${v.stepAt(t) + 1}@${(t - v.starts[v.stepAt(t)]).toFixed(2)}`; } }
+    }
+    // the grip at the moments of the hits
+    r.hits = (v.flights || []).filter((f) => !f.hide && f.own === id).map((f) => { v._evalActors(f.t0); const i = tool.userData.hold.info; return `${f.step + 1}:${Math.round(Math.atan2(Math.sin(i.a0 - i.aG), Math.cos(i.a0 - i.aG)) * 57.3)}/${Math.round(Math.asin(Math.min(1, i.off)) * 57.3)}${i.lean < 0 ? '!' : ''}`; }).join(' ');
+    out.push(r);
+  }
+}
+document.getElementById('out').textContent = out.map((r) => `${(r.lesson + '.' + r.who).padEnd(16)} head ${r.head.toFixed(1)}cm ${(r.at.head || '').padEnd(8)} body ${r.body.toFixed(1)}cm ${(r.at.body || '').padEnd(8)} grip ${r.grip.toFixed(0)} ${(r.at.grip || '').padEnd(8)} hits ${r.hits}`).join('\n');
+window.__hold = out; document.title = 'ready';
+</script>

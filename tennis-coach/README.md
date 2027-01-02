@@ -23,6 +23,11 @@ Plain static files, no build step. `vendor/three.min.js` (three.js r128) is bund
 | `js/rig.js`, `js/poses.js` | The child model (with racket, two-handed grip), posed by limb directions, and the named poses |
 | `js/world.js` | Court, net, windscreens, mini courts, labels, zones and arrows |
 | `js/lessons.js` | The 3D lessons (a lesson = a list of steps) |
+| `js/moves.js` | Repeating warm-up and stretch moves (jumping jacks, lunges...) as functions of time, checked by `node tests/moves.mjs` |
+| `js/reps.js` | Plays a move at real speed, slowly with cues, then with a rep counter; replays a technique slowly, then at real speed (`again` in a lesson) |
+| `js/motion.js` | Real jumps (bend, push off, air time, soft landing), movements that pass through set moments, and feet that step instead of sliding |
+| `js/closeup.js` | The live close-up of the hand on the racket in the corner of the picture (`hand` in a lesson step) |
+| `js/hold.js` | A hand whose fingers really close round a handle, and arms that reach for it |
 | `js/drills.js`, `js/curriculum.js`, `js/rules.js` | Drill library, the 52-week plan and levels, rules and tips |
 | `tests/validate.mjs` | `node tests/validate.mjs` checks the plan, drills and lessons agree |
 | `tests/smoke.html`, `tests/lab.html` | Browser smoke test and a pose / lesson contact-sheet lab |

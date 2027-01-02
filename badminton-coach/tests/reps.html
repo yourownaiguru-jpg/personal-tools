@@ -1,0 +1,47 @@
+<!doctype html>
+<!-- Contact sheet of a repeating move or an "again" replay: reps.html?lesson=warmup&step=4&n=12[&part=go|show|slow|wrong|hold|again][&from=0&to=1][&w=250&h=300&cols=6][&on=rHand&az=180&el=8&d=0.6] -->
+<meta charset="utf-8"><title>Reps sheet</title>
+<link rel="stylesheet" href="../style.css"><style>body{margin:0;background:#222}#host{position:fixed;left:-4000px;top:0}canvas.out{display:block}</style>
+<div id="host"></div>
+<script src="../vendor/three.min.js"></script>
+<script type="module">
+import { Viewer, camCfg } from '../js/viewer.js';
+import { withReps } from '../js/reps.js';
+import { applyState, fullPose, LEN } from '../js/rig.js';
+import { withCloseup } from '../js/closeup.js';
+import { LESSONS } from '../js/lessons.js';
+const q = new URLSearchParams(location.search), num = (k, d) => +(q.get(k) ?? d);
+const w = num('w', 250), h = num('h', 300), cols = num('cols', 6), n = num('n', 12), host = document.getElementById('host');
+host.style.width = w + 'px'; host.style.height = h + 'px';
+const l = LESSONS.find((x) => x.id === q.get('lesson')), v = withCloseup(withReps(new Viewer(host, { preserve: true }), host, { applyState, fullPose, LEN }), host);
+v.active = false; v.load(l, 0);
+const list = (q.get('step') || '1').split(',').map(Number), out = document.createElement('canvas'); out.className = 'out';
+out.width = w * cols; out.height = h * Math.ceil(n * list.length / cols); document.body.append(out);
+const g = out.getContext('2d'); let cell = 0;
+// another camera: &az=90&el=8&d=3, and &on=rHand (a body part, 'racket' or 'bat'; 'body') to follow it in close-up; &who=A
+const view = (c) => {
+  const on = q.get('on'), a = v.actors[q.get('who') || Object.keys(v.actors)[0]], r = { ...c, at: [...c.at] };
+  for (const k of ['az', 'el', 'd']) if (q.has(k)) r[k] = num(k);
+  if (q.has('az') && q.has('on')) r.az += a.root.rotation.y * 180 / Math.PI;
+  if (on === 'body') r.at = [a.root.position.x, 0.85 + a.scaler.position.y - 0.6, a.root.position.z];
+  else if (on) { const o = a.parts[on] || a[on], p = o.getWorldPosition(new THREE.Vector3()); r.at = [p.x, p.y, p.z]; }
+  return r;
+};
+for (const no of list) {
+  let i = no - 1, a, b; const st = v.lesson.steps[i];
+  if (q.get('part') === 'again') { const k = num('rep', 1), m = l.again.steps.length; i = l.steps.length + k * m; a = v.starts[i]; b = k + 1 < (l.again.reps || 3) ? v.starts[i + m] : v.total; }
+  else if (st._plan) { const s = st._plan.segs.find((x) => x.kind === (q.get('part') || (st._plan.m.hold ? 'hold' : 'go'))); a = v.starts[i] + st._dur + s.t; b = a + s.len * 0.999; }
+  else { a = v.starts[i]; b = a + st._dur + st._hold; }
+  const f = num('from', 0), e = num('to', 1), A = a + (b - a) * f, B = a + (b - a) * e;
+  for (let j = 0; j < n; j++, cell++) {
+    const t = A + (B - A) * (n > 1 ? j / (n - 1) : 0);
+    v.setTime(t);
+    const c = view(camCfg(v.camGoal, v)); v.cam = { ...c, at: [...c.at] }; v._cv = null; v._placeCamera(); v._layoutLabels && v._layoutLabels(w, h, 0); if (q.has('on')) v.scene.traverse((o) => { if (o.isSprite) o.visible = false; });
+    if (v.look) { v.look.update(0.016); v.look.render(); } else v.renderer.render(v.scene, v.camera);
+    const x = (cell % cols) * w, y = Math.floor(cell / cols) * h; g.drawImage(v.canvas, x, y, w, h);
+    g.fillStyle = '#000a'; g.fillRect(x, y, w, 18); g.fillStyle = '#fff'; g.font = '12px system-ui'; const cue = host.querySelector('.reps-cue');
+    g.fillText(`${no}. ${(t - a).toFixed(2)}s ${host.querySelector('.reps').hidden ? '' : host.querySelector('.reps-mode').textContent} ${cue.hidden ? '' : '| ' + cue.textContent}`.slice(0, 46), x + 4, y + 13);
+  }
+}
+document.title = 'ready';
+</script>

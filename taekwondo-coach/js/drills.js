@@ -480,3 +480,6 @@ export const DRILLS = {
     'Screaming. Stop if the throat feels sore.',
     'Whisper-shout.', 'Add a kick.'),
 };
+
+// the repeating move a drill opens in its 3D lesson (see moves.js)
+Object.entries({ 'w-joints': 'armCircles', 'w-bounce': 'jacks' }).forEach(([id, m]) => { DRILLS[id].from = m; });

@@ -242,12 +242,19 @@ export const LESSONS = [
     blurb: 'Fist at the hip, twist, punch forward to the height of the belly, and bring it back. Shadow and pad work only.',
     actors: pick('A'),
     init: { A: { ...pl('horseFists', 0, 'L', -0.25, 0) } },
+    again: { txt: 'Now all of it without stopping: once slowly with the words, then at real speed. Say the words aloud, then copy it.', cam: { at: [0, 0.8, 0], d: 3.5, az: 110, el: 7 }, steps: [
+      { of: 'init', dur: 0.01, hold: 0 },
+      { of: 1, dur: 0.4, hold: 0.4, say: 'Fist at the hip' },
+      { of: 2, dur: 0.16, hold: 0.4, say: 'Punch' },
+      { of: 4, dur: 0.18, hold: 0.4, say: 'Pull back and switch' },
+      { of: 2, dur: 0.18, hold: 0.6, say: 'And again' },
+    ] },
     steps: [
       { cap: 'Make a fist', txt: 'Curl the fingers in tight, then fold the thumb OVER the fingers (never tucked inside). The punching part is the first two knuckles. Wrist straight.', dur: 0.6, hold: 3.0, cam: { at: [0.25, 0.8, -0.02], d: 0.5, az: 140, el: 28 },   // close on the right fist at the hip
         A: { pose: 'punchChamber', ...pl('punchChamber', 0, 'R', 0.11, -0.2) } },
       { cap: 'Chamber: fist at the hip', txt: 'Both fists rest at the hips, palms up, elbows back. The punching fist starts here every time.', dur: 0.7, hold: 2.8, cam: three(0, 0, 3.6, 40),
         A: { ...pl('punchChamber', 0, 'R', 0.11, -0.2) } },
-      { cap: 'Punch to the belly height', txt: 'Drive the fist straight out. The forearm turns over, so the palm ends facing down at the end. The other fist pulls back to its hip at the same time.', dur: 0.4, hold: 2.8, cam: side(0, 0, 3.6, 90),
+      { hand: { title: 'These two knuckles hit', note: 'Palm down, wrist straight', on: 'rHand', az: 20, el: 42, d: 0.48, dots: [[0.026, 0.033, 0.003], [0.009, 0.034, 0.003]] }, cap: 'Punch to the belly height', txt: 'Drive the fist straight out. The forearm turns over, so the palm ends facing down at the end. The other fist pulls back to its hip at the same time.', dur: 0.4, hold: 2.8, cam: side(0, 0, 3.6, 90),
         A: { ...pl('punchR', 0, 'R', 0.11, -0.2) }, marks: [spot(0.18, 1.0, -0.75, 'target: belly height', C.gold)] },
       { cap: 'Front view: line of the punch', txt: 'The fist travels on a straight line from the hip to the target, in front of the same-side shoulder. The shoulders stay level and relaxed.', dur: 0.4, hold: 2.8, cam: front(0, 0, 3.4),
         A: { ...pl('punchR', 0, 'R', 0.11, -0.2) } },
@@ -262,6 +269,11 @@ export const LESSONS = [
     blurb: 'The arm swings from the opposite ear down in front of the body to guard the belly and lower body.',
     actors: pick('A'),
     init: { A: { ...pl('frontRsides', 0, 'R', 0.11, -0.2) } },
+    again: { txt: 'Now all of it without stopping: once slowly with the words, then at real speed. Say the words aloud, then copy it.', cam: { at: [0, 0.8, 0], d: 3.4, az: 150, el: 8 }, steps: [
+      { of: 0, dur: 0.5, hold: 0.4, say: 'Front stance' },
+      { of: 1, dur: 0.4, hold: 0.1, say: 'Fist to the other shoulder' },
+      { of: 2, dur: 0.22, hold: 0.8, say: 'Sweep down' },
+    ] },
     steps: [
       { cap: 'Ready in front stance', txt: 'Stand in front stance with the left fist at the hip. The blocking arm is the right arm today.', dur: 0.5, hold: 2.6,
         A: { ...pl('punchChamber', 0, 'R', 0.11, -0.2) } },
@@ -301,6 +313,14 @@ export const LESSONS = [
     blurb: 'Knee up, snap the foot out with the toes pulled back, hit with the ball of the foot, bring it back, put it down.',
     actors: pick('A', 'P'),
     init: { A: { ...pl('fight', 0, 'L', -0.09, 0) }, P: { x: -0.2, z: -1.6, face: 180, pose: 'holdShield' } },
+    again: { txt: 'Now all of it without stopping: once slowly with the words, then at real speed. Say the words aloud, then copy it.', cam: { at: [-0.2, 0.8, -0.6], d: 4.4, az: 90, el: 7 }, trace: 'rFoot', pathFrom: 2, pathTo: 3, steps: [
+      { of: 'init', dur: 0.5, hold: 0.3, say: 'Fighting stance' },
+      { of: 1, dur: 0.2, hold: 0, say: 'Turn the standing foot' },
+      { of: 2, dur: 0.3, hold: 0.03, say: 'Knee up' },
+      { of: 3, dur: 0.15, hold: 0.06, say: 'Snap out' },
+      { of: 4, dur: 0.2, hold: 0.04, say: 'Snap back' },
+      { of: 5, dur: 0.4, hold: 0.6, say: 'Foot down' },
+    ] },
     steps: [
       { cap: 'Start in your stance', txt: 'Left foot is in front on orange 1, right foot is behind on blue 2. Fists up. The parent holds the shield at belly height, one kick away.', dur: 0.6, hold: 2.8, cam: side(-0.2, -0.7, 5.2, 90),
         A: { ...pl('fight', 0, 'L', -0.09, 0) }, marks: feet({ ...pl('fight', 0, 'L', -0.09, 0) }, [2, 1]) },
@@ -323,6 +343,13 @@ export const LESSONS = [
     blurb: 'The most used kick. The standing foot turns, the hips turn, the leg swings round and hits with the top of the foot.',
     actors: pick('A', 'P'),
     init: { A: { ...pl('fight', 0, 'L', -0.09, 0) }, P: { x: -0.1, z: -1.7, face: 180, pose: 'holdShield' } },
+    again: { txt: 'Now all of it without stopping: once slowly with the words, then at real speed. Say the words aloud, then copy it.', cam: { at: [-0.1, 0.8, -0.5], d: 4.4, az: 70, el: 10 }, trace: 'rFoot', pathFrom: 1, pathTo: 2, steps: [
+      { of: 'init', dur: 0.5, hold: 0.3, say: 'Fighting stance' },
+      { of: 2, dur: 0.4, hold: 0.03, say: 'Turn the foot, knee up' },
+      { of: 3, dur: 0.18, hold: 0.08, say: 'Swing and snap' },
+      { of: 2, dur: 0.25, hold: 0.05, say: 'Fold it back' },
+      { of: 4, dur: 0.4, hold: 0.6, say: 'Foot down' },
+    ] },
     steps: [
       { cap: 'Start in your stance', txt: 'Left foot on orange 1 in front, right foot on blue 2 behind. The kicking leg is the BACK leg (right).', dur: 0.6, hold: 2.8, cam: hi(0, -0.3, 3.8, 70),
         A: { ...pl('fight', 0, 'L', -0.09, 0) }, marks: feet({ ...pl('fight', 0, 'L', -0.09, 0) }, [2, 1]) },
@@ -344,6 +371,13 @@ export const LESSONS = [
     blurb: 'Turn side-on, knee up, and push the blade of the foot straight out. Heel and edge lead.',
     actors: pick('A', 'P'),
     init: { A: { ...pl('fight', 0, 'L', -0.09, 0) }, P: { x: 0.9, z: -0.5, face: 90, pose: 'holdShield' } },
+    again: { txt: 'Now all of it without stopping: once slowly with the words, then at real speed. Say the words aloud, then copy it.', cam: { at: [0.4, 0.8, -0.2], d: 4.2, az: 15, el: 9 }, trace: 'rFoot', pathFrom: 1, pathTo: 2, steps: [
+      { of: 'init', dur: 0.5, hold: 0.3, say: 'Side-on' },
+      { of: 2, dur: 0.4, hold: 0.05, say: 'Knee up to the chest' },
+      { of: 3, dur: 0.2, hold: 0.12, say: 'Push out' },
+      { of: 2, dur: 0.28, hold: 0.05, say: 'Fold it back' },
+      { of: 4, dur: 0.4, hold: 0.6, say: 'Foot down' },
+    ] },
     steps: [
       { cap: 'Side-on to the target', txt: 'The target is at your right side today. Stand with feet apart and the body turned so your left shoulder points at the target.', dur: 0.6, hold: 2.8, cam: { at: [0.4, 0.8, -0.2], d: 4.2, az: 15, el: 10 },
         A: { ...pl('fight', 0, 'L', -0.09, 0) } },
@@ -364,6 +398,12 @@ export const LESSONS = [
     blurb: 'Lift the straight leg up, then drop the heel down like an axe onto a pad held at chest height. Ages 9 and up, with good flexibility.',
     actors: pick('A', 'P'),
     init: { A: { ...pl('fight', 0, 'L', -0.09, 0) }, P: { x: -0.1, z: -1.5, face: 180, pose: 'holdPadHigh' } },
+    again: { txt: 'Now all of it without stopping: once slowly with the words, then at real speed. Say the words aloud, then copy it.', cam: { at: [0, 0.9, -0.2], d: 4.2, az: 90, el: 7 }, trace: 'rFoot', pathFrom: 1, pathTo: 2, steps: [
+      { of: 'init', dur: 0.5, hold: 0.3, say: 'Fighting stance' },
+      { of: 1, dur: 0.35, hold: 0.03, say: 'Leg up' },
+      { of: 2, dur: 0.2, hold: 0.15, say: 'Drop the heel' },
+      { of: 3, dur: 0.45, hold: 0.6, say: 'Land in stance' },
+    ] },
     steps: [
       { cap: 'Only after warm-up and stretching', txt: 'The axe kick needs warm hamstrings and hips. Do it at the end of a good warm-up, never cold, and keep the kick small for young children.', dur: 0.6, hold: 3.2,
         A: { ...pl('fight', 0, 'L', -0.09, 0) } },
@@ -492,16 +532,18 @@ export const LESSONS = [
   // ------------------------------------------------------------------ WARM-UP
   {
     id: 'warmup', title: 'Warm-up moves', cam: three(0, 0, 3.8, 150), venue: 'dojang',
-    blurb: 'Jog, jump, circle and swing: ten minutes that wake up the whole body before any kicking.',
+    blurb: 'Each move at real speed, then slowly, then together with a counter: wake up the whole body before any kicking.',
     actors: pick('A'),
     init: { A: { ...pl('relaxed', 0, 'R', 0.11, 0) } },
+    // `move` names a repeating move in moves.js. Tap "Keep repeating" on the picture to stay on one move.
     steps: [
-      { cap: 'Light jog and high knees', txt: 'Start with a light jog, then lift the knees to the belly for 20 seconds. Bounce lightly on the balls of the feet.', dur: 0.7, hold: 2.8, A: { pose: 'highKnee' } },
-      { cap: 'Jumping jacks', txt: 'Jump the feet wide and clap overhead, then back together. 20 jumps. Land softly on bent knees.', dur: 0.5, hold: 2.6, A: { pose: 'jackOpen' } },
-      { cap: 'Arm circles', txt: 'Big slow circles with both arms, forward then backward. 10 each way. Keep the neck relaxed.', dur: 0.7, hold: 2.6, A: { pose: 'armsOut' } },
-      { cap: 'Hip twists', txt: 'Feet hip width, twist the chest side to side with loose arms. 10 each way. Keep the feet still.', dur: 0.7, hold: 2.6, A: { pose: 'twistStretch' } },
-      { cap: 'Squat and stand', txt: 'Sit into a squat, chest up, knees over the toes, then stand. 10 slow squats. Heels stay on the floor.', dur: 0.9, hold: 2.6, cam: side(0, 0, 3.4, 90), A: { pose: 'squat' } },
-      { cap: 'Easy practice kicks', txt: 'Finish with five slow, low front kicks on each leg, holding the balance. Slow and light, no power yet.', dur: 0.8, hold: 2.8, A: { pose: 'apKickLow' } },
+      { cap: 'High knees', txt: 'Start with a light jog, then lift the knees to the belly for 20 seconds. Bounce lightly on the balls of the feet.', move: 'highKnees' },
+      { cap: 'Jumping jacks', txt: 'Jump the feet wide and the arms overhead, then back together. 20 jumps. Land softly on bent knees.', move: 'jacks' },
+      { cap: 'Arm circles', txt: 'Big slow circles with both arms, forward then backward. 10 each way. Keep the neck relaxed.', move: 'armCircles' },
+      { cap: 'Hip twists', txt: 'Feet hip width, twist the chest side to side with loose arms. 10 each way. Keep the feet still.', move: 'twists' },
+      { cap: 'Squat and stand', txt: 'Sit into a squat, chest up, knees over the toes, then stand. 10 slow squats. Heels stay on the floor.', move: 'squats' },
+      { cap: 'Leg swings', txt: 'Hold a wall. Swing one long leg forward and back, easily, 8 times each. Never force the height.', move: 'legSwings' },
+      { cap: 'Easy practice kicks', txt: 'Finish with five slow, low front kicks on each leg, holding the balance. Slow and light, no power yet.', move: 'softKicks' },
     ],
   },
 

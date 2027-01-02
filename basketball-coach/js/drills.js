@@ -749,3 +749,6 @@ const LEGS = {
   'x-agility': 'Legs and feet: Step 1, step 2 at every cone, bend your knees.',
 };
 for (const [id, note] of Object.entries(LEGS)) if (DRILLS[id]) DRILLS[id].cues.push(note);
+
+// the repeating move a drill opens in its 3D lesson (see moves.js)
+Object.entries({ 'w-shoulder': 'armCircles', 'c-stretch': 'shoulder', 'c-walk': 'shoulder', 'c-partner': 'shoulder' }).forEach(([id, m]) => { DRILLS[id].from = m; });

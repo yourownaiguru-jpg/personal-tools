@@ -1,5 +1,6 @@
 // The 3D stage: renders a lesson (a list of steps) with players, shuttle, marks and a camera you can drag.
 /* global THREE */
+import { gripFace } from './hold.js';
 import { createActor, applyState, fullPose, racketHeadWorld, NUM_KEYS, VEC_KEYS } from './rig.js';
 import { NCH, buildTrack, unpackPose, packState } from './timeline.js';
 import { buildHall, buildLights, makeShuttle, buildMark, makeLabel, layoutLabels, tubeFor } from './world.js';
@@ -28,15 +29,17 @@ const CLOCK_TAU = 0.07; // seconds: smoothing of the drawn clock while playing
 const CAM_OMEGA = 7.5;  // 1/s: stiffness of each of the two camera springs (about 1 s to settle in all)
 const shortAngle = (a, b) => { let d = (b - a) % 360; if (d > 180) d -= 360; if (d < -180) d += 360; return d; };
 
+// rn: 'grip' in a pose means: the face the way this grip holds it for this forearm
+const faced = (p) => (p.rn === 'grip' ? { ...p, rn: gripFace(p.rf, p.rr, { style: p.gr, turn: p.gp }) || [-1, 0, 0] } : p);
 export function resolvePose(spec) {
   if (!spec) return null;
-  if (typeof spec === 'string') return fullPose(POSES[spec]);
+  if (typeof spec === 'string') return faced(fullPose(POSES[spec]));
   if (Array.isArray(spec)) {
     const base = POSES[spec[0]];
     if (!base) throw new Error('Unknown pose ' + spec[0]);
-    return fullPose({ ...base, ...(spec[1] || {}) });
+    return faced(fullPose({ ...base, ...(spec[1] || {}) }));
   }
-  return fullPose(spec);
+  return faced(fullPose(spec));
 }
 
 export class Viewer {
@@ -236,14 +239,16 @@ export class Viewer {
       const dt = dw.normalize().transformDirection(new T.Matrix4().copy(a.torso.matrixWorld).invert());
       // the authored shaft (before any override) is what the shaft stays closest to
       const st = this.lesson.steps[fl.step];
-      const keep = this._over[id] && this._over[id][fl.step];
+      const keep = this._over[id] && this._over[id][fl.step], held = this.stepStates[fl.step][id].pose;
       const rr0 = new T.Vector3(...(keep ? keep.rr0 : this.stepStates[fl.step][id].pose.rr)).normalize();
       const rr = rr0.clone().addScaledVector(dt, -rr0.dot(dt));
       if (rr.lengthSq() < 1e-4) rr.set(0, 1, 0).addScaledVector(dt, -dt.y);
       rr.normalize();
-      const prev = keep ? new T.Vector3(...keep.rn) : null;
+      const prev = keep ? new T.Vector3(...keep.rn).multiplyScalar(held.gr > 0.5 ? -1 : 1) : null;
       if (!prev || prev.distanceTo(dt) > 0.002) moved = true;
-      (this._over[id] = this._over[id] || {})[fl.step] = { rr: rr.toArray(), rn: dt.toArray(), rr0: rr0.toArray() };
+      // rn is the forehand face; with the thumb grip the shuttle is hit with the other one
+      const face = held.gr > 0.5 ? dt.clone().negate() : dt;
+      (this._over[id] = this._over[id] || {})[fl.step] = { rr: rr.toArray(), rn: face.toArray(), rr0: rr0.toArray() };
     }
     return moved;
   }
@@ -424,6 +429,13 @@ export class Viewer {
     }
   }
 
+  // draws one player; reps.js may first adjust what the timeline says (jumps, swings, stepping feet)
+  _put(id, t, st) {
+    const s = this.adjust ? this.adjust(id, t, st) : st;
+    applyState(this.actors[id], s);
+    if (s.pitch) this.footTurn(this.actors[id], s.pitch, s.pose);
+  }
+
   // pure function of t: places every actor exactly where the timelines say
   _evalActors(t) {
     const o = this._o || (this._o = new Float64Array(NCH));
@@ -433,7 +445,7 @@ export class Viewer {
       tr.eval(t, o);
       let feet = null;
       for (const plan of this.plans[id]) if (t >= plan.ts && t < plan.te) { feet = feetAt(plan, t, F); break; }
-      applyState(this.actors[id], { x: o[0], z: o[1], face: o[2], pose: unpackPose(o), feet });
+      this._put(id, t, { x: o[0], z: o[1], face: o[2], pose: unpackPose(o), feet });
     }
   }
 

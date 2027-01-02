@@ -160,7 +160,7 @@ export class Viewer {
       const segs = []; let tot = 0;
       for (let k = 0; k < pts.length - 1; k++) { const l = pts[k].distanceTo(pts[k + 1]) + 1e-3; segs.push({ a: pts[k], b: pts[k + 1], apex: apexes[k] ?? 0.3, l }); tot += l; }
       let acc = 0; segs.forEach((g) => { g.u0 = acc / tot; acc += g.l; g.u1 = acc / tot; });
-      this.flights.push({ t0, len, segs, ease: sh.ease ?? 1, trail: sh.trail, step: i, spin: sh.spin, p0: pts[0].clone(), p1: pts[pts.length - 1].clone() });
+      this.flights.push({ t0, len, segs, ease: sh.ease ?? 1, trail: sh.trail, step: i, spin: sh.spin, p0: pts[0].clone(), p1: pts[pts.length - 1].clone(), to: sh.to });
     });
     this.flights.sort((a, b) => a.t0 - b.t0);
     this.ball0 = lesson.init && lesson.init.ball ? new T.Vector3(...lesson.init.ball) : null;
@@ -252,6 +252,13 @@ export class Viewer {
     }
   }
 
+  // draws one player; reps.js may first adjust what the timeline says (jumps, swings, stepping feet)
+  _put(id, t, st) {
+    const s = this.adjust ? this.adjust(id, t, st) : st;
+    applyState(this.actors[id], s);
+    if (s.pitch) this.footTurn(this.actors[id], s.pitch, s.pose);
+  }
+
   // pure function of t: places every actor exactly where the timelines say
   _evalActors(t) {
     const o = this._o || (this._o = new Float64Array(NCH)), vel = this._vel || (this._vel = [0, 0]), g = this._g || (this._g = {});
@@ -259,7 +266,9 @@ export class Viewer {
       const tr = this.tracks[id];
       const k = tr.eval(t, o, vel);
       const gait = tr.gait(t, o, vel, k, g);
-      applyState(this.actors[id], { x: o[0], z: o[1], face: o[2], pose: unpackPose(o), gait });
+      // what is in the hand (bat or ball) is not a number, so the curve cannot carry it: it changes half-way through a move
+      const n = this.stepAt(t), at = t - this.starts[n] < this.lesson.steps[n]._dur / 2 ? (n ? this.stepStates[n - 1] : this.startStates) : this.stepStates[n];
+      this._put(id, t, { x: o[0], z: o[1], face: o[2], pose: { ...unpackPose(o), hold: at[id].pose.hold }, gait });
     }
   }
 
@@ -298,9 +307,13 @@ export class Viewer {
       const u = Math.min(1, (t - f.t0) / f.len);
       this._flightPos(f, u, sh.position);
       if (f.spin) sh.rotation.x = -u * 14;
+      if (u === 1 && /hand$/.test(String(f.to))) { // caught: it stays in the hands, wherever they go
+        const a = this.actors[f.to.split('.')[0]], l = a.parts.lHand.getWorldPosition(new T.Vector3()); handWorld(a, sh.position);
+        if (l.distanceTo(sh.position) < 0.3) sh.position.lerp(l, 0.5);
+      }
     }
     // a ball in flight (or resting on the ground) replaces the one in the hand
-    for (const a of Object.values(this.actors)) if (sh.visible) a.held.visible = false;
+    for (const a of Object.values(this.actors)) if (sh.visible && a.held.visible) { a.held.visible = a.seamHand.visible = false; a.parts.rHand.visible = true; }
     // trails: the current flight in full, the previous one faint
     for (const tr of this.trails) {
       const fl = tr.userData.flight;

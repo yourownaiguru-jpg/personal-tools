@@ -1,6 +1,6 @@
 // The 3D stage: renders a lesson (a list of steps) with players, the ball, marks and a camera you can drag.
 /* global THREE */
-import { createActor, applyState, fullPose, pointWorld } from './rig.js';
+import { createActor, applyState, fullPose, pointWorld, buildBallWrap, holdBall } from './rig.js';
 import { NCH, buildTrack, unpackPose } from './timeline.js';
 import { Look, PRESETS } from './fx.js';
 import { buildPitch, buildLights, makeBall, buildMark, makeLabel, layoutLabels, tubeFor, BALL_R, VENUE_CFG } from './world.js';
@@ -172,6 +172,9 @@ export class Viewer {
         const t0 = this.starts[i] + (sh.t === 'end' || sh.t === undefined ? st._dur : sh.t);
         if (sh.hide) { this.flights.push({ t0, len: 0, hide: true, step: i }); continue; }
         const len = sh.len ?? Math.max(0.6, st._dur + st._hold - (t0 - this.starts[i]) - 0.05);
+        if (sh.carry) { // from here on the ball stays with a hand or a foot: 'K.hands'
+          const p = this._point(sh.carry, t0); this.flights.push({ t0, len: sh.len ?? 0.01, p0: p, p1: p.clone(), carry: sh.carry.split('.'), apex: 0, bounces: 0, ease: 1, trail: false, step: i }); continue;
+        }
         const p0 = this._point(sh.from, t0);
         const p1 = this._point(sh.to, t0 + len);
         this.flights.push({ t0, len, p0, p1, apex: sh.apex ?? 0, bounces: sh.bounces ?? 0, ease: sh.ease ?? 1, trail: sh.trail, step: i });
@@ -220,6 +223,23 @@ export class Viewer {
     const [id, part] = String(spec).split('.');
     this._evalActors(t);
     return pointWorld(this.actors[id], part || 'rfoot', new T.Vector3());
+  }
+
+  // what the close-up (closeup.js) shows besides the arms and feet
+  inHand(id) { const w = this._wraps && this._wraps[id]; return [this.ball, ...(w ? [w.r, w.l] : [])]; }
+
+  // a ball carried in two hands: the arms reach for it and the fingers close on it
+  _grip(f, t) {
+    const id = f && f.carry && f.carry[1] === 'hands' ? f.carry[0] : null, W = this._wraps || (this._wraps = {});
+    if (this._held && this._held !== id) {
+      const a = this.actors[this._held], w = W[this._held]; w.r.visible = w.l.visible = false;
+      if (a) for (const h of [a.parts.rHand, a.parts.lHand]) h.children.forEach((c) => { c.visible = true; });
+    }
+    this._held = id; if (!id) return;
+    const a = this.actors[id], mat = a.parts.rHand.children[0].material;
+    if (!W[id] || W[id].mat !== mat) { if (W[id]) this.scene.remove(W[id].r, W[id].l); W[id] = { r: buildBallWrap(mat), l: buildBallWrap(mat), mat }; this.scene.add(W[id].r, W[id].l); }
+    const prev = this.flights[this.flights.indexOf(f) - 1];
+    holdBall(a, this.ball.position, W[id], prev && !prev.carry && !prev.hide ? Math.min(1, (t - f.t0) / 0.1) : 1);
   }
 
   // position of the ball at fraction u of a flight: a straight run along the ground, a lofted arc, or an arc with bounces
@@ -295,6 +315,13 @@ export class Viewer {
     }
   }
 
+  // draws one player; reps.js may first adjust what the timeline says (jumps, swings, stepping feet)
+  _put(id, t, st) {
+    const s = this.adjust ? this.adjust(id, t, st) : st;
+    applyState(this.actors[id], s);
+    if (s.pitch) this.footTurn(this.actors[id], s.pitch, s.pose);
+  }
+
   // pure function of t: places every actor exactly where the timelines say
   _evalActors(t) {
     const o = this._o || (this._o = new Float64Array(NCH)), vel = this._vel || (this._vel = [0, 0]), g = this._g || (this._g = {});
@@ -302,7 +329,7 @@ export class Viewer {
       const tr = this.tracks[id];
       const k = tr.eval(t, o, vel);
       const gait = tr.gait(t, o, vel, k, g);
-      applyState(this.actors[id], { x: o[0], z: o[1], face: o[2], pose: unpackPose(o), gait });
+      this._put(id, t, { x: o[0], z: o[1], face: o[2], pose: unpackPose(o), gait });
     }
   }
 
@@ -340,13 +367,14 @@ export class Viewer {
       sh.visible = true;
       sh.scale.setScalar(f.pop ? Math.sqrt(Math.min(1, Math.max(0.02, (t - f.t0) / POP_TIME))) : 1);
       const u = Math.min(1, (t - f.t0) / f.len);
-      this._flightPos(f, u, sh.position);
+      if (f.carry) pointWorld(this.actors[f.carry[0]], f.carry[1], sh.position); else this._flightPos(f, u, sh.position);
       // spin the ball as it travels (rolls without slipping on the ground)
       const dx = sh.position.x - f.p0.x, dz = sh.position.z - f.p0.z;
       const dist = Math.hypot(dx, dz);
       if (dist > 1e-4) sh.quaternion.setFromAxisAngle(new T.Vector3(dz / dist, 0, -dx / dist), dist / BALL_R);
       else sh.quaternion.identity();
     }
+    this._grip(f, t);
     // trails: the current flight in full, the previous one faint
     for (const tr of this.trails) {
       const fl = tr.userData.flight;

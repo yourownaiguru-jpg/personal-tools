@@ -26,7 +26,8 @@ const { Viewer } = await import(q.get('viewer') || '../js/viewer.js');
 const { LESSONS } = await import('../js/lessons.js');
 const steps = await import('../js/steps.js').catch(() => null);
 const T = THREE;
-const v = new Viewer(document.getElementById('host'), {});
+const { withReps } = await import('../js/reps.js'), R = await import('../js/rig.js');
+const v = q.get('viewer') ? new Viewer(document.getElementById('host'), {}) : withReps(new Viewer(document.getElementById('host'), {}), document.getElementById('host'), R);
 v.renderer.render = () => {};
 v.active = true;
 
@@ -66,9 +67,9 @@ function kneeInfo(actor, pose, f, faceDeg) {
 const rows = [], plantsAll = [];
 const only = q.get('lesson');
 let nNew = 0;
-for (const lesson of LESSONS) {
+for (let lesson of LESSONS) {
   if (only && lesson.id !== only) continue;
-  v.load(lesson, 0);
+  v.load(lesson, 0); if (v.raw) lesson = { ...lesson, steps: v.lesson.steps.slice(0, lesson.steps.length) };
   const ids = Object.keys(v.actors);
   // list the travelling steps
   const travel = [];

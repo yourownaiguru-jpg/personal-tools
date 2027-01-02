@@ -25,6 +25,10 @@ Plain static files, no build step. `vendor/three.min.js` (three.js r128) is bund
 | `js/poses.js` | Poses built from foot positions (leg IK) and fist positions (arm IK) |
 | `js/world.js`, `js/scenery.js`, `js/fx.js` | Boxing gym, courtyard and living room; procedural materials; cinematic look |
 | `js/lessons.js`, `js/drills.js`, `js/curriculum.js`, `js/rules.js` | Content |
+| `js/moves.js` | Repeating warm-up and stretch moves (jumping jacks, lunges...) as functions of time, checked by `node tests/moves.mjs` |
+| `js/reps.js` | Plays a move at real speed, slowly with cues, then with a rep counter; replays a technique slowly, then at real speed (`again` in a lesson) |
+| `js/motion.js` | Real jumps (bend, push off, air time, soft landing), movements that pass through set moments, and feet that step instead of sliding |
+| `js/closeup.js` | The live close-up of the fist or palm in the corner of the picture (`hand` in a lesson step) |
 
 ## Tests
 

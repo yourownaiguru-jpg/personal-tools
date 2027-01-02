@@ -23,6 +23,10 @@ Plain static files, no build step. `vendor/three.min.js` (three.js r128) is bund
 | `js/rig.js`, `js/poses.js` | The child model (uniform, sash, fist/palm hands, pads and shield) posed by limb directions, and the named poses; legs use a two-bone IK from real ankle positions |
 | `js/world.js`, `js/scenery.js`, `js/fx.js` | Dojo, courtyard and living room, props, marks; procedural PBR materials; the cinematic look |
 | `js/lessons.js` | The 3D lessons (a lesson = a list of steps) |
+| `js/moves.js` | Repeating warm-up and stretch moves (jumping jacks, lunges...) as functions of time, checked by `node tests/moves.mjs` |
+| `js/reps.js` | Plays a move at real speed, slowly with cues, then with a rep counter; replays a technique slowly, then at real speed (`again` in a lesson) |
+| `js/motion.js` | Real jumps (bend, push off, air time, soft landing), movements that pass through set moments, and feet that step instead of sliding |
+| `js/closeup.js` | The live close-up of the fist or palm in the corner of the picture (`hand` in a lesson step) |
 | `js/drills.js`, `js/curriculum.js`, `js/rules.js` | Drill library, the 52-week plan and levels, rules, safety and set-up |
 | `tests/validate.mjs` | `node tests/validate.mjs` checks the plan, drills and lessons agree |
 | `tests/smoke.html`, `tests/lab.html` | Browser smoke test and a pose / lesson contact-sheet lab |

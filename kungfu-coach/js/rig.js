@@ -11,12 +11,13 @@ export const LEN = { thigh: 0.33, shin: 0.31, sole: 0.06, torso: 0.42, upper: 0.
 
 // Direction-vector keys (blended with lerp + normalise) and scalar keys (plain lerp).
 // rn / ln = the direction the palm (or the held pad's striking face) points. rfp/lfp = foot pitch (+ = toes up), rfr/lfr = foot roll (+ = sole turns outwards),
+// rwb/lwb = bend of the wrist in degrees (+ = fingers back, as in a palm strike; - = fingers down, as in a hook)
 // rfist/lfist = hand shape (0 open palm, 1 tight fist), hy = head turn (+ = looks to the player's left).
 export const VEC_KEYS = ['ru', 'rf', 'rn', 'ln', 'lu', 'lf', 'rth', 'rsh', 'lth', 'lsh'];
-export const NUM_KEYS = ['lean', 'twist', 'tilt', 'hp', 'lift', 'rfy', 'lfy', 'hy', 'rfp', 'lfp', 'rfr', 'lfr', 'rfist', 'lfist'];
+export const NUM_KEYS = ['lean', 'twist', 'tilt', 'hp', 'lift', 'rfy', 'lfy', 'hy', 'rfp', 'lfp', 'rfr', 'lfr', 'rfist', 'lfist', 'rwb', 'lwb'];
 
 export const BASE_POSE = {
-  lean: 0, twist: 0, tilt: 0, hp: 0, lift: 0, rfy: 0, lfy: 0, hy: 0, rfp: 0, lfp: 0, rfr: 0, lfr: 0, rfist: 0.3, lfist: 0.3,
+  lean: 0, twist: 0, tilt: 0, hp: 0, lift: 0, rfy: 0, lfy: 0, hy: 0, rfp: 0, lfp: 0, rfr: 0, lfr: 0, rfist: 0.3, lfist: 0.3, rwb: 0, lwb: 0,
   ru: [0.15, -1, 0.05], rf: [0.05, -1, -0.1], rn: [-1, 0, 0], ln: [1, 0, 0],
   lu: [-0.15, -1, 0.05], lf: [-0.05, -1, -0.1],
   rth: [0.05, -1, 0], rsh: [0, -1, 0.02], lth: [-0.05, -1, 0], lsh: [0, -1, 0.02],
@@ -392,7 +393,7 @@ export function applyState(actor, st) {
   parts.rSh.position.copy(shR); parts.lSh.position.copy(shL);
   parts.rElb.position.copy(elR); parts.lElb.position.copy(elL);
   setHandShape(parts.rHand, p.rfist); setHandShape(parts.lHand, p.lfist);
-  const handBasis = (hand, wr, fdir, ndir) => {
+  const handBasis = (hand, wr, fdir, ndir, bend) => {
     const d = dirOf(fdir, new T.Vector3());
     const pn = dirOf(ndir, new T.Vector3());
     pn.addScaledVector(d, -pn.dot(d));
@@ -402,11 +403,12 @@ export function applyState(actor, st) {
     const xA = new T.Vector3().crossVectors(d, zA).normalize();
     _m.makeBasis(xA, d, zA);
     hand.quaternion.setFromRotationMatrix(_m);
-    hand.position.copy(wr).addScaledVector(d, 0.03);
+    hand.rotateX(bend * D2R);
+    hand.position.copy(wr).addScaledVector(V.c.set(0, 1, 0).applyQuaternion(hand.quaternion), 0.03);
     return pn;
   };
-  const pnR = handBasis(parts.rHand, wrR, p.rf, p.rn);
-  const pnL = handBasis(parts.lHand, wrL, p.lf, p.ln);
+  const pnR = handBasis(parts.rHand, wrR, p.rf, p.rn, p.rwb);
+  const pnL = handBasis(parts.lHand, wrL, p.lf, p.ln, p.lwb);
 
   // held pads and shield: the hand is behind the pad, the striking face points the way the palm points
   const hd = actor.held;

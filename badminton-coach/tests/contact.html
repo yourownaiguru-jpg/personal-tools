@@ -7,9 +7,11 @@
 // Contact diagnostic: for every lesson and every shuttle hit/catch, measure how well the racket and the shuttle meet.
 import { Viewer } from '../js/viewer.js';
 import { LESSONS } from '../js/lessons.js';
+import { withReps } from '../js/reps.js';
+import { applyState, fullPose, LEN } from '../js/rig.js';
 const T = THREE;
 const out = [];
-const v = new Viewer(document.getElementById('host'), {});
+const v = withReps(new Viewer(document.getElementById('host'), {}), document.getElementById('host'), { applyState, fullPose, LEN });
 const f1 = (x) => (x === null || x === undefined || Number.isNaN(x)) ? '  - ' : x.toFixed(1);
 const f2 = (x) => (x === null || x === undefined || Number.isNaN(x)) ? '  - ' : x.toFixed(2);
 const R2D = 180 / Math.PI;

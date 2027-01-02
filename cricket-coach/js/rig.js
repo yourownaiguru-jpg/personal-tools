@@ -4,6 +4,8 @@
 //   torso frame / pelvis frame:  x = player's right, y = up, z = BACK (the player faces -z).
 // That makes poses easy to write ("upper arm points right-and-up") and safe to blend (lerp + normalise).
 /* global THREE */
+import { Hold, ballHand } from './hold.js';
+
 const T = THREE;
 const D2R = Math.PI / 180;
 const UP = new T.Vector3(0, 1, 0);
@@ -12,11 +14,11 @@ export const LEN = { thigh: 0.33, shin: 0.31, sole: 0.06, torso: 0.42, upper: 0.
 
 // Direction-vector keys (blended with lerp + normalise) and scalar keys (plain lerp).
 export const VEC_KEYS = ['ru', 'rf', 'rr', 'rn', 'lu', 'lf', 'rth', 'rsh', 'lth', 'lsh'];
-export const NUM_KEYS = ['lean', 'twist', 'tilt', 'hp', 'lift', 'rfy', 'lfy', 'hy'];  // hy = head turn (+ looks to the player's left)
+export const NUM_KEYS = ['lean', 'twist', 'tilt', 'hp', 'lift', 'rfy', 'lfy', 'hy', 'two', 'gl', 'gp'];  // hy = head turn (+ looks to the player's left); two = 1: the left hand is on the bat too, more than 1 opens a gap between the hands; gl: 0 firm to 1 loose fingers; gp: bottom hand turned round the handle (degrees), for showing a wrong grip
 export const HOLDS = ['none', 'bat', 'ball'];
 
 export const BASE_POSE = {
-  lean: 0, twist: 0, tilt: 0, hp: 0, lift: 0, rfy: 0, lfy: 0, hy: 0, hold: 'none',
+  lean: 0, twist: 0, tilt: 0, hp: 0, lift: 0, rfy: 0, lfy: 0, hy: 0, two: 0, gl: 0, gp: 0, hold: 'none',
   ru: [0.2, -1, 0.05], rf: [0.05, -0.4, -1], rr: [0, 0.7, -1], rn: [0, 0.7, 0.7 * -1],
   lu: [-0.2, -1, 0.05], lf: [-0.05, -0.8, -0.5],
   rth: [0.05, -1, 0], rsh: [0, -1, 0.02], lth: [-0.05, -1, 0], lsh: [0, -1, 0.02],
@@ -122,7 +124,10 @@ export function makeBat(wood = '#e9c98d', grip = '#2457c5') {
   const toe = cyl(0.054, 0.054, 0.03, mat(wood, 0.55), 14);
   toe.rotation.x = Math.PI / 2; toe.scale.set(1, 1, 1); toe.position.set(0, 0.555, 0); toe.scale.y = 0.55; g.add(toe);
   const sweet = new T.Object3D(); sweet.position.set(0, 0.36, 0.02); g.add(sweet);
-  g.userData.sweet = sweet;
+  g.userData.sweet = sweet; g.userData.length = 0.57;
+  // the line the two Vs follow: between the middle of the back and the outside edge
+  const v = new T.Mesh(new T.BoxGeometry(0.005, 0.24, 0.0016), new T.MeshBasicMaterial({ color: '#35e08a' })); v.position.set(0.0107, -0.1, -0.0107); v.rotation.y = Math.PI * 0.75; v.visible = false; g.add(v);
+  g.userData.lit = { edge: v };
   return g;
 }
 
@@ -191,12 +196,13 @@ export function createActor(o = {}) {
   head.rotation.order = 'YXZ';
   torso.add(head);
   head.add(ellipsoid(0.15, 0.155, 0.148, mSkin, 28, 20));
-  const hairCap = ellipsoid(0.158, 0.16, 0.152, mHair, 28, 20);
-  hairCap.position.set(0, 0.03, 0.036);
+  const lid = !!(o.helmet || o.hat); // under a helmet or a cap only a little hair shows, at the neck
+  const hairCap = lid ? ellipsoid(0.15, 0.13, 0.145, mHair, 28, 20) : ellipsoid(0.158, 0.16, 0.152, mHair, 28, 20);
+  hairCap.position.set(0, lid ? 0.0 : 0.03, lid ? 0.02 : 0.036);
   head.add(hairCap);
   const fringe = ellipsoid(0.13, 0.05, 0.07, mHair, 18, 10);
   fringe.position.set(0, 0.105, -0.085); fringe.rotation.x = -0.25;
-  head.add(fringe);
+  if (!lid) head.add(fringe);
   for (const sd of [-1, 1]) {
     const ear = ellipsoid(0.024, 0.036, 0.02, mSkin, 10, 8);
     ear.position.set(sd * 0.146, -0.005, 0.0); head.add(ear);
@@ -251,8 +257,14 @@ export function createActor(o = {}) {
 
   const bat = makeBat(o.bat || '#e9c98d', o.batGrip || '#2457c5');
   torso.add(bat);
+  // gloves on the bat, rebuilt round the handle for every pose (hold.js); fingers on the ball, seam up
+  const hold = new Hold(mGlove, { r: 0.0148, size: o.gloves ? 1.12 : 1 }), hold2 = new Hold(mGlove, { side: -1, r: 0.0148, size: o.gloves ? 1.12 : 1, y: o.gloves ? -0.1 : -0.09 });
+  bat.add(hold.g, hold2.g); bat.userData.hold = hold; bat.userData.hold2 = hold2;
+  hold2.y0 = hold2.y;
+  if (o.gloves) hold.nail.visible = hold2.nail.visible = false;
+  const seamHand = ballHand(mGlove, { r: 0.0357 * 1.4, size: 1.1 }); torso.add(seamHand);
   const held = makeBall(o.ball || 'red');
-  held.scale.setScalar(1.7);
+  held.scale.setScalar(1.4 * 1.1);
   torso.add(held);
 
   // legs in pelvis space: shorts over a skin leg, white sock, rounded shoe
@@ -277,13 +289,14 @@ export function createActor(o = {}) {
   }
 
   const actor = {
-    root, scaler, torso, head, bat, held, o,
+    root, scaler, torso, head, bat, held, seamHand, o,
     parts: { rUp, rFo, lUp, lFo, rSl, lSl, rSh, lSh, rElb, lElb, rHand, lHand, rTh, rLeg, lTh, lLeg, rKn, lKn, rSock, lSock, rFoot, lFoot, rPad, lPad },
     hip: { y: 0 }, rootY: 0,
   };
   return actor;
 }
 
+const _seam = new T.Quaternion().setFromAxisAngle(UP, Math.PI / 2); // the seam runs over the top, between the first two fingers
 const V = {
   a: new T.Vector3(), b: new T.Vector3(), c: new T.Vector3(), d: new T.Vector3(), e: new T.Vector3(),
   m: new T.Matrix4(), x: new T.Vector3(), y: new T.Vector3(), z: new T.Vector3(),
@@ -386,10 +399,21 @@ export function applyState(actor, st) {
   const xx = V.x.copy(ax).cross(nm).normalize(); // x = y x z
   V.m.makeBasis(xx, ax, nm);
   actor.bat.quaternion.setFromRotationMatrix(V.m);
-  actor.bat.position.copy(parts.rHand.position);
-  actor.bat.visible = p.hold === 'bat';
-  actor.held.visible = p.hold === 'ball';
-  actor.held.position.copy(parts.rHand.position).addScaledVector(dirOf(p.rf, V.c), 0.05);
+  const bat = p.hold === 'bat', two = bat && p.two > 0.5, { hold, hold2 } = actor.bat.userData;
+  actor.bat.visible = bat; parts.rHand.visible = p.hold === 'none'; parts.lHand.visible = !two; hold2.g.visible = two;
+  if (bat) hold.place(actor.bat, wrR, dirOf(p.rf, V.c), { palm: (-95 + p.gp) * D2R, loose: p.gl });
+  if (two) { hold2.y = hold2.y0 - Math.max(0, p.two - 1) * 0.1; // the top hand reaches for the handle, so both hands stay on the bat all the way through a swing
+    const far = elL.clone().sub(shL), pole = far.addScaledVector(shL.clone().sub(wrL).normalize(), 0.001), r = hold2.reach(actor.bat, shL, LEN.upper, LEN.fore, pole, { palm: 175 * D2R });
+    setLimb(parts.lUp, shL, r.elbow); setLimb(parts.lFo, r.elbow, r.wrist); setLimb(parts.lSl, shL, new T.Vector3().lerpVectors(shL, r.elbow, 0.5)); parts.lElb.position.copy(r.elbow);
+    parts.lHand.position.copy(r.wrist).addScaledVector(r.fore, 0.03);
+    hold2.place(actor.bat, r.wrist, r.fore, { palm: 175 * D2R, move: false, loose: p.gl });
+  }
+  // ---- ball: in the fingers, seam up
+  const { held, seamHand } = actor; held.visible = seamHand.visible = p.hold === 'ball';
+  if (held.visible) {
+    seamHand.position.copy(parts.rHand.position).addScaledVector(dirOf(p.rf, V.c), -0.012); seamHand.quaternion.copy(parts.rHand.quaternion);
+    held.quaternion.copy(seamHand.quaternion).multiply(_seam); held.position.copy(seamHand.userData.ball).multiplyScalar(1.1).applyQuaternion(seamHand.quaternion).add(seamHand.position);
+  }
   actor.root.updateMatrixWorld(true);
 }
 

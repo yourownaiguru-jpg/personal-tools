@@ -67,7 +67,9 @@ const SET1 = [
         A: { pose: ['yoi', { ru: [0.3, -0.3, -0.9], rf: [-0.2, 0.2, -0.97], rc: 0.8, rhr: -20, lc: 0.4 }] } },
       { cap: 'Thumb outside', txt: 'Fold the thumb across the outside of the first two fingers. Never tuck the thumb inside: it can get hurt.', dur: 0.8, hold: 2.6,
         A: { pose: ['yoi', { ru: [0.3, -0.3, -0.9], rf: [-0.2, 0.2, -0.97], rc: 1, rhr: -20, lc: 0.4 }] } },
-      { cap: 'Straight wrist, two knuckles', txt: 'Turn the fist so the first two knuckles face forward. The back of the hand and the forearm make one straight line.', dur: 0.9, hold: 2.8,
+      { cap: '✗ Not like this: thumb inside', txt: 'A thumb under the fingers can be badly hurt when the fist lands. Open the hand and fold it again.', bad: true, dur: 0.3, hold: 2.8,
+        A: { pose: ['yoi', { ru: [0.3, -0.3, -0.9], rf: [-0.2, 0.2, -0.97], rc: 1, rhr: -20, lc: 0.4 }] }, cam: cam(150, 2.2, 8), hand: { title: 'Thumb trapped inside', on: 'rHand', az: 205, el: 20, big: true, tuck: true, bad: true } },
+      { hand: { title: 'These two knuckles hit', note: 'Seiken: wrist straight', on: 'rHand', az: 20, el: 42, big: true, d: 0.48, dots: [[-0.026, 0.033, 0.003], [-0.009, 0.034, 0.003]] }, cap: 'Straight wrist, two knuckles', txt: 'Turn the fist so the first two knuckles face forward. The back of the hand and the forearm make one straight line.', dur: 0.9, hold: 2.8,
         A: { pose: ['yoi', { ru: [-0.1, -0.22, -0.97], rf: [-0.1, -0.22, -0.97], rc: 1, rhr: 90, lc: 0.4 }] }, cam: { at: [0.1, 0.98, 3.66], d: 0.8, az: 110, el: 8 } },
     ],
   },
@@ -130,6 +132,12 @@ const SET1 = [
     blurb: 'From a front stance: the back hand punches while the other fist pulls back to the hip and the hips turn square.',
     actors: pick('A'),
     init: { A: zL },
+    again: { txt: 'Now all of it without stopping: once slowly with the words, then at real speed. Say the words aloud, then copy it.', cam: { at: [0, 0.8, 4.1], d: 3.3, az: 95, el: 6 }, trace: 'rHand', pathFrom: 1, pathTo: 2, steps: [
+      { of: 'init', dur: 0.5, hold: 0.4, say: 'Front stance' },
+      { of: 1, dur: 0.16, hold: 0, say: 'Hips turn' },
+      { of: 2, dur: 0.13, hold: 0.35, say: 'Punch and pull' },
+      { of: 4, dur: 0.5, hold: 0.4, say: 'Back, and reset' },
+    ] },
     steps: [
       { cap: 'Start: left front stance', txt: 'Both fists at the hips, palms up (this is hikite). Left foot forward, right foot back, back leg straight.', dur: 0.6, hold: 2.4,
         A: { ...zL, pose: 'zenkL' }, marks: [feetM('R', 'L')], cam: cam(120, 3.4, 8, ZC) },
@@ -150,6 +158,11 @@ const SET1 = [
     blurb: 'Step forward into a front stance, with the punch on the same side as the front foot.',
     actors: pick('A'),
     init: { A: zL },
+    again: { txt: 'Now all of it without stopping: once slowly with the words, then at real speed. Say the words aloud, then copy it.', cam: { at: [0, 0.8, 4.0], d: 3.7, az: 90, el: 6 }, steps: [
+      { of: 'init', dur: 0.5, hold: 0.4, say: 'Front stance' },
+      { of: 1, dur: 0.4, hold: 0, say: 'Back foot comes forward' },
+      { of: 2, dur: 0.28, hold: 0.9, say: 'Land and punch together' },
+    ] },
     steps: [
       { cap: 'Start: left front stance', txt: 'Right fist at the hip. Left foot forward. You will step the RIGHT foot forward past the left.', dur: 0.5, hold: 2.2,
         A: { ...zL, pose: 'zenkL' }, marks: [feetM('R', 'L')], cam: cam(100, 3.6, 8, ZC) },
@@ -184,6 +197,13 @@ const SET1 = [
     blurb: 'Lift the knee, snap the foot out, snap it back, set it down. Hips forward, toes pulled back.',
     actors: pick('A'),
     init: { A: st('maeStart', 0, 'L', -0.1, 4.5) },
+    again: { txt: 'Now all of it without stopping: once slowly with the words, then at real speed. Say the words aloud, then copy it.', cam: { at: [0, 0.75, 4.2], d: 3.4, az: 90, el: 6 }, trace: 'rFoot', pathFrom: 1, pathTo: 2, steps: [
+      { of: 'init', dur: 0.5, hold: 0.3, say: 'Stand tall' },
+      { of: 1, dur: 0.3, hold: 0.03, say: 'Knee up' },
+      { of: 2, dur: 0.14, hold: 0.05, say: 'Snap out' },
+      { of: 3, dur: 0.18, hold: 0.05, say: 'Snap back' },
+      { of: 4, dur: 0.35, hold: 0.6, say: 'Set it down' },
+    ] },
     steps: [
       { cap: 'Start: stand on the left leg', txt: 'Fists up. Left foot flat, knee soft. All your balance is on the left foot, which stays on the same spot for the whole kick.', dur: 0.6, hold: 2.2,
         A: st('maeStart', 0, 'L', -0.1, 4.5), marks: [feetM(undefined, 'L')], cam: cam(110, 3.4, 8, KK) },
@@ -204,6 +224,13 @@ const SET1 = [
     blurb: 'Knee up and across, turn the standing foot and hips, flick the lower leg. Belt height only.',
     actors: pick('A'),
     init: { A: st('mawStart', 0, 'L', -0.1, 4.5) },
+    again: { txt: 'Now all of it without stopping: once slowly with the words, then at real speed. Say the words aloud, then copy it.', cam: { at: [0, 0.75, 4.2], d: 3.5, az: 110, el: 8 }, trace: 'rFoot', pathFrom: 1, pathTo: 2, steps: [
+      { of: 'init', dur: 0.5, hold: 0.3, say: 'Sideways on' },
+      { of: 1, dur: 0.34, hold: 0.03, say: 'Knee up and across' },
+      { of: 3, dur: 0.18, hold: 0.06, say: 'Turn the foot and flick' },
+      { of: 4, dur: 0.28, hold: 0.1, say: 'Fold it back' },
+      { of: 'init', dur: 0.4, hold: 0.6, say: 'Land' },
+    ] },
     steps: [
       { cap: 'Start: sideways on', txt: 'Your body is turned a little to the right. Left foot is the standing foot. Fists up.', dur: 0.6, hold: 2.2,
         A: st('mawStart', 0, 'L', -0.1, 4.5), cam: cam(120, 3.4, 8, KK) },
@@ -222,6 +249,13 @@ const SET1 = [
     blurb: 'Body sideways, knee up, then push the blade of the foot out sideways. A skill for later, with care.',
     actors: pick('A'),
     init: { A: st('yokoStart', 0, 'L', -0.1, 4.5) },
+    again: { txt: 'Now all of it without stopping: once slowly with the words, then at real speed. Say the words aloud, then copy it.', cam: { at: [0.3, 0.75, 4.45], d: 3.5, az: 10, el: 7 }, trace: 'rFoot', pathFrom: 1, pathTo: 2, steps: [
+      { of: 'init', dur: 0.5, hold: 0.3, say: 'Sideways on' },
+      { of: 1, dur: 0.34, hold: 0.05, say: 'Knee up' },
+      { of: 2, dur: 0.2, hold: 0.12, say: 'Thrust out' },
+      { of: 3, dur: 0.3, hold: 0.1, say: 'Fold back' },
+      { of: 'init', dur: 0.4, hold: 0.6, say: 'Set it down' },
+    ] },
     steps: [
       { cap: 'Start: sideways', txt: 'Turn your body so the target is on your right side. Left foot is the standing foot.', dur: 0.6, hold: 2.2,
         A: st('yokoStart', 0, 'L', -0.1, 4.5), cam: cam(10, 3.4, 8, YK) },

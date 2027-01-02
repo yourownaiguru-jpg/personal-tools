@@ -40,7 +40,7 @@ const THIGH = 0.33, SHIN = 0.31, UPPER = 0.25, FORE = 0.23;
 export function P(o = {}) {
   const h = o.h ?? 0.62;
   const out = {};
-  for (const k of ['lean', 'twist', 'tilt', 'hp', 'hy', 'lift', 'rfy', 'lfy']) if (o[k] !== undefined) out[k] = o[k];
+  for (const k of ['gl', 'gp', 'lean', 'twist', 'tilt', 'hp', 'hy', 'lift', 'rfy', 'lfy']) if (o[k] !== undefined) out[k] = o[k];
   if (o.hold) out.hold = o.hold;
   const kp = o.kp ?? 0.35; // knees bend forward, and a bit outwards
   const R = o.R || [0.13, 0], L = o.L || [-0.13, 0];
@@ -55,7 +55,7 @@ export function P(o = {}) {
     const ax = norm(b.ax);
     lw = b.top === false ? o.lw : add(b.g, mul(ax, -(b.gap ?? 0.11)));
     out.rr = ax; out.rn = norm(b.f || [-1, 0, 0]);
-    out.hold = 'bat';
+    out.hold = 'bat'; out.two = b.top === false ? 0 : b.two ?? 1;
   }
   if (rw) { const r = ik2(SH_R, rw, UPPER, FORE, o.rp || [0.5, -1, 0.35]); out.ru = r.up; out.rf = r.fo; }
   if (lw) { const l = ik2(SH_L, lw, UPPER, FORE, o.lp || [-0.5, -1, 0.35]); out.lu = l.up; out.lf = l.fo; }
@@ -77,32 +77,42 @@ export const POSES = {
   // grip lesson: bat held up in front of the chest with the blade pointing up, face towards you
   batShow: P({ h: 0.62, lean: 0, bat: { g: [0.06, 0.1, -0.3], ax: [0, -1, 0], f: [0, 0, 1], gap: 0.12 }, rp: [0.6, -1, 0.2], lp: [-0.6, -1, 0.2] }),
   // the stance: side-on, knees soft, bat resting in front of the back foot, head turned to the bowler
+  // grip lesson: the mistake, a gap between the hands
+  batGap: P({ h: 0.62, lean: 0, bat: { g: [0.06, 0.04, -0.3], ax: [0, -1, 0], f: [0, 0, 1], two: 1.75 }, rp: [0.6, -1, 0.2], lp: [-0.6, -1, 0.2] }),
+  batLoose: P({ h: 0.62, lean: 0, gl: 1, bat: { g: [0.06, 0.1, -0.3], ax: [0, -1, 0], f: [0, 0, 1] }, rp: [0.6, -1, 0.2], lp: [-0.6, -1, 0.2] }),
   batStance: P({ ...S, ...feet(), bat: { g: [0.02, 0.0, -0.2], ax: [0.05, -1, -0.3], f: [-1, 0, 0] } }),
   // backlift: hands lift, bat goes back straight towards the stumps, elbows relaxed
-  batBacklift: P({ ...S, ...feet(), bat: { g: [0.06, 0.1, -0.12], ax: [0.55, 0.8, -0.2], f: [-1, 0.2, 0] }, lp: [-0.7, -0.4, 0.5], rp: [0.7, -0.4, 0.5] }),
+  batBacklift: P({ ...S, ...feet(), bat: { g: [0.16, 0.02, -0.24], ax: [0.62, 0.74, -0.1], f: [-0.75, 0.62, 0] }, lp: [-0.4, -0.6, -0.5], rp: [0.8, -0.5, 0.4] }),
 
   // forward defence: front foot forward, head over the front knee, bat angled down beside the front pad
-  defStep: P({ ...S, lean: 20, h: 0.54, R: [0.2, 0.0], L: [-0.4, -0.05], bat: { g: [0.0, 0.08, -0.2], ax: [0.35, 0.9, -0.15], f: [-1, 0.2, 0] }, lp: [-0.7, -0.4, 0.5], rp: [0.7, -0.4, 0.5] }),
-  defHit: P({ ...S, lean: 26, h: 0.5, R: [0.22, 0.0], L: [-0.55, -0.05], hp: 18, bat: { g: [-0.12, -0.08, -0.36], ax: [-0.05, -1, -0.2], f: [-1, 0, -0.1] }, lp: [-0.5, -0.8, 0.7], rp: [0.6, -0.8, 0.4] }),
+  defStep: P({ ...S, lean: 20, h: 0.54, R: [0.2, 0.0], L: [-0.4, -0.05], bat: { g: [0.16, 0.02, -0.24], ax: [0.62, 0.74, -0.1], f: [-0.75, 0.62, 0] }, lp: [-0.4, -0.6, -0.5], rp: [0.8, -0.5, 0.4] }),
+  defHit: P({ ...S, lean: 24, tilt: -14, twist: 28, h: 0.5, R: [0.4, 0.0], L: [-0.37, -0.05], rfy: 10, hp: 18, bat: { g: [-0.2, -0.04, -0.34], ax: [0.12, -1, -0.05], f: [-1, -0.12, -0.1] }, lp: [-0.6, 0.1, 0.5], rp: [0.6, -0.8, 0.4] }),
 
   // back-foot defence: step back and across, bat straight in front of the body, high elbow
-  backSet: P({ ...S, lean: 8, h: 0.57, R: [0.3, 0.0], L: [-0.12, 0], bat: { g: [0.04, 0.12, -0.1], ax: [0.5, 0.85, -0.2], f: [-1, 0.2, 0] }, lp: [-0.7, -0.4, 0.5], rp: [0.7, -0.4, 0.5] }),
+  backSet: P({ ...S, lean: 8, h: 0.57, R: [0.3, 0.0], L: [-0.12, 0], bat: { g: [0.16, 0.02, -0.24], ax: [0.62, 0.74, -0.1], f: [-0.75, 0.62, 0] }, lp: [-0.4, -0.6, -0.5], rp: [0.8, -0.5, 0.4] }),
   backDefHit: P({ ...S, lean: 10, h: 0.58, R: [0.34, 0.0], L: [-0.06, 0], twist: 30, bat: { g: [-0.05, 0.02, -0.36], ax: [0.0, -1, -0.1], f: [-1, 0, -0.1] }, lp: [-0.6, 0.5, 0.7], rp: [0.7, -0.6, 0.4] }),
 
   // straight drive: the bat comes down from the top of the backlift, hands lead
-  driveBack: P({ ...S, lean: 12, h: 0.57, R: [0.2, 0], L: [-0.22, 0], bat: { g: [0.06, 0.16, -0.08], ax: [0.5, 0.85, -0.2], f: [-1, 0.2, 0] }, lp: [-0.7, -0.4, 0.5], rp: [0.7, -0.4, 0.5] }),
-  driveHit: P({ ...S, lean: 24, twist: 6, hy: 62, h: 0.5, R: [0.26, 0.0], L: [-0.5, -0.05], hp: 12, bat: { g: [-0.08, -0.02, -0.46], ax: [-0.1, -0.95, -0.35], f: [-1, 0, -0.15] }, lp: [-0.5, -0.6, 0.6], rp: [0.6, -0.7, 0.4] }),
-  driveFollow: P({ ...S, lean: 12, twist: -6, hy: 62, h: 0.56, R: [0.2, 0.0], L: [-0.42, -0.05], rfy: 25, bat: { g: [-0.1, 0.38, -0.2], ax: [0.35, 0.3, 0.9], f: [-0.3, 0.9, 0] }, lp: [-0.4, 0.4, 0.8], rp: [0.8, -0.2, 0.6] }),
+  driveBack: P({ ...S, lean: 12, h: 0.57, R: [0.2, 0], L: [-0.22, 0], bat: { g: [0.18, 0.1, -0.24], ax: [0.5, 0.86, 0.0], f: [-0.86, 0.5, 0] }, lp: [-0.4, -0.6, -0.5], rp: [0.8, -0.5, 0.4] }),
+  driveHit: P({ ...S, lean: 22, tilt: -12, twist: 24, hy: 62, h: 0.5, R: [0.42, 0.0], L: [-0.34, -0.05], rfy: 20, hp: 12, bat: { g: [-0.2, -0.02, -0.38], ax: [0.05, -1, -0.15], f: [-1, -0.05, -0.1] }, lp: [-0.6, 0.0, 0.5], rp: [0.6, -0.7, 0.4] }),
+  // on the way down: hands lead, the bat drops beside the back leg, straight behind the ball
+  driveDown: P({ ...S, lean: 20, twist: 16, hy: 66, h: 0.52, R: [0.24, 0.0], L: [-0.45, -0.05], hp: 8, bat: { g: [0.05, 0.0, -0.34], ax: [0.8, -0.58, -0.15], f: [-0.58, -0.8, 0] }, lp: [-0.5, -0.5, 0.3], rp: [0.7, -0.6, 0.4] }),
+  // just after the hit: arms long, the bat points at the bowler
+  driveThru: P({ ...S, lean: 20, twist: 2, hy: 62, h: 0.52, R: [0.24, 0.0], L: [-0.47, -0.05], hp: 10, bat: { g: [-0.2, 0.08, -0.42], ax: [-0.95, -0.1, -0.2], f: [-0.1, 0.99, 0] }, lp: [-0.5, -0.4, 0.5], rp: [0.6, -0.7, 0.4] }),
+  // pull and cut: the bat comes round level with the hands
+  pullComing: P({ ...S, lean: 9, twist: 40, hy: 52, h: 0.57, R: [0.32, 0.06], L: [-0.1, -0.05], rfy: 20, lfy: 20, bat: { g: [0.1, 0.14, -0.36], ax: [0.8, 0.25, -0.5], f: [-0.5, 0, -0.85] }, lp: [-0.6, -0.4, 0.4], rp: [0.7, -0.5, 0.4] }),
+  cutComing: P({ ...S, lean: 6, twist: 8, hy: 76, h: 0.565, R: [0.34, 0.0], L: [-0.1, 0], bat: { g: [0.18, 0.2, -0.36], ax: [0.75, 0.62, 0.1], f: [-0.4, 0.4, -0.8] }, lp: [-0.6, -0.4, 0.4], rp: [0.7, -0.5, 0.4] }),
+  driveFollow: P({ ...S, lean: 10, tilt: -6, twist: 14, hy: 58, h: 0.55, R: [0.36, 0.0], L: [-0.26, -0.05], rfy: 35, bat: { g: [-0.24, 0.3, -0.32], ax: [-0.5, 0.86, 0.1], f: [0.85, 0.5, 0.1] }, lp: [-0.4, 0.4, 0.8], rp: [0.8, -0.2, 0.6] }),
 
   // pull: rock back and across, bat high; then turn the chest and swing across the line
-  pullSet: P({ ...S, lean: 6, twist: 20, h: 0.58, R: [0.34, 0.05], L: [-0.1, 0], bat: { g: [0.1, 0.26, -0.1], ax: [0.6, 0.7, -0.2], f: [-1, 0.3, 0] }, lp: [-0.7, -0.4, 0.5], rp: [0.7, -0.4, 0.5] }),
+  pullSet: P({ ...S, lean: 6, twist: 20, h: 0.58, R: [0.34, 0.05], L: [-0.1, 0], bat: { g: [0.2, 0.18, -0.24], ax: [0.45, 0.88, 0.1], f: [-0.88, 0.45, 0] }, lp: [-0.4, -0.6, -0.5], rp: [0.8, -0.5, 0.4] }),
   pullHit: P({ ...S, lean: 12, twist: 62, hy: 40, h: 0.56, R: [0.3, 0.08], L: [-0.1, -0.1], rfy: 40, lfy: 40, bat: { g: [-0.1, 0.14, -0.42], ax: [-0.92, 0.05, -0.38], f: [-0.3, 0, -1] }, lp: [-0.6, -0.3, 0.6], rp: [0.6, -0.5, 0.4] }),
-  pullFollow: P({ ...S, lean: 6, twist: 85, hy: 20, h: 0.58, R: [0.28, 0.1], L: [-0.12, -0.1], rfy: 55, lfy: 55, bat: { g: [-0.28, 0.32, -0.12], ax: [-0.6, 0.55, 0.55], f: [0.2, 0.7, -0.5] }, lp: [-0.5, 0.2, 0.7], rp: [0.7, 0.2, 0.4] }),
+  pullFollow: P({ ...S, lean: 6, twist: 85, hy: 20, h: 0.58, R: [0.28, 0.1], L: [-0.12, -0.1], rfy: 55, lfy: 55, bat: { g: [-0.26, 0.26, -0.28], ax: [-0.75, 0.45, 0.48], f: [0.4, 0.85, 0.1] }, lp: [-0.5, 0.2, 0.7], rp: [0.7, 0.2, 0.4] }),
 
   // cut: back and across, bat swings down and sideways to a short, wide ball
-  cutSet: P({ ...S, lean: 4, twist: 10, h: 0.57, R: [0.34, 0.0], L: [-0.1, 0], bat: { g: [0.1, 0.3, -0.05], ax: [0.5, 0.8, 0.2], f: [-1, 0.2, 0] }, lp: [-0.7, -0.4, 0.5], rp: [0.7, -0.4, 0.5] }),
-  cutHit: P({ ...S, lean: 8, twist: 0, hy: 80, h: 0.56, R: [0.34, 0.0], L: [-0.1, 0], bat: { g: [0.12, 0.16, -0.5], ax: [0.95, -0.2, -0.1], f: [0, 0.3, -1] }, lp: [-0.6, -0.3, 0.6], rp: [0.7, -0.4, 0.4] }),
-  cutFollow: P({ ...S, lean: 8, twist: -25, hy: 70, h: 0.56, R: [0.34, 0.0], L: [-0.1, 0], bat: { g: [0.28, 0.0, -0.44], ax: [0.7, -0.7, -0.15], f: [0, 0.3, -1] }, lp: [-0.5, -0.3, 0.6], rp: [0.7, -0.4, 0.4] }),
+  cutSet: P({ ...S, lean: 4, twist: 10, h: 0.57, R: [0.34, 0.0], L: [-0.1, 0], bat: { g: [0.2, 0.2, -0.22], ax: [0.35, 0.9, 0.25], f: [-0.9, 0.35, 0] }, lp: [-0.4, -0.6, -0.5], rp: [0.8, -0.5, 0.4] }),
+  cutHit: P({ ...S, lean: 12, twist: 6, hy: 76, h: 0.55, R: [0.34, 0.0], L: [-0.1, 0], bat: { g: [0.14, 0.14, -0.4], ax: [0.62, -0.12, -0.78], f: [-0.78, 0.05, -0.62] }, lp: [-0.6, -0.3, 0.6], rp: [0.7, -0.4, 0.4] }),
+  cutFollow: P({ ...S, lean: 8, twist: 22, hy: 60, h: 0.56, R: [0.34, 0.0], L: [-0.1, 0], rfy: 15, bat: { g: [-0.16, 0.24, -0.38], ax: [-0.75, 0.5, -0.4], f: [0.2, 0.75, 0.6] }, lp: [-0.5, -0.1, 0.6], rp: [0.7, -0.4, 0.4] }),
 
   // running between the wickets
   runBatA: P({ h: 0.6, lean: 14, R: [0.1, -0.34, -0.4], L: [-0.1, 0.3], bat: { g: [0.14, -0.2, -0.05], ax: [0, -0.5, -0.85], f: [-1, 0, 0], top: false }, lw: [-0.15, 0.1, 0.2] }),
@@ -119,7 +129,7 @@ export const POSES = {
   runBallA: P({ h: 0.6, lean: 8, R: [0.1, -0.34, -0.4], L: [-0.1, 0.3], rw: [0.1, 0.0, -0.3], lw: [-0.08, 0.0, -0.3], hold: 'ball' }),
   runBallB: P({ h: 0.6, lean: 8, R: [0.1, 0.3], L: [-0.1, -0.34, -0.4], rw: [0.1, 0.0, -0.3], lw: [-0.08, 0.0, -0.3], hold: 'ball' }),
   // the bound / jump before delivery: both feet off the ground, arms high and ready
-  bowlBound: P({ h: 0.6, lean: 4, lift: 0.14, twist: -40, hy: 40, R: [0.14, 0.25, -0.45], L: [-0.14, -0.2, -0.5], rw: [0.2, 0.2, -0.25], lw: [-0.2, 0.62, -0.2], lp: [-0.7, 0.2, 0.3], hold: 'ball' }),
+  bowlBound: P({ h: 0.6, lean: 4, twist: -40, hy: 40, R: [0.14, 0.25, -0.45], L: [-0.14, -0.2, -0.5], rw: [0.2, 0.2, -0.25], lw: [-0.2, 0.62, -0.2], lp: [-0.7, 0.2, 0.3], hold: 'ball' }),
   // loaded side-on: back foot landed pointing across, left arm high at the target, ball hand back and low
   bowlLoad: P({ h: 0.56, lean: 6, twist: -72, hy: 80, R: [0.18, 0.06], L: [-0.2, -0.3], rfy: -80, lfy: -15, rw: [0.3, -0.1, 0.25], lw: [-0.55, 0.62, -0.12], lp: [-0.7, 0.3, 0.2], hold: 'ball' }),
   // delivery: front leg firm, bowling arm straight up beside the ear, left arm pulled in
@@ -136,9 +146,10 @@ export const POSES = {
   pickUp: P({ h: 0.4, lean: 44, hp: 40, R: [0.22, 0.12], L: [-0.18, -0.3], rw: [0.04, -0.3, -0.32], lw: [-0.06, -0.3, -0.32], hold: 'none' }),
   pickUpRise: P({ h: 0.5, lean: 28, hp: 20, R: [0.22, 0.1], L: [-0.2, -0.2], rw: [0.1, -0.05, -0.3], lw: [-0.08, -0.12, -0.3], hold: 'ball' }),
   longBarrier: P({ h: 0.3, lean: 22, hp: 25, R: [0.1, 0.4, -0.3], L: [-0.22, -0.28], rw: [0.04, -0.4, -0.3], lw: [-0.06, -0.4, -0.3] }),
-  catchHigh: P({ h: 0.62, lift: 0.03, lean: -4, hp: 30, rw: [0.07, 0.8, -0.18], lw: [-0.07, 0.8, -0.18], rp: [0.8, 0, 0.2], lp: [-0.8, 0, 0.2] }),
+  catchHigh: P({ h: 0.62, lean: -4, hp: 30, rw: [0.07, 0.8, -0.18], lw: [-0.07, 0.8, -0.18], rp: [0.8, 0, 0.2], lp: [-0.8, 0, 0.2] }),
   catchLow: P({ h: 0.54, lean: 18, hp: 15, rw: [0.07, -0.18, -0.34], lw: [-0.07, -0.18, -0.34], rp: [0.7, -1, 0], lp: [-0.7, -1, 0] }),
   catchSoft: P({ h: 0.58, lean: 8, hp: 10, rw: [0.07, 0.1, -0.16], lw: [-0.07, 0.1, -0.16], rp: [0.8, -1, 0], lp: [-0.8, -1, 0], hold: 'ball' }),
+  catchLand: P({ h: 0.48, lean: 16, hp: 10, R: [0.16, 0], L: [-0.16, 0], rw: [0.07, 0.08, -0.22], lw: [-0.07, 0.08, -0.22], rp: [0.8, -1, 0], lp: [-0.8, -1, 0] }),
   catchReach: P({ h: 0.56, lean: 14, tilt: 12, hp: 12, rw: [0.55, 0.05, -0.3], lw: [0.4, 0.05, -0.34], rp: [0.4, -1, 0], lp: [0.4, -1, 0] }),
   // throwing: side-on, left arm points at the target, ball hand back
   throwSet: P({ h: 0.56, lean: 6, twist: -62, hy: 75, R: [0.22, 0.05], L: [-0.2, -0.2], rfy: -60, rw: [0.62, 0.3, 0.12], lw: [-0.62, 0.38, -0.05], hold: 'ball' }),
@@ -184,7 +195,7 @@ export const POSES = {
 
   // ---------------------------------------------------------------- LEGS AND FEET (clear stepping and body movement)
   kneesBent: P({ h: 0.5, lean: 12, hp: 12, R: [0.14, 0], L: [-0.14, 0], rw: [0.12, -0.12, -0.3], lw: [-0.12, -0.12, -0.3], rp: [0.7, -1, 0.1], lp: [-0.7, -1, 0.1] }),
-  splitStep: P({ h: 0.56, lift: 0.06, lean: 12, hp: 12, R: [0.22, 0], L: [-0.22, 0], rw: [0.12, -0.12, -0.3], lw: [-0.12, -0.12, -0.3], rp: [0.7, -1, 0.1], lp: [-0.7, -1, 0.1] }),
+  splitStep: P({ h: 0.56, lean: 12, hp: 12, R: [0.22, 0], L: [-0.22, 0], rw: [0.12, -0.12, -0.3], lw: [-0.12, -0.12, -0.3], rp: [0.7, -1, 0.1], lp: [-0.7, -1, 0.1] }),
   splitLand: P({ h: 0.5, lean: 14, hp: 12, R: [0.24, 0], L: [-0.24, 0], rw: [0.12, -0.12, -0.3], lw: [-0.12, -0.12, -0.3], rp: [0.7, -1, 0.1], lp: [-0.7, -1, 0.1] }),
   lungeHands: P({ h: 0.42, lean: 6, R: [0.1, 0.5, -0.42], L: [-0.1, -0.5, -0.42], rw: [0.12, 0.0, -0.3], lw: [-0.12, 0.0, -0.3] }),
   stepOut: P({ h: 0.56, lean: 8, R: [0.1, 0.08], L: [-0.1, -0.42], rw: [0.12, -0.12, -0.3], lw: [-0.12, -0.12, -0.3] }),
@@ -203,6 +214,6 @@ export const POSES = {
   throwStride: P({ h: 0.5, lean: 10, twist: -40, hy: 70, R: [0.24, 0.08], L: [-0.1, -0.5], rfy: -60, rw: [0.62, 0.3, 0.12], lw: [-0.62, 0.38, -0.05], hold: 'ball' }),
   // batting foot placements, one at a time (side-on: right = back foot, left = front foot)
   batStanceLow: P({ ...S, lean: 20, h: 0.52, ...feet(), bat: { g: [0.02, 0.0, -0.2], ax: [0.05, -1, -0.3], f: [-1, 0, 0] } }),
-  backFirst: P({ ...S, lean: 8, h: 0.56, R: [0.3, 0.0], L: [-0.2, 0], bat: { g: [0.04, 0.12, -0.1], ax: [0.5, 0.85, -0.2], f: [-1, 0.2, 0] }, lp: [-0.7, -0.4, 0.5], rp: [0.7, -0.4, 0.5] }),
-  driveStep: P({ ...S, lean: 18, h: 0.54, R: [0.22, 0.0], L: [-0.38, -0.05], bat: { g: [0.06, 0.16, -0.08], ax: [0.5, 0.85, -0.2], f: [-1, 0.2, 0] }, lp: [-0.7, -0.4, 0.5], rp: [0.7, -0.4, 0.5] }),
+  backFirst: P({ ...S, lean: 8, h: 0.56, R: [0.3, 0.0], L: [-0.2, 0], bat: { g: [0.16, 0.02, -0.24], ax: [0.62, 0.74, -0.1], f: [-0.75, 0.62, 0] }, lp: [-0.4, -0.6, -0.5], rp: [0.8, -0.5, 0.4] }),
+  driveStep: P({ ...S, lean: 18, h: 0.54, R: [0.22, 0.0], L: [-0.38, -0.05], bat: { g: [0.18, 0.1, -0.24], ax: [0.5, 0.86, 0.0], f: [-0.86, 0.5, 0] }, lp: [-0.4, -0.6, -0.5], rp: [0.8, -0.5, 0.4] }),
 };

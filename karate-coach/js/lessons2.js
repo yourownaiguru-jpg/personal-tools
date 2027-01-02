@@ -95,16 +95,18 @@ export const MORE = [
   },
   {
     id: 'warmup', title: 'Warm-up moves', cam: cam(150, 3.6, 12, [-1.5, 0.8, 1.0]),
-    blurb: 'Jog, jumping jacks, arm circles, twists, lunge and balance. Always before training.',
+    blurb: 'Each move at real speed, then slowly, then together with a counter. Always before training.',
     actors: pick('A'),
-    init: { A: { x: -1.5, z: 4.6, face: 0, pose: 'stand' } },
+    init: { A: { x: -1.5, z: 1.0, face: 0, pose: 'stand' } },
+    // `move` names a repeating move in moves.js. Tap "Keep repeating" on the picture to stay on one move.
     steps: [
-      { cap: 'Jog (2 minutes)', txt: 'Easy jogging around the room, light on your feet. Swing the arms.', dur: 3.0, hold: 0.4, A: { x: -1.5, z: 1.0, face: 0, pose: 'stand' } },
-      { cap: 'Jumping jacks', txt: 'Feet out and arms up, feet in and arms down. 15 to 20, soft landings.', dur: 0.5, hold: 2.2, A: { x: -1.5, z: 1.0, pose: 'jackOpen' } },
-      { cap: 'Arm circles', txt: 'Big slow circles with straight arms: 10 forwards, 10 backwards.', dur: 0.7, hold: 2.2, A: { pose: 'armsSide' } },
-      { cap: 'Trunk twists', txt: 'Feet apart, turn your upper body left and right, arms out. Look over your shoulder.', dur: 0.7, hold: 2.2, A: { pose: 'twistStretch' } },
-      { cap: 'Knee lifts', txt: 'Lift each knee to belt height 10 times. This warms up the front-kick muscles.', dur: 0.6, hold: 2.2, A: { pose: 'highKnee' } },
-      { cap: 'Balance on one leg', txt: 'Stand on one leg for 10 seconds each side, hands on hips. Eyes on one spot.', dur: 0.7, hold: 2.4, A: { pose: 'balance' } },
+      { cap: 'Jog (2 minutes)', txt: 'Easy jogging around the room or on the spot, light on your feet. Swing the arms.', move: 'jog' },
+      { cap: 'Jumping jacks', txt: 'Feet out and arms up, feet in and arms down. 15 to 20, soft landings.', move: 'jacks' },
+      { cap: 'Arm circles', txt: 'Big slow circles with straight arms: 10 forwards, 10 backwards.', move: 'armCircles' },
+      { cap: 'Trunk twists', txt: 'Feet apart, turn your upper body left and right, arms out. Look over your shoulder.', move: 'twists' },
+      { cap: 'Knee lifts', txt: 'Lift each knee to belt height 10 times. This warms up the front-kick muscles.', move: 'highKnees' },
+      { cap: 'Leg swings', txt: 'Hold a wall. Swing one long leg forward and back, easily, 8 times each. Never force the height.', move: 'legSwings' },
+      { cap: 'Balance on one leg', txt: 'Stand on one leg for 10 seconds each side. Eyes on one spot.', move: 'oneLeg' },
     ],
   },
   {
@@ -114,8 +116,8 @@ export const MORE = [
     init: { A: { x: 0, z: 3.6, face: 0, pose: 'stand' } },
     steps: [
       { cap: 'Slow walk and breathe', txt: 'Walk slowly, breathing in through the nose and out through the mouth, until your breathing is calm.', dur: 0.8, hold: 2.2, A: { pose: 'armsUp' } },
-      { cap: 'Front thigh stretch', txt: 'Stand on one leg, hold the other foot behind you. Knees side by side. Hold 20 seconds each side.', dur: 0.8, hold: 2.6, A: { pose: 'quadStretch' } },
-      { cap: 'Low lunge stretch', txt: 'Step forward into a gentle lunge and sink the hips. Keep the front knee over the toes. 20 seconds each side.', dur: 0.8, hold: 2.6, A: { pose: 'lungeStretch' } },
+      { cap: 'Front thigh stretch', txt: 'Stand on one leg, hold the other foot behind you. Knees side by side. Hold 20 seconds each side.', move: 'quad' },
+      { cap: 'Low lunge stretch', txt: 'Step forward into a gentle lunge and sink the hips. Keep the front knee over the toes. 20 seconds each side.', move: 'hipLunge' },
       { cap: 'Seated reach', txt: 'Sit with the legs straight and reach forward slowly. Stop where you feel a mild stretch. No bouncing and no forcing the splits: growing bodies need patience.', dur: 0.9, hold: 3.0, A: { x: 0, z: 3.6, pose: 'sitReach' } },
     ],
   },

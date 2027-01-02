@@ -26,3 +26,8 @@ node tests/validate.mjs
 Open `tests/smoke.html` in a browser for the smoke checks, and `tests/lab.html?lesson=<id>` for lesson contact sheets. Zero network calls, no CDNs; three.js r128 is vendored.
 
 Made by YourAI Guru.
+
+- `js/moves.js`: repeating warm-up and stretch moves, checked by `node tests/moves.mjs`.
+- `js/reps.js`: plays a move at real speed, slowly with cues, then with a rep counter; replays a technique (`again` in a lesson).
+- `js/motion.js`: movements that pass through set moments, and feet that step instead of sliding.
+- `js/closeup.js`: the live close-up of the fist in the corner of the picture (`hand` in a lesson step).

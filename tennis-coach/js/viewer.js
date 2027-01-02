@@ -4,6 +4,7 @@ import { createActor, applyState, fullPose, racketHeadWorld, handWorld, anklesWo
 import { NCH, buildTrack, unpackPose } from './timeline.js';
 import { buildHall, buildLights, buildMini, VENUE_LOOK, makeBall, buildMark, makeLabel, layoutLabels, tubeFor } from './world.js';
 import { POSES } from './poses.js';
+import { gripFace } from './hold.js';
 import { Look, PRESETS } from './fx.js';
 
 const T = THREE;
@@ -25,15 +26,17 @@ const CLOCK_TAU = 0.07; // seconds: smoothing of the drawn clock while playing
 const CAM_OMEGA = 7.5;  // 1/s: stiffness of each of the two camera springs (about 1 s to settle in all)
 const shortAngle = (a, b) => { let d = (b - a) % 360; if (d > 180) d -= 360; if (d < -180) d += 360; return d; };
 
+// rn: 'grip' in a pose means: the racket face the way this grip (gp) holds it for this forearm
+const faced = (p) => (p.rn === 'grip' ? { ...p, rn: gripFace(p.rf, p.rr, { palm: p.gp * D2R }) || [-1, 0, 0] } : p);
 export function resolvePose(spec) {
   if (!spec) return null;
-  if (typeof spec === 'string') return fullPose(POSES[spec]);
+  if (typeof spec === 'string') return faced(fullPose(POSES[spec]));
   if (Array.isArray(spec)) {
     const base = POSES[spec[0]];
     if (!base) throw new Error('Unknown pose ' + spec[0]);
-    return fullPose({ ...base, ...(spec[1] || {}) });
+    return faced(fullPose({ ...base, ...(spec[1] || {}) }));
   }
-  return fullPose(spec);
+  return faced(fullPose(spec));
 }
 
 export class Viewer {
@@ -166,11 +169,11 @@ export class Viewer {
       if (sh.hide) { this.flights.push({ t0, len: 0, hide: true, step: i }); return; }
       // `until: n` = arrive when step i+n has finished its move (its pose is then the one `to` is measured at)
       const kEnd = sh.until !== undefined ? Math.min(lesson.steps.length - 1, i + sh.until) : -1;
-      const tEnd = kEnd >= 0 ? this.starts[kEnd] + lesson.steps[kEnd]._dur : null;
+      const tEnd = kEnd >= 0 ? this.starts[kEnd] + (lesson.steps[kEnd]._hitAt ?? lesson.steps[kEnd]._dur) : null;
       const len = tEnd !== null ? Math.max(0.3, tEnd - t0) : (sh.len ?? Math.max(0.6, st._dur + st._hold - (t0 - this.starts[i]) - 0.05));
       const p0 = this._point(sh.from, t0);
       const p1 = this._point(sh.to, t0 + len);
-      const fl = { t0, len, p0, p1, apex: sh.apex ?? 1.5, ease: sh.ease ?? 1, trail: sh.trail, step: i, pb: null };
+      const fl = { t0, len, p0, p1, apex: sh.apex ?? 1.5, ease: sh.ease ?? 1, trail: sh.trail, step: i, pb: null, from: sh.from, to: sh.to };
       if (sh.bounce) {
         fl.pb = new T.Vector3(sh.bounce[0], 0.07, sh.bounce[1]);
         fl.apex2 = sh.apex2 ?? Math.max(0.3, Math.min(1.6, fl.apex * 0.4));
@@ -274,6 +277,13 @@ export class Viewer {
     }
   }
 
+  // draws one player; reps.js may first adjust what the timeline says (jumps, swings, stepping feet)
+  _put(id, t, st) {
+    const s = this.adjust ? this.adjust(id, t, st) : st;
+    applyState(this.actors[id], s);
+    if (s.pitch) this.footTurn(this.actors[id], s.pitch, s.pose);
+  }
+
   // pure function of t: places every actor exactly where the timelines say
   _evalActors(t) {
     const o = this._o || (this._o = new Float64Array(NCH)), vel = this._vel || (this._vel = [0, 0]), g = this._g || (this._g = {});
@@ -281,7 +291,7 @@ export class Viewer {
       const tr = this.tracks[id];
       const k = tr.eval(t, o, vel);
       const gait = tr.gait(t, o, vel, k, g);
-      applyState(this.actors[id], { x: o[0], z: o[1], face: o[2], pose: unpackPose(o), gait });
+      this._put(id, t, { x: o[0], z: o[1], face: o[2], pose: unpackPose(o), gait });
     }
   }
 
@@ -322,6 +332,9 @@ export class Viewer {
       this._flightPos(f, u, sh.position);
       sh.rotation.x = -u * 9;
     }
+    // a ball that waits in a hand moves with that hand until it is let go
+    const next = this.flights.find((x) => x.t0 > t), inHand = next && /hand$/.test(String(next.from)) && (!f ? this.ball0 : !f.hide && (f.from === f.to || (f.to === next.from && t >= f.t0 + f.len))) ? next.from : f && f.from === f.to && /hand$/.test(String(f.from)) ? f.from : null;
+    if (inHand) { const [id, part] = inHand.split('.'); handWorld(this.actors[id], part === 'lhand', sh.position); }
     // trails: the current flight in full, the previous one faint
     for (const tr of this.trails) {
       const fl = tr.userData.flight;

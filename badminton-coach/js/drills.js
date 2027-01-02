@@ -562,3 +562,7 @@ export const DRILLS = {
     'Reaching with only the arms. Use the feet.',
     'Catch without bouncing.', 'Hit it with a racket instead of throwing.'),
 };
+
+// the repeating move a drill opens in its 3D lesson (see moves.js)
+Object.entries({ 'w-move': 'jog', 'w-shoulder': 'armCircles', 'w-feet': 'fastFeet', 'c-stretch': 'quad' }).forEach(([id, m]) => { DRILLS[id].from = m; });
+DRILLS['w-feet'].scene = 'warmup';

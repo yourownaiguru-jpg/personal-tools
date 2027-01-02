@@ -28,6 +28,15 @@ const lab = (text, x, y, z, e = {}) => ({ t: 'label', text, x, y, z, s: 0.55, ..
 // a ball fed to A and met at the contact pose `n` steps later
 const feedIn = (from, n, bounce, apex = 1.5) => ({ from, to: 'A.racket', until: n, bounce, apex });
 const outTo = (to, bounce, apex = 1.2) => ({ from: 'A.racket', to, bounce, apex });
+
+// the racket held up in front so the hand can be seen; gp says how the palm sits on the handle
+const SHOW = (gp, more = {}) => ['ready', { lh: 0, lean: 4, ru: [0.42, -0.84, -0.3], rf: [-0.18, 0.5, -0.85], rr: [-0.1, 1, -0.16], gp, lu: [-0.3, -0.9, -0.2], lf: [-0.1, -0.5, -0.85], ...more }];
+const TWO = SHOW(-45, { lh: 0.1, ru: [0.2, -0.75, -0.6], rf: [-0.25, 0.35, -0.9] });
+const H_FH = { title: 'Shake-hands grip', note: 'Palm behind the racket', az: 215, el: 8 }, H_CON = { title: 'Hammer grip', lit: 'edge', note: 'Palm near the top edge', az: 74, el: 18 }, H_TWO = { title: 'Two hands, touching', note: 'Left hand on top', az: 20, el: 8, d: 0.5, at: [0, 0.05, 0], hands: 2 };
+const hop = (h = 0.05) => ({ jump: { h, air: 'split', loadTime: 0.16, rise: 0.2 } }); // the split step: a tiny hop, land on both feet
+const DOWN = { via: [{ at: 0.5, pose: ['serveToss', { ru: [0.75, -0.65, -0.1], rf: [0.45, -0.88, 0.05], rr: [0.5, -0.85, 0.1], lu: [-0.3, 0.1, -0.95], lf: [-0.1, 0.4, -0.9] }] }] }; // the racket swings down beside the leg
+const SERVE_UP = { jump: { h: 0.07, off: 'both', land: 'L', load: 'serveTrophy', air: 'serveDrop', hit: 'serveContact', hitAt: 0.5, loadTime: 0.3, pose: 'serveLand', run: true } };
+const SMASH_UP = { jump: { h: 0.1, off: 'both', land: 'both', load: 'smashPrep', air: 'serveDrop', hit: 'smashHit', hitAt: 0.5, loadTime: 0.3 } };
 // a numbered footprint planted under an actor's foot in that step's final pose: foot('A', 'R', 1) = blue right foot, number 1
 const foot = (of, side, n) => ({ t: 'foot', of, foot: side, n });
 
@@ -84,18 +93,26 @@ export const LESSONS = [
 
   // ------------------------------------------------------------------ GRIP
   {
-    id: 'grip', title: 'Grips: continental and eastern', cam: { at: 'A', d: 3.0, az: 82, el: 8 }, ballColor: '#ff6a4a',
-    blurb: 'Shake hands with the racket. Continental for serve and volley, eastern for the forehand.',
+    id: 'grip', title: 'Grips: forehand, serve and two hands', cam: { at: [0.1, 0.92, 5.9], d: 3, az: 172, el: 6 }, ballColor: '#ff6a4a',
+    blurb: 'Shake hands for the forehand, hold a hammer for serve and volley, and two hands for the backhand.',
     actors: pick('A'),
-    init: { A: s(0, 6.0, 'gripShow') },
+    init: { A: s(0, 6.0, 'relaxed') },
+    again: { cap: 'Change the grip, again and again', reps: 4, slowRate: 0.4, txt: 'Shake hands, turn to the hammer, add the second hand, and back. Loosen, turn the handle with your fingers, close. Slowly first, then at real speed.', steps: [
+      { A: { pose: SHOW(-90) }, dur: 0.5, hold: 0.45, say: 'Forehand: shake hands', hand: { ...H_FH, lit: 'edge', az: 62, el: 14, big: true } },
+      { A: { pose: SHOW(-45), via: [{ at: 0.5, pose: SHOW(-68, { gl: 1 }) }] }, dur: 0.5, hold: 0.45, say: 'Serve and volley: hammer', hand: { ...H_CON, az: 62, el: 14, big: true } },
+      { A: { pose: TWO }, dur: 0.5, hold: 0.45, say: 'Backhand: second hand on', hand: { ...H_TWO, az: 62, el: 14, big: true } },
+    ] },
     steps: [
-      { cap: 'Racket up like a wall', txt: 'Hold the racket by the throat with the face standing up like a wall, with the edge pointing at the ground.', dur: 0.8, hold: 2.6, A: s(0, 6.0, 'gripShow') },
-      { cap: 'Shake hands', txt: 'Slide the other hand down and "shake hands" with the handle. This is close to the eastern forehand grip. Good for the forehand.', dur: 0.8, hold: 3,
-        A: s(0, 6.0, ['gripShow', { rn: [1, 0, 0.0] }]), marks: [lab('Eastern forehand: shake hands', 0, 2.2, 6.0, { s: 0.4 })] },
-      { cap: 'Continental: the hammer', txt: 'Turn the handle a little so the V sits on the top-left bevel, like holding a hammer. This grip is used for serves, volleys and slices.', dur: 0.8, hold: 3,
-        A: s(0, 6.0, ['gripShow', { rr: [0.05, 1, -0.05], rn: [0.7, 0, -0.7] }]), marks: [lab('Continental: hold a hammer', 0, 2.2, 6.0, { s: 0.4 })] },
-      { cap: 'A relaxed hold', txt: 'Squeeze lightly, like holding a small bird. Tight hands make a stiff swing.', dur: 0.7, hold: 2.6, cam: { at: 'A', d: 3.8, az: 40, el: 10 },
-        A: s(0, 6.0, 'ready'), marks: [lab('Relaxed fingers', 0, 2.2, 6.0, { s: 0.3 })] },
+      { cap: 'Forehand: shake hands', txt: 'Hold the racket by its throat with your other hand, edge up like a wall. Now shake hands with the handle and close your fingers round it. The palm is behind the racket and pushes the ball.', dur: 0.9, hold: 3.0,
+        A: s(0, 6.0, SHOW(-90)), hand: { ...H_FH, big: true } },
+      { cap: 'Serve and volley: hold a hammer', txt: 'Loosen your fingers and turn your hand a little over the top (the top edge is green), as if you hold a hammer. This is the continental grip, for serves, volleys and slices.', dur: 0.9, hold: 3.2,
+        A: { ...s(0, 6.0, SHOW(-45)), via: [{ at: 0.5, pose: SHOW(-68, { gl: 1 }) }] }, hand: { ...H_CON, big: true } },
+      { cap: '✗ Not like this: palm underneath', txt: 'If you pick the racket up flat from the ground, the palm slides under the handle. The ball then goes down into the net, and a serve will not work. Shake hands again.', dur: 0.8, hold: 2.8, bad: true, say: 'Palm under the handle',
+        A: s(0, 6.0, SHOW(-165)), hand: { title: 'Palm underneath', lit: 'edge', bad: true, note: 'Too far from the top edge', az: 74, el: 18, big: true } },
+      { cap: 'Two-handed backhand: both hands touch', txt: 'Right hand low in the hammer grip. Put the left hand just above it, as if it shakes hands from the other side. The hands touch, with no gap. Left-handed? Swap everything.', dur: 1.0, hold: 3.4,
+        A: s(0, 6.0, TWO), hand: { ...H_TWO, big: true } },
+      { cap: 'Loose, then firm, then loose', txt: 'Hold it like a small bird: relaxed between shots. Close your fingers firmly just as you hit, then relax again. A tight hand all the time makes a stiff swing.', dur: 2.6, hold: 1.4,
+        A: { ...s(0, 6.0, SHOW(-90, { gl: 1 })), via: [{ at: 0.2, pose: SHOW(-90, { gl: 1 }) }, { at: 0.3, pose: SHOW(-90) }, { at: 0.42, pose: SHOW(-90) }, { at: 0.55, pose: SHOW(-90, { gl: 1 }) }, { at: 0.72, pose: SHOW(-90, { gl: 1 }) }, { at: 0.8, pose: SHOW(-90) }, { at: 0.9, pose: SHOW(-90) }] }, hand: { title: 'Loose → firm → loose', az: 215, el: 8, big: true } },
     ],
   },
 
@@ -110,7 +127,7 @@ export const LESSONS = [
       { cap: 'Feet: step 1 and step 2', txt: 'Step 1: put your right foot out so it is a little wider than your shoulder. Step 2: put your left foot out to match. Toes point at the net.', dur: 0.6, hold: 3, cam: { at: 'A', d: 4.4, az: 150, el: 26 },
         marks: [foot('A', 'R', 1), foot('A', 'L', 2)] },
       { cap: 'Bend your knees', txt: 'Bend your knees, as if you were about to sit on a low chair. Your knees are over your toes and your chest is up. Weight on the balls of the feet, never the heels.', dur: 0.8, hold: 3, A: s(0, 5.9, 'kneesBent'), cam: SIDE(4.4) },
-      { cap: 'Split step: hop as they hit', txt: 'Step 1: when the opponent is about to hit, do a tiny hop. Your feet leave the ground for a moment. Keep your knees soft.', dur: 0.5, hold: 1.5, A: s(0, 5.9, 'split'), B: f(0, -5.0, 'fhContact'), cam: { at: 'A', d: 4.6, az: 38, el: 6 },
+      { cap: 'Split step: hop as they hit', txt: 'Step 1: when the opponent is about to hit, do a tiny hop. Your feet leave the ground for a moment. Keep your knees soft.', hold: 0.3, A: { ...s(0, 5.9, 'splitLand'), ...hop() }, B: f(0, -5.0, 'fhContact'), cam: { at: 'A', d: 4.6, az: 38, el: 6 },
         ball: { from: 'B.racket', to: [1.4, 1.1, 5.5], bounce: [0.9, 2.2], apex: 1.4, len: 2.4 } },
       { cap: 'Land wide and bend', txt: 'Step 2: land on both feet at the same moment as the opponent hits. Feet wide, knees bent. Now you can push off to either side.', dur: 0.4, hold: 1.6, A: s(0, 5.9, 'splitLand'), cam: { at: 'A', d: 4.4, az: 150, el: 22 },
         marks: [foot('A', 'R', 1), foot('A', 'L', 2)] },
@@ -125,8 +142,16 @@ export const LESSONS = [
     blurb: 'Turn, drop the racket, swing forward to a point in front, and finish over the other shoulder.',
     actors: { A: ACT.A, P: noR(ACT.P) },
     init: { A: s(1.4, 5.9, 'ready'), P: f(-0.6, -4.4, 'feed'), ball: [-0.9, 1.15, -4.9] },
+    again: { txt: 'Now all of it without stopping: once slowly with the words, then at real speed. Say the words aloud, then copy it.', cam: { at: [1.4, 1.0, 5.6], d: 4.6, az: 90, el: 6 }, trace: 'racket', pathFrom: 3, pathTo: 4, steps: [
+      { of: 'init', say: 'Ready' },
+      { of: 1, dur: 0.6, hold: 0.1, say: 'Turn: racket back' },
+      { of: 2, dur: 0.35, hold: 0, say: 'Drop it low' },
+      { of: 3, dur: 0.28, hold: 0.05, say: 'Step in and hit' },
+      { of: 4, dur: 0.4, hold: 0.5, say: 'Finish over the shoulder' },
+      { of: 5, dur: 0.7, hold: 0.4, say: 'Recover' },
+    ] },
     steps: [
-      { cap: 'Ready, with a feed on the way', txt: 'The parent tosses the ball softly so it bounces once. You wait in the ready position, knees bent, and do a tiny split-step hop as the ball is fed.', dur: 0.7, hold: 1.2, cam: { at: [0.5, 0.9, 2], d: 12, az: 62, el: 14 } },
+      { cap: 'Ready, with a feed on the way', txt: 'The parent tosses the ball softly so it bounces once. You wait in the ready position, knees bent, and do a tiny split-step hop as the ball is fed.', dur: 0.7, hold: 1.6, cam: { at: 'A', d: 4.6, az: 62, el: 8 }, hand: H_FH },
       { cap: 'Turn: racket back', txt: 'As soon as you see the ball is on your right, pivot: turn your shoulders and hips and take the racket back. Left hand stays up to point. Bend your knees.', dur: 0.9, hold: 0.4, cam: SIDE(5.2),
         A: s(1.4, 5.9, 'fhTurn'), P: f(-0.6, -4.4, 'feedToss'),
         ball: feedIn('P.hand', 2, [1.3, 3.4], 1.7) },
@@ -144,11 +169,18 @@ export const LESSONS = [
     blurb: 'Two hands on the racket for control. Turn the other way, hit in front, finish high. One-handed is for later.',
     actors: { A: ACT.A, P: noR(ACT.P) },
     init: { A: s(-0.4, 5.9, 'ready'), P: f(0.4, -4.4, 'feed'), ball: [0.9, 1.15, -4.9] },
+    again: { txt: 'Now all of it without stopping: once slowly with the words, then at real speed. Say the words aloud, then copy it.', cam: { at: [-0.4, 1.0, 5.7], d: 4.6, az: 215, el: 8 }, trace: 'racket', pathFrom: 2, pathTo: 3, steps: [
+      { of: 'init', say: 'Ready' },
+      { of: 1, dur: 0.7, hold: 0.2, say: 'Turn, both hands on' },
+      { of: 2, dur: 0.5, hold: 0.05, say: 'Hit in front, arms long' },
+      { of: 3, dur: 0.4, hold: 0.7, say: 'Finish up and over' },
+      { of: 'init', dur: 0.6, hold: 0.3 },
+    ] },
     steps: [
-      { cap: 'Second hand on the racket', txt: 'Hold with your usual grip low, and put the left hand above it, close to the right. Both hands stay on the handle.', dur: 0.8, hold: 2.4, A: s(-0.4, 5.9, 'ready'), cam: { at: 'A', d: 3.6, az: 200, el: 14 } },
+      { cap: 'Second hand on the racket', txt: 'Hold with your usual grip low, and put the left hand above it, close to the right. Both hands stay on the handle.', dur: 0.8, hold: 2.4, A: s(-0.4, 5.9, TWO), cam: { at: 'A', d: 3.6, az: 200, el: 14 }, hand: { ...H_TWO, big: true } },
       { cap: 'Turn: shoulders to the left', txt: 'When the ball comes to your left side, turn your shoulders and take the racket back to the left hip. Both hands move together.', dur: 0.9, hold: 0.4, cam: { at: 'A', d: 5.4, az: 230, el: 12 },
         A: s(-0.4, 5.9, 'bhTurn'), P: f(0.4, -4.4, 'feedToss'), ball: feedIn('P.hand', 1, [-0.6, 3.4], 1.7) },
-      { cap: 'Hit in front, arms long', txt: 'Swing both arms forward and meet the ball in front of your body. Keep your eyes on the ball. Stay sideways to the net a little.', dur: 0.7, hold: 2.4, A: s(-0.4, 5.9, 'bhContact'),
+      { cap: 'Hit in front, arms long', txt: 'Drop the racket head a little below the ball, then swing both arms forward and meet the ball in front of your body. Keep your eyes on the ball. Stay sideways to the net a little.', dur: 0.8, hold: 2.4, A: { ...s(-0.4, 5.9, 'bhContact'), via: [{ at: 0.45, pose: 'bhBack' }] },
         ball: outTo([1.0, 0.07, -5.8], [0.8, -3.4], 1.3) },
       { cap: 'Finish up and over', txt: 'The racket finishes high near the opposite shoulder. Hold the finish for a moment.', dur: 0.8, hold: 2.2, A: s(-0.4, 5.9, 'bhFollow') },
       { cap: 'One-handed: left arm swings back', txt: 'Older and taller players can try a one-handed backhand. The left arm stretches out behind for balance. Most kids start with two hands.', dur: 1.0, hold: 3, A: s(-0.4, 5.9, 'bh1Contact'), cam: { at: 'A', d: 5.6, az: 215, el: 10 }, ball: { hide: true } },
@@ -167,7 +199,7 @@ export const LESSONS = [
         ball: { from: 'A.hand', to: [0.0, 0.07, -3.0], apex: 2.0, bounce: [0.0, 4.0], len: 2.4 } },
       { cap: 'Now practise the toss', txt: 'The toss is a lift with the other arm. Lift the ball straight up like a ladder, and release at eye height. Aim to catch it in front of you.', dur: 0.8, hold: 0.5, A: s(0, 10.5, 'serveSet'),
         ball: { from: 'A.lhand', to: 'A.lhand', apex: 0, len: 1.2, trail: false } },
-      { cap: 'Toss to the 12 o\'clock spot', txt: 'Toss the ball a little in front of your front foot, about as high as your racket can reach. A good toss lands a little in front of you.', dur: 0.8, hold: 2.4, A: s(0, 10.5, 'serveToss'),
+      { cap: 'Toss to the 12 o\'clock spot', txt: 'Toss the ball a little in front of your front foot, about as high as your racket can reach. A good toss lands a little in front of you.', dur: 0.8, hold: 2.4, A: { ...s(0, 10.5, 'serveToss'), ...DOWN },
         ball: { from: 'A.lhand', to: [0.15, 0.07, 9.4], apex: 1.7, len: 2.2, trail: '#ffffff' } },
     ],
   },
@@ -178,17 +210,25 @@ export const LESSONS = [
     blurb: 'Stance, toss, bend the knees, push up and hit, finish. Serve into the box diagonally across the net.',
     actors: pick('A'),
     init: { A: s(1.2, 12.3, 'serveSet'), ball: [1.5, 1.0, 11.6] },
+    again: { txt: 'Now all of it without stopping: once slowly with the words, then at real speed. Say the words aloud, then copy it.', cam: { at: [1.2, 1.3, 12.1], d: 5.2, az: 95, el: 5 }, trace: 'racket', pathFrom: 4, pathTo: 5, steps: [
+      { of: 'init', dur: 0.5, hold: 0.5, say: 'Side-on, racket and ball together' },
+      { of: 1, dur: 0.5, hold: 0, say: 'Toss up, straight arm' },
+      { of: 2, dur: 0.3, hold: 0, say: 'Bend your knees' },
+      { of: 3, dur: 0.25, hold: 0, say: 'Racket up behind you' },
+      { of: 4, hold: 0.1, say: 'Push up, hit at the top, land soft' },
+      { of: 5, dur: 0.5, hold: 1.0, say: 'Land and step in', cam: undefined },
+    ] },
     steps: [
-      { cap: 'Stance: feet first', txt: 'Step 1: stand behind the baseline, a little right of the centre mark, front (left) foot pointing at the right net post. Step 2: back foot parallel to the baseline, feet about shoulder width apart. Ball in the left hand.', dur: 0.9, hold: 2.4, A: s(1.2, 12.3, 'serveSet'), cam: { at: [1.2, 0.5, 12.3], d: 5.2, az: 100, el: 55 },
+      { cap: 'Stance: feet first', txt: 'Step 1: stand behind the baseline, a little right of the centre mark, front (left) foot pointing at the right net post. Step 2: back foot parallel to the baseline, feet about shoulder width apart. Ball in the left hand.', dur: 0.9, hold: 2.4, A: s(1.2, 12.3, 'serveSet'), cam: { at: [1.2, 0.5, 12.3], d: 5.2, az: 100, el: 30 }, hand: H_CON,
         marks: [foot('A', 'L', 1), foot('A', 'R', 2)],
         ball: { from: 'A.lhand', to: 'A.lhand', apex: 0, len: 2.5, trail: false } },
-      { cap: 'Toss up, straight arm', txt: 'Rock your weight onto the back foot. Lift the toss arm straight up and let go of the ball at about eye height. Look at the ball. The racket arm swings down and back.', dur: 0.9, hold: 0.3, A: s(1.2, 12.3, 'serveToss'), cam: { at: 'A', d: 5.8, az: 105, el: 8 },
+      { cap: 'Toss up, straight arm', txt: 'Rock your weight onto the back foot. Lift the toss arm straight up and let go of the ball at about eye height. Look at the ball. The racket arm swings down and back.', dur: 0.9, hold: 0.3, A: { ...s(1.2, 12.3, 'serveToss'), ...DOWN }, cam: { at: 'A', d: 5.8, az: 105, el: 8 },
         ball: { from: 'A.lhand', to: 'A.racket', until: 3, apex: 0.35, trail: '#ffffff' } },
       { cap: 'Bend your knees', txt: 'Bend your knees deep, like sitting on a low chair, while the toss arm points at the ball. Your legs are the spring that powers the serve.', dur: 0.7, hold: 0.3, A: s(1.2, 12.3, 'serveBend') },
       { cap: 'Trophy position', txt: 'Toss arm points at the ball, racket arm bent with the racket head up and back, like holding a trophy. Knees stay bent. Eyes on the ball.', dur: 0.6, hold: 0.3, A: s(1.2, 12.3, 'serveTrophy') },
-      { cap: 'Push up, reach and hit', txt: 'Step 1: push up from the ground by straightening your legs. Step 2: swing up and out and hit the ball at the very top of your reach, arm straight, up on your toes.', dur: 0.6, hold: 2.6, A: s(1.2, 12.3, 'serveContact'),
-        ball: { from: 'A.racket', to: [-0.5, 0.07, -9.0], bounce: [-2.3, -4.6], apex: 0.6, apex2: 0.9 } },
-      { cap: 'Land and step in', txt: 'The racket sweeps down across your body. Step 1: land on your left (front) foot. Step 2: the right foot swings through and steps into the court. Then get ready for the next ball.', dur: 0.8, hold: 2.2, A: s(1.2, 11.5, 'serveFollow'), cam: { at: [1.2, 0.8, 11.9], d: 6.5, az: 70, el: 12 } },
+      { cap: 'Push up, reach and hit', txt: 'Push up from your legs until your toes leave the ground. The racket drops behind your back, then the elbow leads and the arm reaches up. Hit at the very top of your reach. Beginners can stay on their toes.', hold: 2.0, A: { ...s(1.2, 11.9, 'serveLand'), ...SERVE_UP },
+        ball: { from: 'A.racket', t: 'hit', to: [-0.5, 0.07, -9.0], bounce: [-2.3, -4.6], apex: 0.6, apex2: 0.9 } },
+      { cap: 'Land and step in', txt: 'Land on the left (front) foot, toes first, with the knee bent over the toes. The racket sweeps down across your body, and the right foot steps into the court. Then get ready for the next ball.', dur: 0.8, hold: 2.2, A: s(1.2, 11.5, 'serveFollow'), cam: { at: [1.2, 0.8, 11.9], d: 6.5, az: 70, el: 12 } },
       { cap: 'Where it lands', txt: 'From the right side, the ball goes diagonally across into the far left service box. It must land in the box, or on its lines.', dur: 1, hold: 3.2, cam: NEAR_HALF,
         A: s(1.2, 12.3, 'kneesBent'), marks: [{ t: 'zone', x0: -4.115, z0: -6.4, x1: 0, z1: 0, c: C.good, o: 0.4, label: 'Target box', ls: 0.8 }, { t: 'arrow', pts: [[1.2, 11.6], [-2.2, -3]], c: C.gold, w: 0.12 }] },
     ],
@@ -202,7 +242,7 @@ export const LESSONS = [
     init: { A: s(-0.5, 12.5, 'ready'), B: f(1.2, -12.3, 'serveSet'), ball: [1.5, 1.0, -11.6] },
     steps: [
       { cap: 'Stand ready and in position', txt: 'Stand near the baseline, a step or two behind it for a fast serve and further in for a slow one. Be wide: the serve goes to the box in front of you.', dur: 0.8, hold: 2.2, cam: { at: [0, 0.8, 4], d: 30, az: 10, el: 40 } },
-      { cap: 'Split step as they hit', txt: 'Hop as the server hits the ball. Then you can push off in any direction.', dur: 0.7, hold: 0.3, B: f(1.2, -12.3, 'serveContact'), A: s(-0.5, 12.5, 'split'),
+      { cap: 'Split step as they hit', txt: 'Hop as the server hits the ball. Then you can push off in any direction.', hold: 0.2, B: f(1.2, -12.3, 'serveContact'), A: { ...s(-0.5, 12.5, 'splitLand'), ...hop() },
         ball: { from: 'B.racket', to: [-2.0, 0.07, 3.0], bounce: [-2.0, 6.0], apex: 0.7, apex2: 1.2, len: 2.0 } },
       { cap: 'Short backswing, side step', txt: 'The serve is fast, so take the racket back only a little. Step 1: push off the left foot. Step 2: right foot steps out wide. Turn your shoulders and bend your knees.', dur: 0.8, hold: 0.3, A: s(-1.9, 12.5, 'fhTurn'), cam: { at: [-1, 0.8, 9], d: 14, az: 30, el: 18 } },
       { cap: 'Block it back deep', txt: 'Meet the ball in front and push it back deep, towards the far baseline. A deep return is a good return.', dur: 0.6, hold: 2.6, A: s(-1.9, 12.5, 'fhContact'),
@@ -217,8 +257,14 @@ export const LESSONS = [
     blurb: 'Hit the ball out of the air near the net. Racket in front, short punch, no big swing.',
     actors: { A: ACT.A, P: ACT.P },
     init: { A: s(0.9, 2.0, 'volleyReady'), P: f(0.0, -4.0, 'feed'), ball: [0.0, 1.1, -4.5] },
+    again: { txt: 'Now all of it without stopping: once slowly with the words, then at real speed. Say the words aloud, then copy it.', cam: { at: [0.9, 1.0, 1.7], d: 4.4, az: 70, el: 8 }, steps: [
+      { of: 'init', say: 'Racket up' },
+      { of: 1, dur: 0.5, hold: 0.05, say: 'Step and punch' },
+      { of: 2, dur: 0.25, hold: 0.7, say: 'Short and firm, no swing' },
+      { of: 'init', dur: 0.5, hold: 0.3 },
+    ] },
     steps: [
-      { cap: 'Close to the net, racket up', txt: 'Stand about two or three big steps from the net. Racket head up in front, in your line of sight, with a continental grip.', dur: 0.8, hold: 2.4, cam: { at: 'A', d: 4.4, az: 50, el: 8 } },
+      { cap: 'Close to the net, racket up', txt: 'Stand about two or three big steps from the net. Racket head up in front, in your line of sight, with a continental grip.', dur: 0.8, hold: 2.4, cam: { at: 'A', d: 4.4, az: 50, el: 8 }, hand: H_CON },
       { cap: 'Step and punch', txt: 'Step 1: split step as the ball is hit. Step 2: step toward the ball with your left foot, and bend your knees. Punch forward with a short, firm push. No backswing!', dur: 0.6, hold: 2.4, cam: { at: 'A', d: 5.6, az: 70, el: 10 },
         P: f(0.0, -4.0, 'fhContact'), A: s(0.9, 1.4, 'volleyFH'), ball: feedIn('P.racket', 1, null, 0.6) },
       { cap: 'Keep the racket in front', txt: 'Hit it in front of your body and stop. The racket does not go back behind you. Then take a small step back into ready.', dur: 0.7, hold: 2.4, A: s(0.9, 1.4, 'volleyFH'),
@@ -234,14 +280,22 @@ export const LESSONS = [
     blurb: 'Like a serve without the toss. Point up at the ball, get side-on, reach and hit down. Light smashes only for young kids.',
     actors: { A: ACT.A, P: ACT.P },
     init: { A: s(0.3, 4.4, 'kneesBent'), P: f(0.2, -3.0, 'feed'), ball: [0.3, 1.2, -3.4] },
+    again: { txt: 'Now all of it without stopping: once slowly with the words, then at real speed. Say the words aloud, then copy it.', cam: { at: [0.3, 1.2, 5.2], d: 5.6, az: 90, el: 6 }, trace: 'racket', pathFrom: 4, pathTo: 4, steps: [
+      { of: 'init', say: 'Ready' },
+      { of: 0, dur: 0.3, hold: 0 },
+      { of: 1, dur: 0.9, hold: 0, say: 'Turn and shuffle back' },
+      { of: 2, dur: 0.4, hold: 0.1, say: 'Point at the ball' },
+      { of: 3, hold: 0.1, say: 'Push up, hit at the top, land soft' },
+      { of: 4, dur: 0.5, hold: 0.7, say: 'Land and recover' },
+    ] },
     steps: [
       { cap: 'A high ball (a lob)', txt: 'The ball goes high over your head. Do not wait, move.', dur: 0.8, hold: 0.4, P: f(0.2, -3.0, 'feedToss'),
         ball: { from: 'P.hand', to: [0.35, 2.2, 5.5], apex: 4.5, len: 2.8 }, cam: { at: [0, 1, 2.5], d: 12, az: 90, el: 14 } },
       { cap: 'Turn, then shuffle back', txt: 'Step 1: pivot and turn side-on, racket up behind your head, other hand pointing at the ball. Step 2, 3, 4: small side steps backwards under the ball. Never run backwards facing the net.', dur: 1.0, hold: 0.4, A: s(0.3, 5.9, 'pivotBack'), cam: SIDE(5.6) },
       { cap: 'Point and set your feet', txt: 'Stop under the ball with your feet apart and knees bent. Point at the ball with your left hand and keep your eyes on it.', dur: 0.5, hold: 0.4, A: s(0.3, 5.9, 'smashPrep'), footprints: false, marks: [foot('A', 'R', 1), foot('A', 'L', 2)] },
-      { cap: 'Bend, push up, hit', txt: 'Bend your knees, then push up. Reach to the highest spot and hit the ball down into the far court. A small hop is fine.', dur: 0.6, hold: 2.4, A: s(0.35, 5.9, 'smashHit'),
-        ball: { from: 'A.racket', to: [-1.0, 0.07, -8.0], bounce: [-0.8, -5.0], apex: 0.2, apex2: 1.4 } },
-      { cap: 'Land and recover', txt: 'Land on both feet, softly: Step 1 left foot, Step 2 right foot. Bend your knees, and get ready for the next ball.', dur: 0.8, hold: 2.2, A: s(0.35, 5.9, 'kneesBent') },
+      { cap: 'Bend, push up, hit', txt: 'Bend your knees, then push up. Reach to the highest spot and hit the ball down into the far court. Keep the hop small, and land softly on both feet with your knees bent.', hold: 1.8, A: { ...s(0.35, 5.9, 'kneesBent'), ...SMASH_UP },
+        ball: { from: 'A.racket', t: 'hit', to: [-1.0, 0.07, -8.0], bounce: [-0.8, -5.0], apex: 0.2, apex2: 1.4 } },
+      { cap: 'Land and recover', txt: 'Toes first, then heels. Both knees bend and stay over your toes, with no thump. Then get ready for the next ball.', dur: 0.8, hold: 2.2, A: s(0.35, 5.9, 'kneesBent') },
     ],
   },
 
@@ -292,7 +346,7 @@ export const LESSONS = [
     actors: pick('A', 'B'),
     init: { A: s(0, 9.4, 'kneesBent'), B: f(0, -9.4, 'ready'), ball: [0.2, 1.1, -9.8] },
     steps: [
-      { cap: 'Split step as they hit', txt: 'The opponent hits it wide to your right. Hop (split step) so you are ready to go.', dur: 0.5, hold: 1.0, A: s(0, 9.4, 'split'), B: f(0, -9.4, 'fhContact'),
+      { cap: 'Split step as they hit', txt: 'The opponent hits it wide to your right. Hop (split step) so you are ready to go.', hold: 1.0, A: { ...s(0, 9.4, 'splitLand'), ...hop() }, B: f(0, -9.4, 'fhContact'),
         ball: { from: 'B.racket', to: [3.3, 1.0, 9.6], bounce: [3.2, 3.0], apex: 1.8, len: 2.4 }, cam: { at: [1.4, 1.0, 7.5], d: 12, az: 14, el: 26 } },
       { cap: 'Step 1: turn the right foot', txt: 'Step 1: pivot. Turn on your left foot and point your right foot where you are going. Your hips and shoulders turn too. Bend your knees.', dur: 0.5, hold: 0.5, A: s(0, 9.4, 'shufOut', -30), footprints: false, ball: { hide: true }, cam: { at: [0.5, 0.7, 9.4], d: 4.8, az: 20, el: 26 },
         marks: [foot('A', 'R', 1)] },
@@ -465,18 +519,21 @@ export const LESSONS = [
   // ------------------------------------------------------------------ WARM-UP
   {
     id: 'warmup', title: 'Warm-up moves', cam: { at: [0, 0.8, 6], d: 4.8, az: 150, el: 10 },   // from the front: knees, arms and lunges show
-    blurb: 'Light jogging, high knees, arm circles, jumping jacks, side steps and gentle stretches before every session.',
+    blurb: 'Each move at real speed, then slowly, then together with a counter. Before every session.',
     actors: { A: noR(ACT.A) },
     init: { A: s(0, 6, 'stand') },
+    // `move` names a repeating move in moves.js. Tap "Keep repeating" on the picture to stay on one move.
     steps: [
-      { cap: 'Easy jog', txt: 'Start with 2 minutes of easy jogging. Swing your arms and breathe.', dur: 0.8, hold: 1.6, A: s(0, 6, 'runA') },
-      { cap: 'High knees', txt: 'Lift your knees to hip height, quickly, for 20 seconds. Stay on your toes.', dur: 0.5, hold: 0.7, A: s(0, 6, 'highKnee') },
-      { cap: 'Other knee', txt: 'Alternate fast. Keep your back straight.', dur: 0.3, hold: 0.7, A: s(0, 6, 'highKneeL') },
-      { cap: 'Jumping jacks', txt: 'Jump the legs out and the arms up, then back in. 20 times.', dur: 0.5, hold: 1.4, A: s(0, 6, 'jackOpen') },
-      { cap: 'Arm circles', txt: 'Big slow circles forwards, then backwards. Warm up the shoulders and arms.', dur: 0.8, hold: 1.4, A: s(0, 6, 'armCircle') },
-      { cap: 'Lunge walk', txt: 'Step 1: a big step forward. Step 2: bend both knees low. Step 3: push up and step through with the other leg. Knee over toes, back straight.', dur: 0.9, hold: 1.6, A: s(0, 6, 'lungeWalk') },
-      { cap: 'Twist', txt: 'Arms out, twist gently left and right to warm the middle.', dur: 0.8, hold: 1.6, A: s(0, 6, 'twistStretch') },
-      { cap: 'Stretch at the end', txt: 'After the session, hold each stretch for 20 seconds. No bouncing and no pain.', dur: 0.9, hold: 2.2, A: s(0, 6, 'quadStretch') },
+      { cap: 'Easy jog', txt: 'Start with 2 minutes of easy jogging. Swing your arms and breathe.', move: 'jog' },
+      { cap: 'High knees', txt: 'Lift your knees to hip height, quickly, for 20 seconds. Stay on your toes, keep your back straight.', move: 'highKnees' },
+      { cap: 'Jumping jacks', txt: 'Jump the legs out and the arms up, then back in. 20 times. Land with soft knees.', move: 'jacks' },
+      { cap: 'Side shuffles', txt: 'Three steps one way, three steps back. Stay low and never cross your feet.', move: 'sideShuffle' },
+      { cap: 'Arm circles', txt: 'Big slow circles forwards, then backwards. Warm up the shoulders and arms.', move: 'armCircles' },
+      { cap: 'Lunges', txt: 'Step 1: a big step forward. Step 2: bend both knees low. Step 3: push back up, then the other leg. Knee over the ankle, back straight.', move: 'lunges' },
+      { cap: 'Twist', txt: 'Arms out, twist gently left and right to warm the middle. Your hips stay still.', move: 'twists' },
+      { cap: 'After play: front of the thigh', txt: 'After the session, hold each stretch for 20 seconds. No bouncing and no pain.', move: 'quad' },
+      { cap: 'After play: back of the thigh', txt: 'One heel in front, leg straight, toes up. Bow forward with a long back. 20 seconds each leg.', move: 'hamstring' },
+      { cap: 'After play: shoulder', txt: 'One arm straight across your chest, hug it in with the other. 20 seconds each side.', move: 'shoulder' },
     ],
   },
 

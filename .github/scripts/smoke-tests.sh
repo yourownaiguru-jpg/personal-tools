@@ -4,7 +4,8 @@
 set -u
 CHROME=${CHROME:-$(command -v google-chrome || command -v chromium || echo "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")}
 PORT=${PORT:-8765}
-python3 -m http.server "$PORT" --bind 127.0.0.1 >/dev/null 2>&1 & srv=$!
+# a longer waiting line than http.server's 5: a page asks for some 30 files at once, and a refused one would leave it half loaded
+python3 -c 'import sys,http.server as h; h.ThreadingHTTPServer.request_queue_size=128; h.ThreadingHTTPServer(("127.0.0.1",int(sys.argv[1])),h.SimpleHTTPRequestHandler).serve_forever()' "$PORT" >/dev/null 2>&1 & srv=$!
 trap 'kill $srv 2>/dev/null' EXIT
 sleep 1
 coaches=("$@"); [ ${#coaches[@]} -eq 0 ] && coaches=($(ls -d *-coach | while read d; do [ -f "$d/tests/smoke.html" ] && echo "$d"; done))

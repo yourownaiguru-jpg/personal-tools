@@ -22,6 +22,10 @@ Plain static files, no build step. `vendor/three.min.js` (three.js r128) is bund
 | `js/rig.js`, `js/poses.js` | The kid model (gi, belt, fists, bare feet), posed by ankle targets with a knee solver and a pelvis yaw; the named poses |
 | `js/world.js`, `js/scenery.js`, `js/fx.js` | Dojo, courtyard and living room, props, and the cinematic look |
 | `js/lessons.js`, `js/lessons2.js`, `js/lessonkit.js` | The 3D lessons and helpers that plant feet exactly on footprints |
+| `js/moves.js` | Repeating warm-up and stretch moves (jumping jacks, lunges...) as functions of time, checked by `node tests/moves.mjs` |
+| `js/reps.js` | Plays a move at real speed, slowly with cues, then with a rep counter; replays a technique slowly, then at real speed (`again` in a lesson) |
+| `js/motion.js` | Real jumps (bend, push off, air time, soft landing), movements that pass through set moments, and feet that step instead of sliding |
+| `js/closeup.js` | The live close-up of the fist or palm in the corner of the picture (`hand` in a lesson step) |
 | `js/drills.js`, `js/curriculum.js`, `js/rules.js` | Drills, the 52-week plan, rules, set-up and safety |
 | `tests/validate.mjs`, `tests/smoke.html`, `tests/lab.html` | Content checks, browser smoke test, pose/lesson contact sheets |
 

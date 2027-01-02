@@ -211,6 +211,13 @@ export class Viewer {
     }
   }
 
+  // draws one player; reps.js may first adjust what the timeline says (jumps, swings, stepping feet)
+  _put(id, t, st) {
+    const s = this.adjust ? this.adjust(id, t, st) : st;
+    applyState(this.actors[id], s);
+    if (s.pitch) this.footTurn(this.actors[id], s.pitch, s.pose);
+  }
+
   // pure function of t: places every actor exactly where the timelines say
   _evalActors(t) {
     const o = this._o || (this._o = new Float64Array(NCH)), vel = this._vel || (this._vel = [0, 0]), g = this._g || (this._g = {});
@@ -218,7 +225,7 @@ export class Viewer {
       const tr = this.tracks[id];
       const k = tr.eval(t, o, vel);
       const gait = this.lesson.gait ? tr.gait(t, o, vel, k, g) : null;
-      applyState(this.actors[id], { x: o[0], z: o[1], face: o[2], pose: unpackPose(o) });
+      this._put(id, t, { x: o[0], z: o[1], face: o[2], pose: unpackPose(o) });
     }
   }
 

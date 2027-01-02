@@ -1,4 +1,7 @@
 import { Viewer, camCfg, CAMS } from './viewer.js';
+import { withReps, stepsOf } from './reps.js';
+import { withCloseup } from './closeup.js';
+import { applyState, fullPose, LEN } from './rig.js';
 import { LESSONS, LESSON_BY_ID } from './lessons.js';
 import { DRILLS } from './drills.js';
 import { WEEKS, PHASES, LEVELS, CHECKUPS, levelOfWeek, levelStartWeek, sessionMinutes, shortVersion } from './curriculum.js';
@@ -38,12 +41,12 @@ function ensureViewer() {
   if (viewer) return viewer;
   try {
     stageEl.querySelectorAll('.stage-wait').forEach((n) => n.remove());
-    viewer = new Viewer(stageEl, { belt: BELT[state.level || weekOf(state.week).level] });
+    viewer = withCloseup(withReps(new Viewer(stageEl, { belt: BELT[state.level || weekOf(state.week).level] }), stageEl, { applyState, fullPose, LEN }), stageEl);
   } catch (e) {
     stageEl.append(h('p', { class: 'card', text: 'Your browser could not start 3D graphics. The plan and the rules still work.' }));
     return null;
   }
-  viewer.onstep = (i) => syncCaption(i);
+  viewer.ongroup = (i) => syncCaption(i);
   viewer.onplay = (p) => { $('#b-play').innerHTML = p ? '&#10074;&#10074;' : '&#9654;'; };
   viewer.onend = () => { if (autoLoop) loopTimer = setTimeout(() => { if (viewer && !viewer.playing && viewer.t >= viewer.total - 0.01 && visible) viewer.play(); }, 2200); };
   if ('IntersectionObserver' in window) new IntersectionObserver((e) => { visible = e[0].isIntersecting; viewer.active = visible && !document.hidden; viewer.needsRender = true; }, { threshold: 0.01 }).observe(stageEl);
@@ -54,23 +57,26 @@ let visible = true, autoLoop = true, loopTimer = null;
 
 function syncCaption(i) {
   const l = currentLesson; if (!l) return;
-  const st = l.steps[i];
-  $('#cap-kicker').textContent = `${l.title} · step ${i + 1} of ${l.steps.length}`;
+  const st = stepsOf(l)[i];
+  $('#cap-kicker').textContent = `${l.title} · step ${i + 1} of ${stepsOf(l).length}`;
   $('#cap-title').textContent = st.cap;
   $('#cap-text').textContent = st.txt || '';
   [...$('#dots').children].forEach((d, k) => { d.classList.toggle('on', k === i); d.classList.toggle('past', k < i); });
 }
 
-function showLesson(id, { play = !reduced, scroll = false } = {}) {
+// a drill can name the move it starts with (d.from): the step of its 3D lesson to open
+const startAt = (d) => Math.max(0, d.from && LESSON_BY_ID[d.scene] ? LESSON_BY_ID[d.scene].steps.findIndex((x) => x.move === d.from) : 0);
+
+function showLesson(id, { play = !reduced, scroll = false, at = 0 } = {}) {
   const l = LESSON_BY_ID[id]; if (!l) return;
   const v = ensureViewer(); if (!v) return;
   clearTimeout(loopTimer);
   currentLesson = l;
   const dots = $('#dots'); dots.replaceChildren();
-  l.steps.forEach((s, i) => dots.append(h('button', { class: 'dot', 'aria-label': `Step ${i + 1}: ${s.cap}`, onclick: () => { v.seekStep(i); } })));
-  v.load(l, 0);
+  stepsOf(l).forEach((s, i) => dots.append(h('button', { class: 'dot', 'aria-label': `Step ${i + 1}: ${s.cap}`, onclick: () => { v.pick(i); } })));
+  v.load(l, at);
   setCamButtons('auto');
-  syncCaption(0);
+  syncCaption(at);
   if (play) v.play(); else v.pause();
   if (scroll) stageEl.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
   document.querySelectorAll('.lcard').forEach((c) => c.classList.toggle('on', c.dataset.id === id));
@@ -188,7 +194,7 @@ function blockItem(b) {
     h('div', null, h('div', { class: 'lab', text: 'Coaching words' }), h('ul', null, d.cues.map((c) => h('li', { text: c })))),
     h('div', null, h('div', { class: 'lab', text: 'Watch out for' }), h('p', { text: d.watch })),
     h('div', { class: 'ad' }, h('div', null, h('b', null, 'Easier (ages 6–8): '), d.easier), h('div', null, h('b', null, 'Harder (9+): '), d.harder)),
-    d.scene && LESSON_BY_ID[d.scene] ? h('div', null, h('button', { class: 'btn small', onclick: () => showLesson(d.scene, { scroll: true }) }, '▶ See it in 3D: ' + LESSON_BY_ID[d.scene].title)) : null);
+    d.scene && LESSON_BY_ID[d.scene] ? h('div', null, h('button', { class: 'btn small', onclick: () => showLesson(d.scene, { scroll: true, at: startAt(d) }) }, '▶ See it in 3D: ' + LESSON_BY_ID[d.scene].title)) : null);
   return h('li', null, h('details', null,
     h('summary', null, h('span', { class: 'mins', text: b.mins + ' min' }), h('span', { text: d.name }), h('span', { class: 'kind', text: KIND[d.kind] })), body));
 }
@@ -280,7 +286,7 @@ function runSession(w, s) {
       h('h2', { text: d.name }), h('div', null, h('span', { class: 'kind', text: KIND[d.kind] }), d.kind === 'warmup' ? h('span', { class: 'lab', text: ` · Round ${round}: repeat as often as you like, press Next when ready` }) : null),
       h('div', { class: 'run-time', id: 'rt', text: fmt(left) }), h('div', { class: 'run-bar' }, h('i', { id: 'rb', style: `width:${100 * (1 - left / total)}%` })),
       h('p', { text: d.how }), h('ul', null, d.cues.map((c) => h('li', { text: c }))),
-      d.scene && LESSON_BY_ID[d.scene] ? h('div', null, h('button', { class: 'btn small', onclick: () => { showLesson(d.scene); close(); stageEl.scrollIntoView({ block: 'start' }); } }, '▶ See it in 3D')) : null,
+      d.scene && LESSON_BY_ID[d.scene] ? h('div', null, h('button', { class: 'btn small', onclick: () => { showLesson(d.scene, { at: startAt(d) }); close(); stageEl.scrollIntoView({ block: 'start' }); } }, '▶ See it in 3D')) : null,
       h('div', { class: 'row' },
         h('button', { class: 'btn', onclick: () => { if (i > 0) { i--; left = blocks[i].mins * 60; round = 1; draw(); } }, disabled: i === 0 }, '◀ Back'),
         h('button', { class: 'btn primary', onclick: () => { paused = !paused; draw(); } }, paused ? '▶ Resume' : '❚❚ Pause'),

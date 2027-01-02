@@ -675,3 +675,6 @@ export const DRILLS = {
     'Skipping the footwork and only swinging the arm. The feet make the shot.',
     'Call only left and right.', 'Call quickly, and add "net" for a volley position.'),
 };
+
+// the repeating move a drill opens in its 3D lesson (see moves.js)
+Object.entries({ 'w-jog': 'jog', 'w-arms': 'armCircles', 'c-stretch': 'quad', 'c-walk': 'quad' }).forEach(([id, m]) => { DRILLS[id].from = m; });

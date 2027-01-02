@@ -365,3 +365,6 @@ export const DRILLS = {
     ['Proud and calm', 'Bow at start and end'], 'Nerves. Do it once for the parent first.',
     'Show two techniques.', 'Add a kiai and a favourite kick.'),
 };
+
+// the repeating move a drill opens in its 3D lesson (see moves.js)
+Object.entries({ 'w-joints': 'armCircles', 'w-jacks': 'jacks', 'w-twist': 'twists', 'w-balance': 'oneLeg', 'w-flex': 'legSwings' }).forEach(([id, m]) => { DRILLS[id].from = m; });

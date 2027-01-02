@@ -197,7 +197,7 @@ export class Viewer {
     lesson.steps.forEach((st, i) => {
       for (const id of ids) {
         const spec = st[id];
-        if (spec && spec.hold !== undefined && spec.hold !== 'none') this.events.push({ t0: this.starts[i], type: 'hold', id, mode: spec.hold });
+        if (spec && spec.hold !== undefined && spec.hold !== 'none') this.events.push({ t0: this.starts[i] + (spec.holdT || 0), type: 'hold', id, mode: spec.hold });
       }
       const list = st.ball ? (Array.isArray(st.ball) ? st.ball : [st.ball]) : [];
       let prevF = null;
@@ -349,6 +349,13 @@ export class Viewer {
     }
   }
 
+  // draws one player; reps.js may first adjust what the timeline says (jumps, swings, stepping feet)
+  _put(id, t, st) {
+    const s = this.adjust ? this.adjust(id, t, st) : st;
+    applyState(this.actors[id], s);
+    if (s.pitch) this.footTurn(this.actors[id], s.pitch, s.pose);
+  }
+
   // pure function of t: places every actor exactly where the timelines say (and sets actor.drib for the dribbling hand)
   _evalActors(t) {
     const o = this._o || (this._o = new Float64Array(NCH)), lo = this._lo || (this._lo = new Float64Array(NCH)), vel = this._vel || (this._vel = [0, 0]), g = this._g || (this._g = {});
@@ -370,12 +377,12 @@ export class Viewer {
         const sHand = p < 0.25 ? sstep(p / 0.25) : 1 - sstep(Math.min(1, (p - 0.25) / 0.7));
         const lowP = lerpPose(state.pose, unpackPose(lo), w);
         const hi = { ...state }, lw = { ...state, pose: lowP };
-        applyState(actor, hi); const hiPos = handWorld(actor, side, new T.Vector3()).add(_up(-0.1));
-        applyState(actor, lw); const loPos = handWorld(actor, side, new T.Vector3()).add(_up(-0.1));
+        this._put(id, t, hi); const hiPos = handWorld(actor, side, new T.Vector3()).add(_up(-0.1));
+        this._put(id, t, lw); const loPos = handWorld(actor, side, new T.Vector3()).add(_up(-0.1));
         state.pose = lerpPose(state.pose, lowP, sHand);
         actor.drib = { p, hiPos, loPos, side };
       }
-      applyState(actor, state);
+      this._put(id, t, state);
     }
   }
 
@@ -399,6 +406,9 @@ export class Viewer {
     if (ev.type === 'flight') return this._flightPos(ev, Math.min(1, Math.max(0, (t - ev.t0) / ev.len)), out);
     return out.set(0, BALL_R, 0);
   }
+
+  // what the close-up (closeup.js) shows besides the arms: the ball and the fingers on it
+  inHand(id) { return [this.ball, ...['r', 'l'].map((s) => this._wraps && this._wraps[id + s]).filter(Boolean)]; }
 
   // hands on the ball: a hand touching the ball spreads its fingers over the ball's surface (its own fingers are hidden meanwhile).
   // Only the holder (or, in a flight, the passer and the receiver) grips it, so a defender's hand next to the ball stays open.

@@ -47,8 +47,8 @@ const punchL = { lu: [-0.1, 0.03, -1], lf: [-0.04, 0.02, -1], ln: [0, -1, 0], lf
 const guardR = { ru: [0.3, -0.7, -0.6], rf: [-0.2, 0.75, -0.6], rn: [-0.6, 0, -0.8], rfist: 1 };
 const guardL = { lu: [-0.3, -0.7, -0.6], lf: [0.2, 0.75, -0.6], ln: [0.6, 0, -0.8], lfist: 1 };
 const palmUpR = { ru: [0.3, -0.75, -0.5], rf: [-0.3, 0.1, -0.95], rn: [0, 1, 0], rfist: 0 };
-const palmFwdR = { ru: [0.1, 0.1, -1], rf: [0.0, 0.3, -1], rn: [0, 0.2, -1], rfist: 0 };   // palm strike: heel of the palm leads
-const hookR = { ru: [0.3, -0.2, -0.95], rf: [0.2, -0.3, -0.9], rn: [0, -1, 0], rfist: 0.7 };
+const palmFwdR = { ru: [0.1, 0.1, -1], rf: [0.0, 0.3, -1], rn: [0, 0.2, -1], rfist: 0, rwb: 76 };   // palm strike: heel of the palm leads
+const hookR = { ru: [0.3, -0.2, -0.95], rf: [0.2, -0.3, -0.9], rn: [0, -1, 0], rfist: 0.7, rwb: -68 };
 const armsDownFlat = { ru: [0.12, -1, 0.05], rf: [0.08, -1, 0.05], rn: [-1, 0, 0], rfist: 0.1, lu: [-0.12, -1, 0.05], lf: [-0.08, -1, 0.05], ln: [1, 0, 0], lfist: 0.1 };
 const armsOut = { ru: [1, 0.05, 0], rf: [1, 0.05, 0], rn: [0, -1, 0], lu: [-1, 0.05, 0], lf: [-1, 0.05, 0], ln: [0, -1, 0] };
 const armsUp = { ru: [0.2, 1, 0], rf: [0.1, 1, 0], rn: [-1, 0, 0], lu: [-0.2, 1, 0], lf: [-0.1, 1, 0], ln: [1, 0, 0] };
@@ -98,7 +98,7 @@ export const POSES = {
   // ---- HAND SHAPES (shown in a plain stand so the hand is easy to see)
   fistShow: { ...armsDownFlat, ...feet(0.075, 0, -0.075, 0, 0.62), ...{ ru: [0.35, -0.5, -0.8], rf: [-0.3, 0.55, -0.8], rn: [-0.6, 0.3, -0.75], rfist: 1 } },
   palmShow: { ...armsDownFlat, ...feet(0.075, 0, -0.075, 0, 0.62), ...{ ru: [0.35, -0.5, -0.8], rf: [-0.3, 0.55, -0.8], rn: [-0.6, 0.3, -0.75], rfist: 0 } },
-  hookShow: { ...armsDownFlat, ...feet(0.075, 0, -0.075, 0, 0.62), ...{ ru: [0.35, -0.5, -0.8], rf: [-0.1, -0.2, -0.95], rn: [0, -1, 0], rfist: 0.75 } },
+  hookShow: { ...armsDownFlat, ...feet(0.075, 0, -0.075, 0, 0.62), ...{ ru: [0.35, -0.5, -0.8], rf: [-0.1, -0.2, -0.95], rn: [0, -1, 0], rfist: 0.75, rwb: -68 } },
 
   // ---- STRIKES from a stand-in-place horse stance (arms only differ)
   chamberFists: { ...fistWaist, ...ik({ r: [0.38, -0.4, 0], l: [-0.38, -0.4, 0], rp: [0.6, 0, -1], lp: [-0.6, 0, -1] }) },
@@ -125,10 +125,10 @@ export const POSES = {
   kneeUp: { ...fistWaist, ...ik({ r: [0.08, -0.3, -0.25], l: [-0.075, -0.62, 0], rp: [0, 0.3, -1] }), rfp: -15 },
   // balance pose "crane" (du li): one leg bent, knee up, hands guarding (and a hook hand at the side)
   crane: { ...ik({ r: [0.08, -0.22, -0.16], l: [-0.075, -0.62, 0], rp: [0.1, 0.3, -1] }), rfp: -25,
-    ru: [0.2, -0.2, -0.95], rf: [-0.3, 0.8, -0.5], rn: [0, 0, -1], rfist: 0, lu: [-0.7, -0.7, 0.1], lf: [-0.4, -0.5, -0.7], ln: [0, -1, 0], lfist: 0.8 },
+    ru: [0.2, -0.2, -0.95], rf: [-0.3, 0.8, -0.5], rn: [0, 0, -1], rfist: 0, lu: [-0.7, -0.7, 0.1], lf: [-0.4, -0.5, -0.7], ln: [0, -1, 0], lfist: 0.8, lwb: -60 },
 
   // ---- JUMPS (small, safe: both feet, no flips)
-  jumpUp: { ...armsUp, lift: 0.18, lean: -2, ...ik({ r: [0.1, -0.5, 0.06], l: [-0.1, -0.5, 0.06], rp: [0.2, 0, -1], lp: [-0.2, 0, -1] }), rfp: -20, lfp: -20 },
+  jumpUp: { ...armsUp, lean: -2, ...ik({ r: [0.1, -0.5, 0.06], l: [-0.1, -0.5, 0.06], rp: [0.2, 0, -1], lp: [-0.2, 0, -1] }), rfp: -20, lfp: -20 },
   landSoft: { ...fistWaist, lean: 12, ...ik({ r: [0.2, -0.4, 0], l: [-0.2, -0.4, 0], rp: [0.3, 0, -1], lp: [-0.3, 0, -1] }) },
   crouchLoad: { ru: [0.25, -0.5, 0.7], rf: [0.1, -0.3, 0.9], rn: [-1, 0, 0], lu: [-0.25, -0.5, 0.7], lf: [-0.1, -0.3, 0.9], ln: [1, 0, 0], lean: 18, ...ik({ r: [0.15, -0.36, 0.0], l: [-0.15, -0.36, 0.0], rp: [0.2, 0, -1], lp: [-0.2, 0, -1] }) },
 

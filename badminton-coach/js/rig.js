@@ -3,6 +3,9 @@
 //   torso frame / pelvis frame:  x = player's right, y = up, z = BACK (the player faces -z).
 // That makes poses easy to write ("upper arm points right-and-up") and safe to blend (lerp + normalise).
 /* global THREE */
+import { Hold, octHandle } from './hold.js';
+import { LIT } from './closeup.js';
+
 const T = THREE;
 const D2R = Math.PI / 180;
 const UP = new T.Vector3(0, 1, 0);
@@ -11,10 +14,11 @@ export const LEN = { thigh: 0.33, shin: 0.31, sole: 0.06, torso: 0.42, upper: 0.
 
 // Direction-vector keys (blended with lerp + normalise) and scalar keys (plain lerp).
 export const VEC_KEYS = ['ru', 'rf', 'rr', 'rn', 'lu', 'lf', 'rth', 'rsh', 'lth', 'lsh'];
-export const NUM_KEYS = ['lean', 'twist', 'tilt', 'hp', 'lift', 'rfy', 'lfy', 'hy'];
+// gr: how the racket is held, 0 handshake grip to 1 thumb flat on the wide side; gl: 0 firm to 1 loose fingers; gp: the palm turned further round the handle (degrees), for showing a wrong grip
+export const NUM_KEYS = ['lean', 'twist', 'tilt', 'hp', 'lift', 'rfy', 'lfy', 'hy', 'gr', 'gl', 'gp'];
 
 export const BASE_POSE = {
-  lean: 0, twist: 0, tilt: 0, hp: 0, lift: 0, rfy: 0, lfy: 0, hy: 0,
+  lean: 0, twist: 0, tilt: 0, hp: 0, lift: 0, rfy: 0, lfy: 0, hy: 0, gr: 0, gl: 0, gp: 0,
   ru: [0.2, -1, 0.05], rf: [0.05, -0.4, -1], rr: [0, 0.7, -1], rn: [0, 0.7, 0.7 * -1],
   lu: [-0.2, -1, 0.05], lf: [-0.05, -0.8, -0.5],
   rth: [0.05, -1, 0], rsh: [0, -1, 0.02], lth: [-0.05, -1, 0], lsh: [0, -1, 0.02],
@@ -95,12 +99,9 @@ let _strings;
 export function makeRacket(frameColor = '#e9462f') {
   _strings = _strings || stringTexture();
   const g = new T.Group();
-  const handle = cyl(0.016, 0.018, 0.19, mat('#2a2f33', 0.9));
-  handle.position.y = 0.075; // grip centre ~ origin; handle runs from -0.02 to 0.17
-  g.add(handle);
-  const cap = ball(0.02, mat('#2a2f33', 0.9), 10, 8);
-  cap.position.y = -0.02;
-  g.add(cap);
+  g.add(octHandle(0.0175, 0.0148, -0.052, 0.15, mat('#2a2f33', 0.9))); // grip centre ~ origin
+  const cone = cyl(0.008, 0.0145, 0.03, mat('#c9ced3', 0.4, 0.4), 12); cone.position.y = 0.163; g.add(cone);
+  g.userData.lit = LIT(0.0175, 0.0148, -0.05, 0.148); g.add(g.userData.lit.flat, g.userData.lit.edge);
   const shaft = cyl(0.007, 0.007, 0.27, mat('#c9ced3', 0.35, 0.6), 8);
   shaft.position.y = 0.3;
   g.add(shaft);
@@ -150,39 +151,6 @@ function makeHand(m, size = 1, curl = 0.5, side = 1) {
   g.add(th);
   g.scale.setScalar(size * 1.15);
   return g;
-}
-
-// Grip fingers: the four fingers and the thumb wrap around the racket handle (handle axis = racket local Y).
-// Built in the racket's own frame so they move with the racket. Radii are the handle (1.7 cm) plus the finger (0.75 cm).
-const GRIP_R = 0.0245, GRIP_FINGER_Y = [0.03, 0.012, -0.006, -0.024];
-function buildGrip(m) {
-  const g = new T.Group();
-  g.userData.fingers = [];
-  for (let i = 0; i < 4; i++) {
-    const segs = [limbMesh(0.0075, m), limbMesh(0.007, m)];
-    const joints = [ball(0.0078, m, 8, 6), ball(0.0072, m, 8, 6)];
-    segs.forEach((x) => g.add(x)); joints.forEach((x) => g.add(x));
-    g.userData.fingers.push({ segs, joints });
-  }
-  const tseg = [limbMesh(0.0092, m), limbMesh(0.0085, m)];
-  const tjoint = [ball(0.0098, m, 8, 6), ball(0.009, m, 8, 6)];
-  tseg.forEach((x) => g.add(x)); tjoint.forEach((x) => g.add(x));
-  g.userData.thumb = { segs: tseg, joints: tjoint };
-  return g;
-}
-// place the wrap: a0 is the angle (in the handle's cross-section) of the palm side, measured in the racket's xz plane
-function placeGrip(g, a0) {
-  const P = (a, y, r) => new T.Vector3(r * Math.cos(a), y, r * Math.sin(a));
-  g.userData.fingers.forEach((f, i) => {
-    const y = GRIP_FINGER_Y[i], s0 = a0 + 0.25, s1 = s0 + 1.2, s2 = s1 + 0.95;
-    const p0 = P(s0, y, GRIP_R), p1 = P(s1, y, GRIP_R), p2 = P(s2, y, GRIP_R);
-    setLimb(f.segs[0], p0, p1); setLimb(f.segs[1], p1, p2);
-    f.joints[0].position.copy(p1); f.joints[1].position.copy(p2);
-  });
-  const th = g.userData.thumb, ta = a0 + Math.PI;
-  const t0 = P(ta, 0.0, GRIP_R), t1 = P(ta - 0.35, 0.028, GRIP_R), t2 = P(ta - 0.6, 0.046, GRIP_R + 0.004);
-  setLimb(th.segs[0], t0, t1); setLimb(th.segs[1], t1, t2);
-  th.joints[0].position.copy(t1); th.joints[1].position.copy(t2);
 }
 
 export function createActor(o = {}) {
@@ -275,10 +243,10 @@ export function createActor(o = {}) {
   torso.add(rUp, rFo, lUp, lFo, rSl, lSl, rSh, lSh, rElb, lElb, rHand, lHand);
   const racket = makeRacket(o.racket || '#e9462f');
   torso.add(racket);
-  // the racket hand: palm stays, fingers and thumb are replaced by the wrap round the handle
-  const gripMesh = buildGrip(mSkin);
-  racket.add(gripMesh); racket.userData.grip = gripMesh;
-  for (let k = 1; k <= 5; k++) rHand.children[k].visible = false;
+  // the racket hand is rebuilt round the handle for every pose (hold.js); the open hand shows only when there is no racket
+  const hold = new Hold(mSkin);
+  racket.add(hold.g); racket.userData.hold = hold;
+  rHand.visible = false;
 
   // legs in pelvis space: shorts over a skin leg, white sock, rounded shoe
   const rTh = mk(0.066, 0.084, mShorts), lTh = mk(0.066, 0.084, mShorts);
@@ -402,7 +370,7 @@ export function applyState(actor, st) {
   actor.root.rotation.y = st.face * D2R;
 
   actor.torso.rotation.set(-p.lean * D2R, p.twist * D2R, -p.tilt * D2R);
-  actor.head.rotation.set(p.hp * D2R, 0, 0);
+  actor.head.rotation.set(p.hp * D2R, p.hy * D2R, 0);
 
   const { parts } = actor;
   actor.scaler.position.y = (L.dy + p.lift) * s;
@@ -447,12 +415,7 @@ export function applyState(actor, st) {
   const xx = V.x.copy(ax).cross(nm).normalize();
   V.m.makeBasis(xx, ax, nm);
   actor.racket.quaternion.setFromRotationMatrix(V.m);
-  actor.racket.position.copy(parts.rHand.position);
-  if (actor.racket.userData.grip) {
-    // palm side: where the wrist is, in the racket's frame (the handle axis is its Y)
-    const pl = wrR.clone().sub(actor.racket.position).applyQuaternion(actor.racket.quaternion.clone().invert());
-    placeGrip(actor.racket.userData.grip, Math.atan2(pl.z, pl.x));
-  }
+  actor.racket.userData.hold.place(actor.racket, wrR, dirOf(p.rf, V.c), { style: p.gr, loose: p.gl, turn: p.gp });
   actor.root.updateMatrixWorld(true);
   // diagnostics: ankle / knee / hip in pelvis space and the ankles in the world
   const dbg = actor.dbg || (actor.dbg = { ankW: { R: new T.Vector3(), L: new T.Vector3() }, kneeW: { R: new T.Vector3(), L: new T.Vector3() }, hipW: { R: new T.Vector3(), L: new T.Vector3() } });

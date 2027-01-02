@@ -77,6 +77,7 @@ function ellipsoid(rx, ry, rz, m, w = 20, h = 14) {
   return mesh;
 }
 
+const mix2 = (a, b, u) => a + (b - a) * u;
 // A hand: palm, four two-part fingers and a thumb. Local axes: fingers +y, palm faces -z. The right thumb is on -x, the left on +x.
 // setCurl(c): 0 flat and open, 1 tight fist with the thumb folded over.
 function makeHand(m, size = 1, side = 1) {
@@ -99,9 +100,9 @@ function makeHand(m, size = 1, side = 1) {
   g.scale.setScalar(size * 1.15);
   let last = -1;
   g.userData.setCurl = (curl) => {
-    curl = Math.max(0, Math.min(1, curl));
-    if (Math.abs(curl - last) < 0.004) return;
-    last = curl;
+    curl = Math.max(0, Math.min(1, curl)); const tuck = g.userData.tuck ? 10 : 0;
+    if (Math.abs(curl + tuck - last) < 0.004) return;
+    last = curl + tuck;
     const w = Math.max(0, (curl - 0.6) / 0.4);   // past curl 0.6 the far joint keeps folding, so a full fist puts the fingertips on the palm instead of leaving a claw
     for (const { f, j, i } of fing) {
       j.rotation.x = -(0.25 + curl * 1.3 + w * 0.75);
@@ -111,6 +112,10 @@ function makeHand(m, size = 1, side = 1) {
     th.rotation.z = side * (0.75 - curl * 1.05);
     th.rotation.x = -0.25 - curl * 0.95;
     tj.rotation.x = -0.3 - curl * 0.5;
+    const o = tuck ? 0 : w; // closing, the thumb comes round the outside and lies across the first two fingers
+    th.position.set(-side * (0.034 - 0.001 * o), 0.004 - 0.022 * o, -0.004 - 0.018 * o); tj.rotation.z = -side * 0.95 * o;
+    if (o) { th.rotation.z = side * mix2(0.12, -0.45, o); th.rotation.x = mix2(-0.82, -0.72, o); tj.rotation.x = mix2(-0.6, 0.55, o); }
+    if (tuck) { th.rotation.z = -side * 1.2; th.rotation.x = -0.05; tj.rotation.x = 0; } // the mistake: the thumb lies under the fingers
   };
   g.userData.setCurl(0.45);
   return g;
@@ -267,7 +272,8 @@ const dirOf = (arr, out) => out.set(arr[0], arr[1], arr[2]).normalize();
 const sstep = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
 
 // two-bone solver: knee for a hip and an ankle target. The knee bends towards (foot yaw + ky); pushed up if that is degenerate.
-function solveLeg(hip, target, fy, ky) {
+// kd (optional): the direction the knee points, when a toe direction cannot say it (a heel pulled up behind: knee down)
+function solveLeg(hip, target, fy, ky, kd) {
   const d = new T.Vector3().subVectors(target, hip);
   let dist = d.length();
   const maxR = (LEN.thigh + LEN.shin) * 0.9985, minR = 0.1;
@@ -277,7 +283,7 @@ function solveLeg(hip, target, fy, ky) {
   const a = (LEN.thigh * LEN.thigh - LEN.shin * LEN.shin + dist * dist) / (2 * dist);
   const hgt = Math.sqrt(Math.max(LEN.thigh * LEN.thigh - a * a, 0));
   const ang = (fy + ky) * D2R;
-  const pole = new T.Vector3(-Math.sin(ang), 0, -Math.cos(ang));
+  const pole = kd ? new T.Vector3(...kd) : new T.Vector3(-Math.sin(ang), 0, -Math.cos(ang));
   pole.addScaledVector(dir, -pole.dot(dir));
   const pl = pole.length();
   if (pl < 0.4) {
@@ -302,7 +308,7 @@ function legs(p, gait) {
       t.x += gait.mx * c * S; t.z += gait.mz * c * S; t.y += lift * 0.17 * gait.amp;
     }
   }
-  const R = solveLeg(hipR, tr, p.rfy, p.rky), L = solveLeg(hipL, tl, p.lfy, p.lky);
+  const R = solveLeg(hipR, tr, p.rfy, p.rky, p.rkd), L = solveLeg(hipL, tl, p.lfy, p.lky, p.lkd);
   out.kneeR = R.knee; out.ankR = R.ankle; out.kneeL = L.knee; out.ankL = L.ankle;
   out.hipR = hipR; out.hipL = hipL;
   const hard = Math.min(out.ankR.y, out.ankL.y), soft = smin(out.ankR.y, out.ankL.y, 0.08);

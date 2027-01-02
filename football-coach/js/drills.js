@@ -746,3 +746,6 @@ export const DRILLS = {
     'Standing up before the third step. Stay low and fast.',
     'Sprint 3 m only.', 'Start from sitting, or turn and go on the whistle.'),
 };
+
+// the repeating move a drill opens in its 3D lesson (see moves.js)
+Object.entries({ 'w-legs': 'legSwings', 'c-stretch': 'quad', 'f-lunge': 'lunges', 'f-sidelunge': 'sideLunges' }).forEach(([id, m]) => { DRILLS[id].from = m; });

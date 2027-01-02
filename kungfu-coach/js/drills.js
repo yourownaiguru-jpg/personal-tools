@@ -519,3 +519,6 @@ export const DRILLS = {
     'Leaving a mess. Tidy up together.',
     'Let the child hand out the water.', 'Child leads the closing.'),
 };
+
+// the repeating move a drill opens in its 3D lesson (see moves.js)
+Object.entries({ 'w-joints': 'armCircles', 'w-jacks': 'jacks' }).forEach(([id, m]) => { DRILLS[id].from = m; });

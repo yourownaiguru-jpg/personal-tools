@@ -74,9 +74,10 @@ export const LESSONS = [
     actors: { A: { ...ACT.A, ...bare } }, init: { A: K(0, 0, 'attention') },
     steps: [
       { cap: 'Open hand', txt: 'Start with a flat, open hand. Fingers straight, thumb out.', dur: 0.8, hold: 2.2, A: { pose: 'handsOpenOut' }, cam: { at: [0, 1.12, -0.3], d: 1.5, az: 165, el: 8 } },
-      { cap: 'Roll the fingers in', txt: 'Curl the fingers into the palm, starting with the little finger. Make a tight ball, like holding a small apple.', dur: 0.9, hold: 2.6, A: { pose: 'handsFist' }, cam: { at: [0, 1.12, -0.3], d: 1.5, az: 165, el: 8 } },
-      { cap: 'Thumb OUTSIDE', txt: 'Fold the thumb across the front of the fingers. Never tuck the thumb inside the fist, because it can get hurt.', dur: 0.6, hold: 3.0, A: { pose: 'handsFist' }, cam: { at: [0, 1.12, -0.3], d: 1.2, az: 150, el: 14 } },
-      { cap: 'Punch with the first two knuckles', txt: 'The flat front of the fist (the first two knuckles) makes contact. The back of your hand and wrist make one straight line.', dur: 0.9, hold: 3.0, A: { pose: 'fistsPunch' }, cam: { at: [0, 1.1, -0.35], d: 1.8, az: 60, el: 8 } },
+      { cap: 'Roll the fingers in', txt: 'Curl the fingers into the palm, starting with the little finger. Make a tight ball, like holding a small apple.', dur: 1.4, hold: 2.4, A: { pose: 'handsFist' }, cam: { at: [0, 1.12, -0.3], d: 1.5, az: 165, el: 8 } },
+      { cap: 'Thumb OUTSIDE', hand: { title: 'Thumb across the front', note: 'Over the fingers, never under', on: 'rHand', az: 205, el: 20, big: true }, txt: 'Fold the thumb across the front of the fingers. Never tuck the thumb inside the fist, because it can get hurt.', dur: 0.6, hold: 3.0, A: { pose: 'handsFist' }, cam: { at: [0, 1.12, -0.3], d: 1.2, az: 150, el: 14 } },
+      { cap: '✗ Not like this: thumb inside', txt: 'A thumb tucked under the fingers can be badly hurt when the fist lands. Open the hand and fold it again.', bad: true, dur: 0.3, hold: 2.8, A: { pose: 'handsFist' }, hand: { title: 'Thumb trapped inside', on: 'rHand', az: 205, el: 20, big: true, tuck: true, bad: true }, cam: { at: [0, 1.12, -0.3], d: 1.9, az: 150, el: 14 } },
+      { hand: { title: 'These two knuckles hit', note: 'Wrist straight', on: 'rHand', az: 20, el: 42, big: true, d: 0.48, dots: [[-0.026, 0.033, 0.003], [-0.009, 0.034, 0.003]] }, cap: 'Punch with the first two knuckles', txt: 'The flat front of the fist (the first two knuckles) makes contact. The back of your hand and wrist make one straight line.', dur: 0.9, hold: 3.0, A: { pose: 'fistsPunch' }, cam: { at: [0, 1.1, -0.35], d: 1.8, az: 60, el: 8 } },
       { cap: 'Loose, then tight', txt: 'Keep the hands relaxed. Squeeze the fist only at the moment of contact with a pad or bag, then relax again. Wear gloves or hand wraps for pad and bag work.', dur: 0.8, hold: 3.0, A: { pose: 'ready' }, cam: CAM.front },
     ],
   },
@@ -165,6 +166,12 @@ export const LESSONS = [
     id: 'jab', title: 'The jab', cam: CAM.side,
     blurb: 'The straight punch with the front hand: fast, straight and back to the guard.',
     actors: pick('A', 'P'), init: { A: K(0, 0, 'ready'), P: PX(-1.22, 'mittsHigh') },
+    again: { txt: 'Now all of it without stopping: once slowly with the words, then at real speed. Say the words aloud, then copy it.', cam: { at: 'A', d: 3.8, az: 95, el: 7 }, trace: 'lHand', pathFrom: 1, pathTo: 2, steps: [
+      { of: 'init', dur: 0.4, hold: 0.3, say: 'Guard up' },
+      { of: 1, dur: 0.16, hold: 0, say: 'Push and turn' },
+      { of: 2, dur: 0.13, hold: 0.06, say: 'Turn the fist over' },
+      { of: 3, dur: 0.25, hold: 0.6, say: 'Snap it back' },
+    ] },
     steps: [
       { cap: 'Start in guard', txt: 'The jab is the front (left) hand. It is your quick, light "hello" punch: fast out and fast back.', dur: 0.8, hold: 2.4, A: { pose: 'ready' }, prints: { A: { R: 'back', L: 'front' } } },
       { cap: 'Push and turn', txt: 'Push gently off the back foot and turn the front shoulder forward. The fist starts to move straight toward the target.', dur: 0.7, hold: 1.6, A: { pose: 'jabHalf' } },
@@ -180,6 +187,13 @@ export const LESSONS = [
     id: 'cross', title: 'The cross', cam: CAM.side,
     blurb: 'The straight punch with the back hand: it starts from the ground, so the foot and hip turn too.',
     actors: pick('A', 'P'), init: { A: K(0, 0, 'ready'), P: PX(-1.22, 'mittsHigh') },
+    again: { txt: 'Now all of it without stopping: once slowly with the words, then at real speed. Say the words aloud, then copy it.', cam: { at: 'A', d: 3.8, az: 95, el: 7 }, trace: 'rHand', pathFrom: 2, pathTo: 3, steps: [
+      { of: 'init', dur: 0.4, hold: 0.3, say: 'Guard up' },
+      { of: 1, dur: 0.25, hold: 0, say: 'Sit into the back leg' },
+      { of: 2, dur: 0.18, hold: 0, say: 'Foot, hip, shoulder' },
+      { of: 3, dur: 0.14, hold: 0.08, say: 'Punch straight' },
+      { of: 4, dur: 0.32, hold: 0.6, say: 'Back to guard' },
+    ] },
     steps: [
       { cap: 'Start in guard', txt: 'The cross is thrown with the back (right) hand. It is slower than the jab but strongest, because the whole body turns.', dur: 0.8, hold: 2.4, A: { pose: 'ready' }, prints: { A: { R: 'back', L: 'front' } } },
       { cap: 'Load: sit into the back leg', txt: 'Bend the back knee a touch and turn the chest slightly toward the right. Rear fist stays at the chin.', dur: 0.6, hold: 1.6, A: { pose: 'crossLoad' } },
@@ -195,6 +209,12 @@ export const LESSONS = [
     id: 'hook', title: 'The hook', cam: CAM.hookQ,
     blurb: 'A curved punch with the front hand to a side pad. Always aimed at pads or a bag, never at a head.',
     actors: pick('A', 'P'), init: { A: K(0, 0, 'ready'), P: PX(-1.12, 'mittsSide') },
+    again: { txt: 'Now all of it without stopping: once slowly with the words, then at real speed. Say the words aloud, then copy it.', cam: { at: 'A', d: 3.6, az: -110, el: 14 }, trace: 'lHand', pathFrom: 2, pathTo: 2, steps: [
+      { of: 'init', dur: 0.4, hold: 0.3, say: 'Guard up' },
+      { of: 1, dur: 0.3, hold: 0, say: 'Elbow up and out' },
+      { of: 2, dur: 0.2, hold: 0.1, say: 'Turn on the front foot' },
+      { of: 4, dur: 0.35, hold: 0.6, say: 'Back to guard' },
+    ] },
     steps: [
       { cap: 'The hook is a curve', txt: 'The front hand comes in a short arc, like closing a door. We aim only at a side pad held by the parent, never at a person.', dur: 0.8, hold: 2.6, A: { pose: 'ready' }, cam: CAM.hookQ },
       { cap: 'Load: elbow up and out', txt: 'Lift the elbow to about shoulder height, fist level with the elbow, forearm across. Turn the chest slightly to your right to load.', dur: 0.7, hold: 2.4, A: { pose: 'hookLoad' }, cam: CAM.hookQ },
@@ -209,6 +229,12 @@ export const LESSONS = [
     id: 'uppercut', title: 'The uppercut', cam: CAM.side,
     blurb: 'An upward punch with the back hand to a low pad held by the parent.',
     actors: pick('A', 'P'), init: { A: K(0, 0, 'ready'), P: PX(-1.12, 'mittsLow') },
+    again: { txt: 'Now all of it without stopping: once slowly with the words, then at real speed. Say the words aloud, then copy it.', cam: { at: 'A', d: 3.8, az: 95, el: 7 }, trace: 'rHand', pathFrom: 2, pathTo: 2, steps: [
+      { of: 'init', dur: 0.4, hold: 0.3, say: 'Guard up' },
+      { of: 1, dur: 0.3, hold: 0, say: 'Dip' },
+      { of: 2, dur: 0.2, hold: 0.1, say: 'Drive up from the legs' },
+      { of: 3, dur: 0.35, hold: 0.6, say: 'Back to guard' },
+    ] },
     steps: [
       { cap: 'Upward, to a low mitt', txt: 'The parent holds a mitt low, palm facing up toward your fist. Uppercuts travel up the middle, to the pad, not to a head.', dur: 0.8, hold: 2.6, A: { pose: 'ready' }, cam: CAM.side },
       { cap: 'Dip', txt: 'Bend the knees and drop the back shoulder a little. The fist drops slightly, palm facing you.', dur: 0.7, hold: 2.2, A: { pose: 'uppercutLoad' }, knees: ['A'] },
@@ -222,6 +248,13 @@ export const LESSONS = [
     id: 'slip', title: 'Defence: slip', cam: CAM.frontQ,
     blurb: 'Move your head off the line by bending the knees and tilting the body (practised with a slow, pretend punch).',
     actors: pick('A', 'P'), init: { A: K(0, 0, 'ready'), P: PX(-1.22, 'mittsHigh') },
+    again: { txt: 'Now all of it without stopping: once slowly with the words, then at real speed. Say the words aloud, then copy it.', cam: { at: 'A', d: 3.6, az: 125, el: 10 }, steps: [
+      { of: 'init', dur: 0.4, hold: 0.3, say: 'Guard up' },
+      { of: 1, dur: 0.28, hold: 0.15, say: 'Slip right' },
+      { of: 2, dur: 0.28, hold: 0.15, say: 'Middle' },
+      { of: 3, dur: 0.28, hold: 0.15, say: 'Slip left' },
+      { of: 2, dur: 0.28, hold: 0.5, say: 'Middle' },
+    ] },
     steps: [
       { cap: 'A pretend punch comes', txt: 'The parent slowly pushes a hand or mitt past your shoulder. It must stop well short of your face: no contact.', dur: 0.8, hold: 2.4, A: { pose: 'ready' }, cam: CAM.frontQ },
       { cap: 'Slip to the right', txt: 'Bend the knees, turn the shoulders and move the head a hand-width to the side of the line. Keep your eyes on your partner and your hands up.', dur: 0.7, hold: 2.8, A: { pose: 'slipRight' }, cam: CAM.frontQ, knees: ['A'] },
@@ -262,6 +295,13 @@ export const LESSONS = [
     id: 'combo', title: 'Combinations: 1-2 and 1-2-3', cam: CAM.sideP,
     blurb: 'Link punches with footwork: jab, cross, then hook or step away.',
     actors: pick('A', 'P'), init: { A: K(0, 0, 'ready'), P: PX(-1.22, 'mittsHigh') },
+    again: { txt: 'Now all of it without stopping: once slowly with the words, then at real speed. Say the words aloud, then copy it.', cam: { at: [0, 0.95, -0.4], d: 4.8, az: 80, el: 8 }, steps: [
+      { of: 'init', dur: 0.4, hold: 0.3, say: 'Guard up' },
+      { of: 1, dur: 0.24, hold: 0.06, say: '1: jab' },
+      { of: 2, dur: 0.28, hold: 0.06, say: '2: cross' },
+      { of: 3, dur: 0.34, hold: 0.08, say: '3: hook' },
+      { of: 4, dur: 0.5, hold: 0.6, say: 'Step away' },
+    ] },
     steps: [
       { cap: 'Numbers are punches', txt: '1 = jab, 2 = cross, 3 = lead hook, 4 = back hand to the body or uppercut. A coach calls the numbers; you throw them.', dur: 0.8, hold: 2.8, A: { pose: 'ready' } },
       { cap: '"1": jab', txt: 'Straight and light, back to guard.', dur: 0.5, hold: 1.8, A: { pose: 'jabOut' } },
@@ -308,24 +348,27 @@ export const LESSONS = [
     steps: [
       { cap: 'Choose the length', txt: 'Stand on the middle of the rope: the handles should reach your armpits. Too long and it drags, too short and you trip.', dur: 0.8, hold: 2.8, A: { pose: 'ropeReady' } },
       { cap: 'Elbows in, wrists out', txt: 'Hold the handles by your hips, elbows close to your ribs. The rope turns from the wrists, not big arm circles.', dur: 0.8, hold: 2.6, A: { pose: 'ropeReady' }, cam: CAM.front },
-      { cap: 'Small hop, balls of the feet', txt: 'Hop just a finger-width off the floor, landing on the balls of both feet with soft knees, as the rope passes under.', dur: 0.4, hold: 1.2, A: { pose: 'ropeUp' }, cam: CAM.side },
-      { cap: 'Land softly', txt: 'Land quietly, knees soft. If you hear loud thumps, hop lower. Start with 20 hops, then rest.', dur: 0.4, hold: 2.0, A: { pose: 'ropeReady' }, cam: CAM.side },
+      { cap: 'Small hops, balls of the feet', txt: 'Hop just a finger-width off the floor, as the rope passes under. Land on the balls of both feet with soft knees. Only the wrists turn the rope.', move: 'ropeHops' },
+      { cap: 'Quiet feet', txt: 'Land quietly. If you hear loud thumps, hop lower. Start with 20 hops, then rest.', dur: 0.5, hold: 2.0, A: { pose: 'ropeReady' }, cam: CAM.side },
     ],
   },
 
   // ------------------------------------------------------------------ WARM-UP
   {
     id: 'warmup', title: 'Warm-up moves', cam: CAM.front, gait: false,
-    blurb: 'Jog, jumping jacks, arm circles, high knees, twists and leg swings before every session.',
+    blurb: 'Each move at real speed, then slowly, then together with a counter. Before every session.',
     actors: { A: { ...ACT.A, ...bare } }, init: { A: K(0, 0, 'stand') },
+    // `move` names a repeating move in moves.js. Tap "Keep repeating" on the picture to stay on one move.
     steps: [
-      { cap: 'Light jogging', txt: 'Jog gently around the room for 1 minute. Soft feet, relaxed arms.', dur: 0.8, hold: 2.0, A: { pose: 'highKnee' } },
-      { cap: 'High knees', txt: 'Lift the knees to hip height, quick and light, on the balls of the feet.', dur: 0.5, hold: 1.5, A: { pose: 'highKneeL' } },
-      { cap: 'Jumping jacks', txt: 'Jump the feet wide and the hands up, then back. Land softly.', dur: 0.6, hold: 1.8, A: { pose: 'jackOpen' } },
-      { cap: 'Arm circles', txt: 'Big slow circles forward and back to warm the shoulders.', dur: 0.8, hold: 2.4, A: { pose: 'armsSide' } },
-      { cap: 'Torso twists', txt: 'Turn the upper body from side to side with the arms out, keeping the hips facing front.', dur: 0.8, hold: 2.4, A: { pose: 'twistStretch' } },
-      { cap: 'Lunge walks', txt: 'Step into a lunge, front knee over the ankle, back knee near the floor, upright body, hands up. 5 each side.', dur: 0.9, hold: 2.4, A: { pose: 'lungeWalk' }, cam: CAM.side },
-      { cap: 'Shadow boxing, slowly', txt: 'Finish with 1 minute of slow, light shadow boxing: stance, jab, cross, step, guard.', dur: 0.9, hold: 2.4, A: { pose: 'ready' }, cam: CAM.q },
+      { cap: 'Light jogging', txt: 'Jog gently around the room for 1 minute. Soft feet, relaxed arms.', move: 'jog' },
+      { cap: 'High knees', txt: 'Lift the knees to hip height, quick and light, on the balls of the feet.', move: 'highKnees' },
+      { cap: 'Jumping jacks', txt: 'Jump the feet wide and the hands up, then back. Land softly.', move: 'jacks' },
+      { cap: 'Arm circles', txt: 'Big slow circles forward and back to warm the shoulders.', move: 'armCircles' },
+      { cap: 'Torso twists', txt: 'Turn the upper body from side to side with the arms out, keeping the hips facing front.', move: 'twists' },
+      { cap: 'Lunges', txt: 'Step into a lunge, front knee over the ankle, back knee near the floor, upright body. 5 each side.', move: 'lunges' },
+      { cap: 'Shadow boxing, slowly', txt: 'Finish with 1 minute of slow, light shadow boxing: jab, hands home, cross, hands home. Breathe out on each punch.', move: 'shadowBox' },
+      { cap: 'Cool-down: shoulder', txt: 'After the session: one arm straight across your chest, hug it in with the other. 15 seconds each side.', move: 'shoulder' },
+      { cap: 'Cool-down: calf', txt: 'After the session: one foot far behind, heel flat on the floor, front knee bent. 15 seconds each leg.', move: 'calf' },
     ],
   },
 
