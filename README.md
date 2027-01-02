@@ -46,6 +46,7 @@ repeatable task. See [`skills/README.md`](./skills/README.md) for the list and i
 | Skill | What it does |
 |---|---|
 | [`email-10cs-review/`](./skills/email-10cs-review) | Reviews a draft email against the 10 C's of communication, scores it and returns an improved draft. **[Download ZIP](./skills/email-10cs-review.zip)** |
+| [`3d-shorts-animator/`](./skills/3d-shorts-animator) | Makes vertical animated videos with code: story shorts and true 3D sports moves, with a starter project. **[Download ZIP](./skills/3d-shorts-animator.zip)** |
 
 ## Site pages
 
