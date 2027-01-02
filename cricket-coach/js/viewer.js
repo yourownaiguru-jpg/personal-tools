@@ -5,6 +5,7 @@ import { NCH, buildTrack, unpackPose } from './timeline.js';
 import { buildHall, buildLights, buildMark, makeLabel, layoutLabels, tubeFor } from './world.js';
 import { POSES } from './poses.js';
 import { Look, PRESETS } from './fx.js';
+import { trail } from './footlook.js';
 
 const T = THREE;
 const D2R = Math.PI / 180;
@@ -100,7 +101,7 @@ export class Viewer {
     if (this.look) { this.look.clearBlobs(); this.look.addBlob(this.ball, 0.12, { fade: true, opacity: 0.45 }); }
     this.actors = {};
     for (const [id, cfg] of Object.entries(lesson.actors || {})) {
-      const a = createActor(cfg);
+      const a = createActor({ ...cfg, fine: !Object.keys(this.actors).length });
       a.id = id;
       setBallKind(a.held, lesson.ball || 'red');
       if (cfg.label) {
@@ -180,7 +181,7 @@ export class Viewer {
     this.markGroups = lesson.steps.map((st, k) => {
       const g = new T.Group();
       (st.marks || []).forEach((m) => g.add(buildMark(m)));
-      if (st.footprints !== false) this._footprints(g, k, ids);
+      if (st.footprints && !st.foot) this._footprints(g, k, ids);
       g.visible = false;
       this.marksRoot.add(g);
       return g;
@@ -231,25 +232,8 @@ export class Viewer {
 
   // numbered footprints along each actor's path in this step: 1, 2, 3 ... alternating right (blue) and left (orange)
   _footprints(g, k, ids) {
-    for (const id of ids) {
-      const a = k === 0 ? this.startStates[id] : this.stepStates[k - 1][id], b = this.stepStates[k][id];
-      const dist = Math.hypot(b.x - a.x, b.z - a.z);
-      if (dist < 0.45) continue;
-      const n = Math.max(2, Math.min(8, Math.round(dist / 0.55)));
-      const ang = Math.atan2(b.x - a.x, b.z - a.z);
-      for (let q = 1; q <= n; q++) {
-        const f = q / n, right = q % 2 === 1;
-        const side = (right ? 1 : -1) * 0.1;
-        const x = a.x + (b.x - a.x) * f + Math.cos(ang) * side, z = a.z + (b.z - a.z) * f - Math.sin(ang) * side;
-        const foot = new T.Mesh(new T.CircleGeometry(1, 20), new T.MeshBasicMaterial({ color: right ? '#2f7de1' : '#f08a24', transparent: true, opacity: 0.85, depthWrite: false }));
-        foot.scale.set(0.085, 0.17, 1); foot.rotation.x = -Math.PI / 2; foot.rotation.z = ang + Math.PI;
-        foot.position.set(x, 0.02, z);
-        g.add(foot);
-        const lab = makeLabel(String(q), { size: 0.3, bg: right ? 'rgba(30,90,170,.92)' : 'rgba(190,100,20,.92)' });
-        lab.position.set(x, 0.42, z);
-        g.add(lab);
-      }
-    }
+    const o = typeof this.lesson.steps[k].footprints === 'object' && !Array.isArray(this.lesson.steps[k].footprints) ? this.lesson.steps[k].footprints : {};
+    for (const id of ids) trail(g, k === 0 ? this.startStates[id] : this.stepStates[k - 1][id], this.stepStates[k][id], { scale: this.actors[id].o.scale || 1, ...o });
   }
 
   // draws one player; reps.js may first adjust what the timeline says (jumps, swings, stepping feet)
@@ -497,7 +481,7 @@ export class Viewer {
     // a step that already writes "You" or "Partner" on the field does not need the same name tag over the head as well
     for (const a of Object.values(this.actors)) {
       if (!a.label) continue;
-      a.label.visible = !said.has(a.label.userData.label.text);
+      a.label.visible = !a.noName && !said.has(a.label.userData.label.text);
       // a close-up does not need a name tag: hide it when it would fill more than 9% of the frame height
       if (a.label.visible) {
         const p = a.label.getWorldPosition(new T.Vector3()).applyMatrix4(this.camera.matrixWorldInverse), depth = -p.z;

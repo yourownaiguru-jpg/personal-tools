@@ -19,9 +19,9 @@ export const MORE = [
     steps: [
       { cap: 'Start: ready (yoi)', txt: 'Face the front (up the page). Feet a shoulder-width apart, fists at the belt. Look to the left before you move.', dur: 0.6, hold: 2.4,
         A: m0, marks: [feetM('R', 'L'), lab('Front', 0, 0.3, 1.4, 0.36)], cam: topCam },
-      { cap: 'Move 1: turn left, low block', txt: 'Look left, then step the left foot out to the left and turn to face left, into a left front stance with a low block. The right foot stays in place.', dur: 1.1, hold: 3.0,
+      { cap: 'Move 1: turn left, low block', txt: 'Look left, then step the LEFT foot out to the left and turn to face left, into a left front stance with a low block. The RIGHT foot stays in place.', foot: { f: 'L', n: 1, say: 'out, turn to the left' }, dur: 1.1, hold: 3.0,
         A: m1, marks: [feetM('R', 1)] },
-      { cap: 'Move 2: step and punch', txt: 'Step the right foot forward (still facing left) into a right front stance with a right punch. The left foot stays where it is.', dur: 1.0, hold: 3.0,
+      { cap: 'Move 2: step and punch', txt: 'Step the RIGHT foot forward (still facing left) into a right front stance with a right punch. The LEFT foot stays where it is.', foot: { f: 'R', n: 2, say: 'forward, one long step' }, dur: 1.0, hold: 3.0,
         A: m2, marks: [feetM(2, 'L')] },
       { cap: 'Move 3: turn right round', txt: 'Pivot and turn all the way round to face the other way, into a right front stance with a low block. Keep your hips level as you turn.', dur: 1.1, hold: 3.0,
         A: m3, marks: [feetM(3, 'L')] },

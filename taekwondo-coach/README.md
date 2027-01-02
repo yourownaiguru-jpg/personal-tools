@@ -31,3 +31,7 @@ Made by YourAI Guru.
 - `js/reps.js`: plays a move at real speed, slowly with cues, then with a rep counter; replays a technique (`again` in a lesson).
 - `js/motion.js`: movements that pass through set moments, and feet that step instead of sliding.
 - `js/closeup.js`: the live close-up of the fist in the corner of the picture (`hand` in a lesson step).
+- `js/hand.js`: the hand: one skin over finger bones, with poses, fists, and fingers that close on what they hold.
+- `js/handdata.js`: the shape of that skin. Made by `tools/handgen.mjs` in the badminton coach; do not edit.
+
+`js/footlook.js` draws the feet: blue = right, orange = left, prints that are the shape of a real right or left sole with their name on it (R1, L2). `js/footwork.js` plans the steps. A lesson step can say `foot: { f: 'R', n: 1, say: 'small step' }` (or a list, in order; `still: true` for a foot that stays, `f: 'B'` for both, `off: true` for the foot that pushes off in a jump): the named foot moves, the other one stays exactly where it was, and the caption, the print and the feet close-up follow. `walk: { legs: [...] }` plays a whole trip out and home: slowly with a stop at each landing, at half speed, then at real speed. `tests/feet.mjs` checks that the foot named in the text, the order of the plan and the foot that lands are the same.

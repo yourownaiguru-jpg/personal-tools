@@ -3,6 +3,10 @@
 //   torso frame / pelvis frame:  x = player's right, y = up, z = BACK (the player faces -z).
 // That makes poses easy to write ("upper arm points right-and-up") and safe to blend (lerp + normalise).
 /* global THREE */
+import { freeHand, pointOn, DIG } from './hand.js';
+import { gripPose, gripTurn, gripReach, openOf } from './stickhold.js';
+import { makeShoe, band as footBand } from './footlook.js';
+
 const T = THREE;
 const D2R = Math.PI / 180;
 const UP = new T.Vector3(0, 1, 0);
@@ -104,33 +108,6 @@ function ellipsoid(rx, ry, rz, m, w = 20, h = 14) {
   return mesh;
 }
 
-// A hand with a palm, four two-part fingers and a thumb. curl 0 = flat and open, 1 = tight fist. size scales the whole hand (gloves are bigger).
-function makeHand(m, size = 1, curl = 0.5, side = 1) {
-  const g = new T.Group();
-  const tips = [null, null, null, null, null]; // thumb, index, middle, ring, little (for the finger-number labels)
-  const palm = ellipsoid(0.034, 0.03, 0.016, m, 14, 10); palm.position.set(0, 0.0, 0); g.add(palm);
-  const lens = [0.036, 0.042, 0.04, 0.032], xs = [-0.026, -0.009, 0.009, 0.026];
-  for (let i = 0; i < 4; i++) {
-    const f = new T.Group(); f.position.set(xs[i], 0.026, 0);
-    const a = ellipsoid(0.0075, lens[i] * 0.5, 0.0075, m, 8, 8); a.position.y = lens[i] * 0.5; f.add(a);
-    const j = new T.Group(); j.position.y = lens[i]; j.rotation.x = -(0.25 + curl * 1.0); // second joint bends towards the palm
-    const b = ellipsoid(0.0068, lens[i] * 0.42, 0.0068, m, 8, 8); b.position.y = lens[i] * 0.42; j.add(b);
-    const tp = new T.Object3D(); tp.position.y = lens[i] * 0.8; j.add(tp);
-    tips[side > 0 ? 4 - i : i + 1] = tp; // finger 2 (index) is the one next to the thumb
-    f.add(j); f.rotation.x = -(0.05 + curl * 0.75); f.rotation.z = (i - 1.5) * 0.06 * (1 - curl);
-    g.add(f);
-  }
-  const th = new T.Group(); th.position.set(side * 0.034, 0.004, -0.004); th.rotation.z = -side * (0.75 - curl * 0.25); th.rotation.x = -0.25 - curl * 0.35;
-  const t1 = ellipsoid(0.0095, 0.021, 0.0095, m, 8, 8); t1.position.y = 0.02; th.add(t1);
-  const tj = new T.Group(); tj.position.y = 0.04; tj.rotation.x = -0.3 - curl * 0.5;
-  const t2 = ellipsoid(0.0085, 0.017, 0.0085, m, 8, 8); t2.position.y = 0.016; tj.add(t2); th.add(tj);
-  const ttp = new T.Object3D(); ttp.position.y = 0.03; tj.add(ttp); tips[0] = ttp;
-  g.add(th);
-  g.scale.setScalar(size * 1.15);
-  g.userData.tips = tips;
-  return g;
-}
-
 export function createActor(o = {}) {
   const scale = o.scale || 1;
   const skin = o.skin || '#e0a778';
@@ -145,7 +122,7 @@ export function createActor(o = {}) {
   scaler.scale.setScalar(scale);
   root.add(scaler);
 
-  const mSkin = mat(skin, 0.55), mShirt = mat(shirt, 0.6), mShorts = mat(shorts, 0.7), mHair = mat(hair, 0.7), mShoe = mat(shoe, 0.45);
+  const mSkin = mat(skin, 0.55), mShirt = mat(shirt, 0.6), mShorts = mat(shorts, 0.7), mHair = mat(hair, 0.7);
   const mSock = mat('#f6f6f6', 0.8);
   const skinDark = new T.Color(skin).multiplyScalar(0.86);
   const mNose = mat('#' + skinDark.getHexString(), 0.6);
@@ -221,13 +198,15 @@ export function createActor(o = {}) {
 
   // arms in torso space: short sleeve over a skin arm, round shoulder, elbow and hand
   const mk = (rd, rp, m) => limbMesh(rd, m, rp);
-  const rUp = mk(0.037, 0.043, mSkin), rFo = mk(0.031, 0.037, mSkin), lUp = mk(0.037, 0.043, mSkin), lFo = mk(0.031, 0.037, mSkin);
+  const rUp = mk(0.037, 0.043, mSkin), lUp = mk(0.037, 0.043, mSkin);
   const rSl = mk(0.052, 0.056, mShirt), lSl = mk(0.052, 0.056, mShirt);
   const rSh = ball(0.062, mShirt, 14, 10), lSh = ball(0.062, mShirt, 14, 10);
   const rElb = ball(0.038, mSkin, 12, 10), lElb = ball(0.038, mSkin, 12, 10);
-  const curl = o.curl ?? (o.sticks === false ? 0.3 : 0.9);
-  const rHand = makeHand(mSkin, 1, curl, 1), lHand = makeHand(mSkin, 1, curl, -1);
-  torso.add(rUp, rFo, lUp, lFo, rSl, lSl, rSh, lSh, rElb, lElb, rHand, lHand);
+  // each hand brings its own forearm, in one skin; with a stick it takes the shape of the grip (stickhold.js)
+  mSkin.userData.fine = o.fine !== false;
+  const rHand = freeHand(mSkin, { side: 1 }), lHand = freeHand(mSkin, { side: -1 });
+  for (const h of [rHand, lHand]) { h.userData.tips = Array.from({ length: 5 }, () => new T.Object3D()); h.userData.hand.g.add(...h.userData.tips); } // thumb, index ... little, for the finger numbers
+  torso.add(rUp, lUp, rSl, lSl, rSh, lSh, rElb, lElb, rHand, lHand);
   const rStick = makeStick(o.stick), lStick = makeStick(o.stick);
   rStick.visible = lStick.visible = o.sticks !== false;
   torso.add(rStick, lStick);
@@ -237,19 +216,14 @@ export function createActor(o = {}) {
   const rLeg = mk(0.043, 0.056, mSkin), lLeg = mk(0.043, 0.056, mSkin);
   const rSock = mk(0.047, 0.052, mSock), lSock = mk(0.047, 0.052, mSock);
   const rKn = ball(0.058, mSkin, 12, 10), lKn = ball(0.058, mSkin, 12, 10);
-  const shoeOf = () => {
-    const g = new T.Group();
-    const up = ellipsoid(0.056, 0.042, 0.125, mShoe, 16, 12); up.position.set(0, 0.012, 0); g.add(up);
-    const sole = ellipsoid(0.058, 0.016, 0.13, mat('#2c3a40', 0.8), 14, 8); sole.position.set(0, -0.026, 0); g.add(sole);
-    const swoosh = ellipsoid(0.058, 0.012, 0.06, mat(shirt, 0.5), 10, 8); swoosh.position.set(0, 0.012, -0.02); g.add(swoosh);
-    return g;
-  };
-  const rFoot = shoeOf(), lFoot = shoeOf();
+  const shoeOf = (sd) => makeShoe(sd, { color: shoe, accent: shirt, teach: !!o.rl }); // o.rl: blue right and orange left shoe, so a foot can be named
+  const rFoot = shoeOf('R'), lFoot = shoeOf('L');
+  if (o.rl) { footBand('R', rSock, 0.0525); footBand('L', lSock, 0.0525); }
   scaler.add(rTh, rLeg, lTh, lLeg, rSock, lSock, rKn, lKn, rFoot, lFoot);
 
   return {
     root, scaler, torso, head, rStick, lStick, o,
-    parts: { rUp, rFo, lUp, lFo, rSl, lSl, rSh, lSh, rElb, lElb, rHand, lHand, rTh, rLeg, lTh, lLeg, rKn, lKn, rSock, lSock, rFoot, lFoot },
+    parts: { rUp, lUp, rSl, lSl, rSh, lSh, rElb, lElb, rHand, lHand, rTh, rLeg, lTh, lLeg, rKn, lKn, rSock, lSock, rFoot, lFoot },
     hip: { y: 0 }, rootY: 0,
   };
 }
@@ -364,6 +338,9 @@ function armIK(S, W, pole, out) {
 const _q = new T.Quaternion();
 const _sh = new T.Vector3(), _wr = new T.Vector3(), _dl = new T.Vector3(), _el = new T.Vector3(), _pole = new T.Vector3(), _grip = new T.Vector3();
 
+const HAND_R = 0.035, _hatP = new T.Vector3(), _mid = new T.Vector3();
+const TURNS = [-0.35, -0.15, 0.05, 0.3, 0.55, 0.8, 1.05], ROLLS = [-0.05, 0.25, 0.55, 0.85], POLE = 1.8;
+
 // state: { x, z, face (deg), pose: full pose, feet?, hands? }
 //   feet  = the ankle targets in the world (see legsIK)
 //   hands = { R: { tip: [x, y, z] world, pitch (deg, + = tip up), roll (deg) }, L: {...} }: the stick tip is put exactly at `tip`, the
@@ -400,7 +377,13 @@ export function applyState(actor, st) {
   const shY = LEN.torso - 0.06;
   const shR = new T.Vector3(LEN.shW, shY, 0), shL = new T.Vector3(-LEN.shW, shY, 0);
   let elR, wrR, elL, wrL, dirR = null, dirL = null;
-  const dbg = actor.dbg || (actor.dbg = { ankW: { R: new T.Vector3(), L: new T.Vector3() }, kneeW: { R: new T.Vector3(), L: new T.Vector3() }, hipW: { R: new T.Vector3(), L: new T.Vector3() }, tipW: { R: new T.Vector3(), L: new T.Vector3() }, miss: { R: 0, L: 0 } });
+  // how deep a point of the torso frame is inside the hi-hat (m), with room for the thickness of the hand round it
+  const inHat = (p) => {
+    const c = st.avoid; if (!c) return 0;
+    const w = actor.torso.localToWorld(_hatP.copy(p));
+    return Math.max(0, Math.min(c.r + HAND_R - Math.hypot(w.x - c.x, w.z - c.z), c.top + HAND_R - w.y, w.y - c.bottom + HAND_R));
+  };
+  const dbg = actor.dbg || (actor.dbg = { ankW: { R: new T.Vector3(), L: new T.Vector3() }, kneeW: { R: new T.Vector3(), L: new T.Vector3() }, hipW: { R: new T.Vector3(), L: new T.Vector3() }, tipW: { R: new T.Vector3(), L: new T.Vector3() }, miss: { R: 0, L: 0 }, bend: {}, hat: {} });
   const solved = {};
   if (st.hands) {
     actor.root.updateMatrixWorld(true);
@@ -412,26 +395,44 @@ export function applyState(actor, st) {
       // everything in the torso frame (it carries the actor's scale)
       const tipL = actor.torso.worldToLocal(new T.Vector3(h.tip[0], h.tip[1], h.tip[2]));
       _sh.copy(sho);
-      // stick heading: from the shoulder towards the target, in the horizontal plane of the world, a little pulled forward
+      // stick heading: from the shoulder towards the target, in the horizontal plane of the world, turned inward so the two sticks make a V
       const sw = actor.torso.localToWorld(_sh.clone());
       let hx = h.tip[0] - sw.x, hz = h.tip[2] - sw.z;
       const hl = Math.hypot(hx, hz) || 1; hx /= hl; hz /= hl;
-      const bx = h.head ?? 0.0; // extra turn (rad): positive turns the stick tip away from the body's centre line
-      const cx = hx * Math.cos(bx) - hz * Math.sin(bx), cz = hx * Math.sin(bx) + hz * Math.cos(bx);
-      const pr = (h.pitch ?? -10) * D2R;
-      _dl.set(cx * Math.cos(pr), Math.sin(pr), cz * Math.cos(pr));          // world stick direction (hand -> tip)
-      const dwl = _dl.clone().applyQuaternion(actor.torso.getWorldQuaternion(_q).invert()).normalize();
-      if (h.bare) { _grip.copy(tipL); _wr.copy(tipL).addScaledVector(dwl, -0.03); }
-      else { _grip.copy(tipL).addScaledVector(dwl, -STICK.grip - 0.008); _wr.copy(_grip).addScaledVector(dwl, -0.065); _wr.y += 0.02; }
-      _pole.set(sd * 0.7, -1, 0.1);
-      const el = new T.Vector3();
-      const over = armIK(sho, _wr, _pole, el);
+      const pr = (h.pitch ?? -10) * D2R, inv = actor.torso.getWorldQuaternion(new T.Quaternion()).invert(), up = new T.Vector3(0, 1, 0).applyQuaternion(inv);
+      const dwl = new T.Vector3(), q = new T.Quaternion(), el = new T.Vector3(), open = openOf(h.pitch ?? -10);
+      _pole.set(sd * POLE, -1, 0.1);
+      // turn: how far the stick points inward (rad); roll: how far the thumb side is up (rad)
+      const aim = (turn, roll) => {
+        const bx = h.head ?? -sd * turn, cx = hx * Math.cos(bx) - hz * Math.sin(bx), cz = hx * Math.sin(bx) + hz * Math.cos(bx);
+        dwl.set(cx * Math.cos(pr), Math.sin(pr), cz * Math.cos(pr)).applyQuaternion(inv).normalize(); // hand -> tip
+        if (h.bare) _wr.copy(tipL).addScaledVector(dwl, -0.03);
+        else {
+          // the hand that holds this stick: its back is up, its fingers are more open the higher the tip is
+          _el.crossVectors(dwl, up).normalize().multiplyScalar(sd * Math.tan(roll)).add(up);
+          gripTurn(dwl, _el, open, sd, q); _wr.copy(tipL).addScaledVector(dwl, -STICK.grip - 0.008).sub(gripReach(q, sd, 1, _grip));
+        }
+        return armIK(sho, _wr, _pole, el);
+      };
+      // the turn and the roll that bend the wrist least, near the textbook hold: a soft choice between a few, so the arm moves smoothly
+      const hat = () => Math.max(inHat(_wr), inHat(_mid.copy(_grip).add(_wr)), inHat(_mid.copy(_wr).lerp(el, 0.35))); // wrist, pinch and forearm
+      let turn = 0.3, roll = ROLLS[1];
+      if (!h.bare) {
+        let W = 0, A = 0, B = 0;
+        for (const a of TURNS) for (const r of ROLLS) {
+          const miss = aim(a, r), f = _el.copy(_wr).sub(el).normalize(), b = Math.acos(Math.min(1, Math.max(-1, f.dot(V.e.set(0, 1, 0).applyQuaternion(q))))) / D2R;
+          const w = Math.exp(-((b / 14) ** 2 + ((a - 0.42) / 0.4) ** 2 + ((r - 0.25) / 0.35) ** 2 + Math.max(0, miss + 0.012) * 900 + hat() * 900));
+          W += w; A += w * a; B += w * r;
+        }
+        if (W > 0) { turn = A / W; roll = B / W; }
+      }
+      const over = aim(turn, roll);
+      dbg.hat[side] = h.bare ? 0 : hat();
       const wrist = _wr.clone();
       if (over > 0) { const dd = wrist.clone().sub(sho).normalize(); wrist.copy(sho).addScaledVector(dd, LEN.upper + LEN.fore - 0.002); }
       const fdir = wrist.clone().sub(el).normalize();
-      // the hand sits at the wrist; the stick passes through the fingers (grip point) and lies along dwl
-      const gripPt = wrist.clone().addScaledVector(dwl, 0.065).sub(new T.Vector3(0, 0.02, 0));
-      solved[side] = { el, wrist, fdir, dwl, gripPt, roll: h.roll ?? 0 };
+      // the pivot of the grip is where the stick is pinched; it lies along dwl
+      solved[side] = { el, wrist, fdir, dwl, q, open, bare: !!h.bare, gripPt: wrist.clone().add(gripReach(q, sd, 1, new T.Vector3())) };
       dbg.miss[side] = Math.max(0, over);
     }
   }
@@ -444,16 +445,22 @@ export function applyState(actor, st) {
   };
   const aR = arm('R', shR, 'ru', 'rf'), aL = arm('L', shL, 'lu', 'lf');
   elR = aR.el; wrR = aR.wr; elL = aL.el; wrL = aL.wr; dirR = aR.d; dirL = aL.d;
-  setLimb(parts.rUp, shR, elR); setLimb(parts.rFo, elR, wrR);
-  setLimb(parts.lUp, shL, elL); setLimb(parts.lFo, elL, wrL);
+  setLimb(parts.rUp, shR, elR);
+  setLimb(parts.lUp, shL, elL);
   setLimb(parts.rSl, shR, new T.Vector3().lerpVectors(shR, elR, 0.5)); setLimb(parts.lSl, shL, new T.Vector3().lerpVectors(shL, elL, 0.5));
   parts.rSh.position.copy(shR); parts.lSh.position.copy(shL);
   parts.rElb.position.copy(elR); parts.lElb.position.copy(elL);
   for (const [hand, wr, d, side] of [[parts.rHand, wrR, dirR, 'R'], [parts.lHand, wrL, dirL, 'L']]) {
-    hand.position.copy(wr).addScaledVector(d, 0.03);
-    hand.quaternion.setFromUnitVectors(UP, d);
-    const sv = solved[side];
-    if (sv && sv.roll) hand.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(d, sv.roll * D2R * (side === 'R' ? 1 : -1)));
+    const sv = solved[side], u = hand.userData, sd = side === 'R' ? 1 : -1;
+    if (sv && !sv.bare) {
+      hand.quaternion.copy(sv.q); hand.position.copy(wr).add(V.e.set(0, 0.03, 0).applyQuaternion(sv.q));
+      u.hand.set({ pose: gripPose(sv.open), fore: V.e.copy(d).applyQuaternion(_q.copy(sv.q).invert()) });
+      dbg.bend[side] = Math.acos(Math.min(1, Math.max(-1, V.e.y))) / D2R; // how far the wrist is bent
+    } else {
+      hand.quaternion.setFromUnitVectors(UP, d); hand.position.copy(wr).addScaledVector(d, 0.03);
+      u.hand.set({ pose: u.rest });
+    }
+    u.tips.forEach((o, i) => { const k = (i + 4) % 5; o.position.copy(pointOn(u.hand, k, DIG[k].L - 0.008)); });
   }
   for (const [stick, side] of [[actor.rStick, 'R'], [actor.lStick, 'L']]) {
     const sv = solved[side];

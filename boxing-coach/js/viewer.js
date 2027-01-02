@@ -105,7 +105,7 @@ export class Viewer {
   _cutaway(el) {
     const hide = el > 50;
     for (const o of this.hall.ceiling) o.visible = !hide;
-    for (const a of Object.values(this.actors)) if (a.label) a.label.visible = el < 60;
+    for (const a of Object.values(this.actors)) if (a.label) a.label.visible = el < 60 && !a.noName;
     if (this.look && this.look.shaftGroup) this.look.shaftGroup.visible = !hide;
   }
 
@@ -117,7 +117,7 @@ export class Viewer {
     if (this.look) this.look.clearBlobs();
     this.actors = {};
     for (const [id, cfg] of Object.entries(lesson.actors || {})) {
-      const a = createActor(id === 'A' && this.kidBelt ? { ...cfg, belt: this.kidBelt } : cfg);
+      const a = createActor({ ...(id === 'A' && this.kidBelt ? { ...cfg, belt: this.kidBelt } : cfg), fine: !Object.keys(this.actors).length });
       a.id = id;
       if (cfg.label) {
         const lab = makeLabel(cfg.label, { size: 0.26, bg: cfg.labelBg || 'rgba(60,24,24,.84)' });
@@ -434,7 +434,7 @@ export class Viewer {
     // a step that already writes "You" on the floor does not need the same name tag over the head as well
     for (const a of Object.values(this.actors || {})) {
       if (!a.label || !a.label.userData.label) continue;
-      a.label.visible = !said.has(a.label.userData.label.text);
+      a.label.visible = !a.noName && !said.has(a.label.userData.label.text);
       // a close-up does not need a name tag: hide it when it would fill more than 9% of the frame height
       if (a.label.visible) {
         const p = a.label.getWorldPosition(new T.Vector3()).applyMatrix4(this.camera.matrixWorldInverse), depth = -p.z;

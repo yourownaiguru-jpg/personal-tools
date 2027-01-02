@@ -1,32 +1,16 @@
-// The hand: its geometry description and plain-maths forward kinematics (no three.js), shared by the 3D model (rig.js) and by the stroke
-// solver (strokes.js), so a fingertip is drawn exactly where the maths says it is.
+// The maths of a hand: how its fingers bend and where their tips are, in plain numbers (no three.js). It uses the same bones as the drawn
+// skin (skinhand.js, handdata.js), so a fingertip is drawn exactly where the stroke solver (strokes.js) puts it.
 //
-// Hand frame: origin at the wrist. +Y runs along the fingers, +Z is the palm normal (the side the fingers curl towards), +X = Y x Z.
+// Hand frame: origin at the wrist. +Y runs along the fingers, +Z is the way the palm faces (the side the fingers curl towards), +X = Y x Z.
 // For a right hand (side = +1) the thumb is on the +X side, for a left hand (side = -1) on the -X side.
-// A finger is a chain: spread about Z, then bends about X at each joint (all in the finger's own frame).
+//
+// The shape of a hand is 21 angles in degrees: four for each finger from index to little (knuckle, middle joint, last joint, slant to the side)
+// and five for the thumb (towards the palm, across it, roll, middle joint, last joint).
+import { SHAPE } from './handdata.js';
 
-export const HAND = {
-  palmLen: 0.07,      // wrist to the knuckle line
-  palmHalfW: 0.036,
-  palmHalfT: 0.015,   // half thickness: the palm surface is at z = +palmHalfT
-  fingerR: 0.0098,
-  names: ['thumb', 'index', 'middle', 'ring', 'little'],
-};
-
-const FINGER_X = [0, 0.026, 0.0085, -0.0085, -0.026];         // knuckle x for index..little (times side), thumb handled separately
-const SEG = [[0.034, 0.03, 0.025], [0.04, 0.025, 0.021], [0.044, 0.028, 0.022], [0.04, 0.026, 0.021], [0.032, 0.02, 0.018]];
-const FAN = [0, 0.2, 0.03, -0.12, -0.28]; // spread angle per finger when the hand is fully spread (radians; positive = towards the thumb side)
-
-// curl c in [0, 1]: 0 = long and straight, 0.25 = a relaxed, gently curved hand, 1 = a fist
-export function bends(c) { return [0.17 + 1.15 * c, 0.09 + 1.65 * c, 0.05 + 0.95 * c]; }
-
-// description of finger i (0 = thumb ... 4 = little) for a hand of the given side
-export function fingerSpec(side, i, c, spread) {
-  if (i === 0) {
-    return { base: [side * 0.034, 0.016, 0.004], rz: -side * (0.55 - 0.2 * c) * (0.8 + 0.4 * spread), joints: [0.22 + 0.45 * c, 0.1 + 0.5 * c, 0.05 + 0.8 * c], lens: SEG[0], r: HAND.fingerR * 1.15 };
-  }
-  return { base: [side * FINGER_X[i], HAND.palmLen, 0], rz: -side * FAN[i] * (0.15 + 0.85 * spread), joints: bends(c), lens: SEG[i], r: HAND.fingerR * (i === 4 ? 0.88 : 1) };
-}
+const D = Math.PI / 180, DIGITS = [...SHAPE.FINGERS, SHAPE.THUMB];
+export const HAND = { names: ['thumb', 'index', 'middle', 'ring', 'little'], FAN: 0.35 };   // FAN: how far the fingers are spread before their own slant
+const SPLAY = DIGITS.slice(0, 4).map((f) => Math.atan2(f.d[0], f.d[1]) / D);
 
 // ---- tiny vector helpers (arrays of 3)
 export const v3 = {
@@ -49,41 +33,66 @@ export function basis(dir, nrm) {
 }
 export const toOuter = (B, p) => [B[0][0] * p[0] + B[1][0] * p[1] + B[2][0] * p[2], B[0][1] * p[0] + B[1][1] * p[1] + B[2][1] * p[2], B[0][2] * p[0] + B[1][2] * p[1] + B[2][2] * p[2]];
 
-// forward kinematics of one finger in the hand frame: centre of the tip, the pad (the skin that touches the drum) and the direction of the last segment
-export function fingerTip(side, i, c, spread = 0) {
-  const sp = fingerSpec(side, i, c, spread);
-  const cz = Math.cos(sp.rz), sz = Math.sin(sp.rz);
-  let a = 0, y = 0, z = 0; // planar in the finger's own (Y, Z) plane
-  sp.joints.forEach((b, k) => { a += b; y += sp.lens[k] * Math.cos(a); z += sp.lens[k] * Math.sin(a); });
-  const loc = [-y * 0 + 0, y, z]; // (x, y, z) in the finger frame before spread
-  const rot = (p) => [p[0] * cz - p[1] * sz, p[0] * sz + p[1] * cz, p[2]];
-  const tip = v3.add(sp.base, rot(loc));
-  const nrm = rot([0, -Math.sin(a), Math.cos(a)]); // palm side of the last segment
-  const dir = rot([0, Math.cos(a), Math.sin(a)]);
-  const pad = v3.add(tip, v3.mul(nrm, sp.r * 0.8));
-  return { tip, pad, dir, nrm };
-}
 
-// named contact points on the hand, in the hand frame. curls = [c1..c5] (thumb..little)
-export function contactLocal(side, what, curls, spread = 0) {
-  const f = HAND.names.indexOf(what);
-  if (f >= 0) return fingerTip(side, f, curls[f], spread).pad;
-  const t = HAND.palmHalfT;
-  switch (what) {
-    case 'heel': return [0, 0.012, t];            // the base of the palm, next to the wrist
-    case 'palm': return [0, 0.04, t];             // the middle of the palm
-    case 'flat': return [0, 0.085, t];            // the middle of a flat hand (palm and fingers), for a slap
-    case 'sideL': return [-HAND.palmHalfW, 0.045, 0]; // the little-finger edge of the hand
-    default: throw new Error('unknown contact ' + what);
+const turn = (v, k, a) => { // v turned by a (degrees) about the unit axis k
+  const c = Math.cos(a * D), s = Math.sin(a * D), x = v3.cross(k, v), e = v3.dot(k, v) * (1 - c);
+  return [v[0] * c + x[0] * s + k[0] * e, v[1] * c + x[1] * s + k[1] * e, v[2] * c + x[2] * s + k[2] * e];
+};
+// The bones of digit i (0 index ... 3 little, 4 thumb) from its angles: three { o: joint, d: direction }. In the frame of the skin: a right hand, z out of the back of it.
+function bones(i, a) {
+  const f = DIGITS[i], out = [], fix = i < 4 ? (v) => turn(v, [0, 0, 1], SPLAY[i] * (1 - HAND.FAN) + a[3]) : (v) => turn(turn(turn(v, f.d, a[2]), [0, 0, 1], -a[1]), [0, 1, 0], -a[0]);
+  let b = i < 4 ? a[0] : 0, o = f.b.slice();
+  for (let j = 0; j < 3; j++) {
+    if (j) b += i < 4 ? a[j] : a[j + 2];
+    const d = fix(turn(f.d, f.h, -b)); out.push({ o, d }); o = v3.add(o, v3.mul(d, f.len[j]));
   }
+  return out;
+}
+const flip = (side, p) => [-side * p[0], p[1], -p[2]];   // from the frame of the skin to the hand frame of this file, and back
+function radius(f, t) { const R = f.r; if (t <= R[0][0]) return R[0][1]; for (let i = 1; i < R.length; i++) if (t <= R[i][0]) return R[i - 1][1] + (R[i][1] - R[i - 1][1]) * (t - R[i - 1][0]) / (R[i][0] - R[i - 1][0]); return R[R.length - 1][1]; }
+
+export const TIP = 0.0085;     // the round end of a finger: the middle of it is this far from the end of the bone
+// points down the middle of finger i: [{ p, r }], the last one is the middle of the round tip
+export function spine(side, i, a, n = 6) {
+  const f = DIGITS[i], bs = bones(i, a), L = f.L - TIP, out = [];
+  for (let q = 0; q <= n; q++) { let t = L * (0.25 + 0.75 * q / n), s = t, j = 0; while (j < 2 && s > f.len[j]) s -= f.len[j++]; out.push({ p: flip(side, v3.add(bs[j].o, v3.mul(bs[j].d, s))), r: radius(f, t) }); }
+  return out;
 }
 
-// a rough "reach" check helper: world position of a hand-frame point for a wrist position and orientation
-export function handPoint(wrist, dir, nrm, local) {
-  return v3.add(wrist, toOuter(basis(dir, nrm), local));
+// A hand shape from five curls (thumb to little; 0 long and straight, 0.3 relaxed, 1 a fist) and a spread (0 side by side, 1 wide open)
+const FLAT = [[0, 3, 2], [0, 3, 2], [0, 3, 2], [0, 4, 2]], EASY = [[24, 28, 16], [28, 33, 19], [33, 37, 21], [38, 39, 22]], FIST = [[80, 102, 62], [84, 103, 62], [87, 102, 62], [90, 99, 60]];
+const THUMB = [[-6, 2, 0, 2, 4], [16, 14, 10, 14, 14], [53, -12, -19, 31, 62]];
+const three = (T, c) => { const u = c < 0.3 ? c / 0.3 : Math.min(1, (c - 0.3) / 0.65), A = c < 0.3 ? T[0] : T[1], B = c < 0.3 ? T[1] : T[2]; return A.map((x, j) => x + (B[j] - x) * u); };
+export function fingersFrom(curls, spread = 0.1) {
+  const out = [];
+  for (let i = 0; i < 4; i++) out.push([...three([FLAT[i], EASY[i], FIST[i]], curls[i + 1]), -SPLAY[i] * (0.1 + 0.9 * spread - HAND.FAN)]);
+  out.push(three(THUMB, curls[0]));
+  return out;
 }
 
-// wrist position that puts the hand-frame contact point exactly at `at`
-export function wristFor(at, dir, nrm, local) {
-  return v3.sub(at, toOuter(basis(dir, nrm), local));
+// Angles that bring the tip of finger i to `at` (the middle of its round end, in the hand frame). `start`: the shape to begin from and stay near.
+// floor(p) gives the height of a point over the skin of the drum: no part of the finger may go below it. Returns { a, miss } (miss in metres).
+const LO = [-30, 2, 0, -24], HI = [88, 105, 60, 24];
+export function fingerTo(side, i, at, { start = EASY[i], floor = null } = {}) {
+  const s0 = [start[0], start[1], start[2], start[3] || 0], clamp = (x, k) => Math.min(HI[k], Math.max(LO[k], x));
+  const res = (v) => {
+    const sp = spine(side, i, v), e = v3.sub(sp[sp.length - 1].p, at), r = e.map((x) => x * 4000);
+    if (floor) for (const q of sp.slice(1, -1)) r.push(Math.min(0, floor(q.p) - q.r) * 2500);
+    v.forEach((x, k) => r.push((x - s0[k]) * (k === 3 ? 0.03 : 0.012))); r.push((v[2] - 0.6 * v[1]) * 0.02);
+    return r;
+  };
+  const sq = (r) => r.reduce((s, x) => s + x * x, 0);
+  let a = s0.map(clamp), r0 = res(a), e0 = sq(r0), lam = 0.05;
+  for (let it = 0; it < 40 && lam < 1e6; it++) {
+    const J = a.map((x, k) => { const v = a.slice(); v[k] += 0.2; return res(v).map((y, j) => (y - r0[j]) / 0.2); });
+    const M = a.map((_, m) => a.map((_, n) => J[m].reduce((s, x, q) => s + x * J[n][q], 0) * (m === n ? 1 + lam : 1))), g = J.map((c) => -c.reduce((s, x, q) => s + x * r0[q], 0));
+    for (let m = 0; m < 4; m++) for (let q = m + 1; q < 4; q++) { const k = M[q][m] / M[m][m]; for (let n = m; n < 4; n++) M[q][n] -= k * M[m][n]; g[q] -= k * g[m]; }
+    const d = [0, 0, 0, 0]; for (let m = 3; m >= 0; m--) { let x = g[m]; for (let n = m + 1; n < 4; n++) x -= M[m][n] * d[n]; d[m] = x / M[m][m]; }
+    const v = a.map((x, k) => clamp(x + Math.max(-20, Math.min(20, d[k])), k)), r = res(v), e = sq(r);
+    if (e < e0) { const done = e0 - e < 1e-5; a = v; r0 = r; e0 = e; lam *= 0.3; if (done) break; } else lam *= 5;
+  }
+  return { a, miss: Math.hypot(r0[0], r0[1], r0[2]) / 4000 };
 }
+
+// The wrist, the fingers and the pad: where the heel of the palm touches when a hand lies down
+export const HEEL = [0, 0.012, 0.027];

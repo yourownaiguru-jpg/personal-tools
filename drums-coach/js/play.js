@@ -125,7 +125,7 @@ export function ringAt(hits, v, t, tau = 0.22) {
 
 // foot ankle values for a pedal press p: heelDown keeps the heel on the board, heelUp lifts it
 export function footPose(p, style = 'down') {
-  if (style === 'up') return { y: 0.155 - 0.03 * p, pitch: -(25 + 9 * p) };
+  if (style === 'up') return { y: 0.168 - 0.03 * p, pitch: -(16 + 6 * p) }; // the toes stay on the board
   const a = (11.5 * (1 - p) + 1.7 * p) * Math.PI / 180;
   return { y: 0.09 + 0.16 * Math.sin(a), pitch: -(11.5 * (1 - p) + 1.7 * p) };
 }

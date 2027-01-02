@@ -19,7 +19,7 @@ const ss = (a, b, x) => { const u = clamp((x - a) / (b - a), 0, 1); return u * u
 const mixV = (a, b, u) => a.map((v, i) => mix(v, b[i], u));
 const unit = (v) => { const l = Math.hypot(...v) || 1; return v.map((x) => x / l); };
 // ankles of a pose seen from the hips, and the way each knee points
-const legOf = (p, f) => { const a = unit(p[f + 'th']), b = unit(p[f + 'sh']), sd = f === 'r' ? 1 : -1, e = a.map((x, i) => x * BODY.thigh + b[i] * BODY.shin), l2 = e[0] ** 2 + e[1] ** 2 + e[2] ** 2, k = (a[0] * e[0] + a[1] * e[1] + a[2] * e[2]) / l2, n = a.map((x, i) => x - k * e[i]); return { at: [sd * BODY.hipW + e[0], e[1], e[2]], knee: Math.hypot(...n) > 0.03 ? unit(n) : [sd * 0.15, 0, -1] }; };
+export const legOf = (p, f) => { if ('rax' in p) return { at: [p[f + 'ax'], p[f + 'ay'], p[f + 'az']], knee: null }; const a = unit(p[f + 'th']), b = unit(p[f + 'sh']), sd = f === 'r' ? 1 : -1, e = a.map((x, i) => x * BODY.thigh + b[i] * BODY.shin), l2 = e[0] ** 2 + e[1] ** 2 + e[2] ** 2, k = (a[0] * e[0] + a[1] * e[1] + a[2] * e[2]) / l2, n = a.map((x, i) => x - k * e[i]); return { at: [sd * BODY.hipW + e[0], e[1], e[2]], knee: Math.hypot(...n) > 0.03 ? unit(n) : [sd * 0.15, 0, -1] }; };
 const hermite = (u, a, b, va, vb) => { const u2 = u * u, u3 = u2 * u; return (2 * u3 - 3 * u2 + 1) * a + (u3 - 2 * u2 + u) * va + (3 * u2 - 2 * u3) * b + (u3 - u2) * vb; };
 
 // The clock of a jump in real seconds; the step's own dur stretches it evenly, so a slow replay is true slow motion.
@@ -52,7 +52,7 @@ export function planJump(j, S0, S1, scale = 1, over = null) {
   const track = new Track(keys.map((x) => x.t), keys.map((x) => x.v)), buf = new Float64Array(NCH);
 
   // where the feet stand before and after, in the world
-  const spot = (S, f) => { const L = legOf(S.pose, f).at, o = legOf(S.pose, f === 'r' ? 'l' : 'r').at, c = Math.cos(S.face * D2R), s = Math.sin(S.face * D2R); return { x: S.x + scale * (L[0] * c + L[2] * s), z: S.z + scale * (-L[0] * s + L[2] * c), y: L[1] - Math.min(L[1], o[1]), yaw: S.face + (S.pose[f + 'fy'] || 0) }; };
+  const spot = (S, f) => { const L = legOf(S.pose, f).at, o = legOf(S.pose, f === 'r' ? 'l' : 'r').at, F = S.face + hipTurn(S.pose), c = Math.cos(F * D2R), s = Math.sin(F * D2R); return { x: S.x + scale * (L[0] * c + L[2] * s), z: S.z + scale * (-L[0] * s + L[2] * c), y: L[1] - Math.min(L[1], o[1]), yaw: F + (S.pose[f + 'fy'] || 0) }; };
   const A = { r: spot(S0, 'r'), l: spot(S0, 'l') }, B = { r: spot(S1, 'r'), l: spot(S1, 'l') }, airLeg = { r: legOf(hit || air, 'r'), l: legOf(hit || air, 'l') };
   const own = { r: [legOf(P0, 'r').knee, legOf(P1, 'r').knee], l: [legOf(P0, 'l').knee, legOf(P1, 'l').knee] };
   const H = (S) => BODY.sole - Math.min(legOf(S.pose, 'r').at[1], legOf(S.pose, 'l').at[1]) + (S.pose.lift || 0), H0 = H(S0), H1 = H(S1);
@@ -105,9 +105,11 @@ export function planVia(via, S0, S1, dur, handoff, early = 0) { // handoff: the 
 }
 
 // A change of stance: the foot that has further to go steps first, then the other one; a foot that stays put stays put. null when nothing has to move.
-const stands = (S, scale) => {
-  const A = { r: legOf(S.pose, 'r').at, l: legOf(S.pose, 'l').at }, lo = Math.min(A.r[1], A.l[1]), c = Math.cos(S.face * D2R), s = Math.sin(S.face * D2R), o = {};
-  for (const f of ['r', 'l']) o[f] = { x: S.x + scale * (A[f][0] * c + A[f][2] * s), z: S.z + scale * (-A[f][0] * s + A[f][2] * c), y: A[f][1] - lo + (S.pose.lift || 0), yaw: S.face + (S.pose[f + 'fy'] || 0) };
+// a pose can turn the hips away from the chest: pel in one rig, hy in the one that is posed by its ankles
+export const hipTurn = (p) => ('rax' in p ? p.hy : p.pel) || 0;
+export const stands = (S, scale) => {
+  const A = { r: legOf(S.pose, 'r').at, l: legOf(S.pose, 'l').at }, lo = Math.min(A.r[1], A.l[1]), F = S.face + hipTurn(S.pose), c = Math.cos(F * D2R), s = Math.sin(F * D2R), o = {};
+  for (const f of ['r', 'l']) o[f] = { x: S.x + scale * (A[f][0] * c + A[f][2] * s), z: S.z + scale * (-A[f][0] * s + A[f][2] * c), y: A[f][1] - lo + (S.pose.lift || 0), yaw: F + (S.pose[f + 'fy'] || 0) };
   return o;
 };
 export function planFeet(S0, S1, scale = 1) {
@@ -116,12 +118,12 @@ export function planFeet(S0, S1, scale = 1) {
   const far = (f) => Math.hypot(B[f].x - A[f].x, B[f].z - A[f].z), way = (f) => Math.max(far(f), Math.abs(turnTo(A[f].yaw, B[f].yaw)) / 200), go = ['r', 'l'].filter((f) => way(f) > 0.035).sort((a, b) => far(b) - far(a)); if (!go.length) return null;
   const when = go.length === 1 ? { [go[0]]: [0.08, 0.82] } : { [go[0]]: [0.02, 0.56], [go[1]]: [0.44, 0.97] };
   return (u, st) => { // st: the state the lesson's timeline gives; only its legs are replaced
-    const p = { ...st.pose }, L = { r: legOf(p, 'r'), l: legOf(p, 'l') }, h = BODY.sole - Math.min(L.r.at[1], L.l.at[1]) + (p.lift || 0), c = Math.cos(st.face * D2R), s = Math.sin(st.face * D2R), pitch = {}, tgt = {};
+    const p = { ...st.pose }, L = { r: legOf(p, 'r'), l: legOf(p, 'l') }, h = BODY.sole - Math.min(L.r.at[1], L.l.at[1]) + (p.lift || 0), F = st.face + hipTurn(p), c = Math.cos(F * D2R), s = Math.sin(F * D2R), pitch = {}, tgt = {};
     let H = h;
     for (const f of ['r', 'l']) {
       const w = when[f], q = w ? clamp((u - w[0]) / (w[1] - w[0]), 0, 1) : 0, k = q * q * (3 - 2 * q), up = Math.sin(Math.PI * q) ** 2, x = mix(A[f].x, B[f].x, k), z = mix(A[f].z, B[f].z, k), yaw = A[f].yaw + turnTo(A[f].yaw, B[f].yaw) * k, heel = 16 * up + 10 * Math.sin(Math.PI * clamp(q * 1.6, 0, 1));
       pitch[f.toUpperCase()] = -heel;
-      const dx = (x - st.x) / scale, dz = (z - st.z) / scale; tgt[f] = { p: [dx * c - dz * s, BODY.sole + mix(A[f].y, B[f].y, ss(0, 1, u)) + (0.02 + 0.12 * Math.min(0.5, far(f))) * up + TOE * Math.sin(heel * D2R) * 0.8, dx * s + dz * c], yaw: yaw - st.face };
+      const dx = (x - st.x) / scale, dz = (z - st.z) / scale; tgt[f] = { p: [dx * c - dz * s, BODY.sole + mix(A[f].y, B[f].y, ss(0, 1, u)) + (0.02 + 0.12 * Math.min(0.5, far(f))) * up + TOE * Math.sin(heel * D2R) * 0.8, dx * s + dz * c], yaw: yaw - F };
       const hx = (f === 'r' ? 1 : -1) * BODY.hipW; H = Math.min(H, tgt[f].p[1] + Math.sqrt(Math.max(0.1, 0.637 ** 2 - (tgt[f].p[0] - hx) ** 2 - tgt[f].p[2] ** 2)) + (up > 0.3 ? 0.06 : 0));
     }
     let low = 9;
@@ -130,4 +132,4 @@ export function planFeet(S0, S1, scale = 1) {
     return { pose: p, pitch };
   };
 }
-const turnTo = (a, b) => ((((b - a) % 360) + 540) % 360) - 180;
+export const turnTo = (a, b) => ((((b - a) % 360) + 540) % 360) - 180;

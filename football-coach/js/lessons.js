@@ -96,7 +96,7 @@ export const LESSONS = [
   // ------------------------------------------------------------------ READY
   {
     id: 'ready', title: 'Ready position, split step and first steps', cam: camA(0, 3.4, 110, 5.2, 10),   // side-front: the knee bend shows
-    blurb: 'Bend the knees, split step, then take your first steps: step 1, step 2, stop.',
+    blurb: 'Bend the knees, split step, then take your first steps: step 1, step 2, stop. Shown for a right-footed player. Left-footed? Swap every RIGHT and LEFT foot.',
     actors: pick('A'),
     init: { A: s(0, 3.6, 'relaxed'), ball: null },
     steps: [
@@ -105,10 +105,10 @@ export const LESSONS = [
         marks: [lab('Bend your knees', 1.0, 0.45, 3.6, 0.4), lab('Weight on the toes', 1.0, 0.1, 3.8, 0.4)] },
       { cap: 'The ready position', txt: 'Rise a little, so the knees stay soft, feet wide, head up, loose arms out for balance. This is the position to wait in.', dur: 0.8, hold: 2.8, A: { pose: 'ready' }, cam: camA(0, 3.6, 175, 5.5, 10),
         marks: [lab('Head up', 0, 2.0, 3.6, 0.45)] },
-      { cap: 'Split step', txt: 'Just as the ball is played, do a tiny hop. Land on both feet at the same time, feet wide, knees bent. Now you can push off in any direction.', hold: 2.4, A: { pose: 'ready', jump: { h: 0.05, air: 'splitStep', pose: 'ready', loadTime: 0.16, rise: 0.18 } }, cam: camA(0, 3.6, 40, 5, 8, 0.6),
+      { cap: 'Split step', txt: 'Just as the ball is played, do a tiny hop. Land on both feet at the same time, feet wide, knees bent. Now you can push off in any direction.', foot: { f: 'B', say: 'tiny hop, land together' }, hold: 2.4, A: { pose: 'ready', jump: { h: 0.05, air: 'splitStep', pose: 'ready', loadTime: 0.16, rise: 0.18 } }, cam: camA(0, 3.6, 40, 5, 8, 0.6),
         marks: [lab('Tiny hop', 0.9, 0.5, 3.6, 0.3)] },
-      { cap: 'First steps: step 1, step 2', txt: 'Go forward! Step 1: push off the LEFT foot and step with the RIGHT. Step 2: left foot. Step 3: right again. Short, quick steps, knees bent, head up.', dur: 2.0, hold: 1.6, A: { x: 0, z: 2.0, pose: 'ready' }, cam: camA(0, 2.8, 60, 6.5, 12) },
-      { cap: 'Side step', txt: 'Step to the side: Step 1: the right foot steps out. Step 2: the left foot follows until the feet are shoulder-width again. Never cross your feet.', dur: 1.6, hold: 2.0, A: { x: 1.1, z: 2.0, pose: 'ready' }, cam: camA(0.5, 2.6, 20, 6.5, 12) },
+      { cap: 'First steps: step 1, step 2', txt: 'Go forward! Step 1: push off and step with the RIGHT foot. Step 2: LEFT foot. Step 3: RIGHT foot again. Step 4: LEFT foot. Step 5: the RIGHT foot comes level. Short, quick steps, knees bent, head up.', foot: [{ f: 'R', n: 1, say: 'push off, step', u: .33 }, { f: 'L', n: 2, say: 'short and quick', u: .5 }, { f: 'R', n: 3, say: 'again', u: .67 }, { f: 'L', n: 4, say: 'again' }, { f: 'R', n: 5, say: 'level, ready' }], dur: 5, hold: 1.6, A: { x: 0, z: 2.0, pose: 'ready' }, cam: camA(0, 2.8, 60, 6.5, 12) },
+      { cap: 'Side step', txt: 'Step to the side: Step 1: the RIGHT foot steps out. Step 2: the LEFT foot follows until the feet are shoulder-width again. Step 3 and step 4: the same once more. Never cross your feet.', foot: [{ f: 'R', n: 1, say: 'steps out', u: .5 }, { f: 'L', n: 2, say: 'follows', u: .5 }, { f: 'R', n: 3, say: 'steps out' }, { f: 'L', n: 4, say: 'follows, ready' }], dur: 4, hold: 2.0, A: { x: 1.1, z: 2.0, pose: 'ready' }, cam: camA(0.5, 2.6, 20, 6.5, 12) },
       { cap: 'Stop, bend, ready', txt: 'Stop with a wide, balanced base: feet apart, bend your knees, weight on your toes. Step, stop, ready. Now you can go again.', dur: 0.8, hold: 2.6, A: { pose: 'bend' }, cam: camA(1.1, 2.4, 160, 5.5, 10) },
     ],
   },
@@ -116,7 +116,7 @@ export const LESSONS = [
   // ------------------------------------------------------------------ FOOTWORK LADDER
   {
     id: 'footwork', title: 'Quick feet: ladder footwork', cam: camA(0, 3, 60, 8, 20),
-    blurb: 'Run through a ladder, backpedal, side shuffle and hop in-and-out: light, quick, bent knees.',
+    blurb: 'Run through a ladder, backpedal, side shuffle and hop in-and-out: light, quick, bent knees. Shown for a right-footed player. Left-footed? Swap every RIGHT and LEFT foot.',
     actors: pick('A'),
     init: { A: s(0, 4.5, 'ready'), ball: null },
     steps: [
@@ -128,9 +128,9 @@ export const LESSONS = [
         marks: ladder(4.5, 6), cam: camA(0, 2.8, 70, 8, 22) },
       { cap: 'Side shuffle', txt: 'Shuffle between two cones 3 m apart. Step 1: the right foot steps out. Step 2: the left foot follows. Never cross your feet. Stay low, with the knees bent, and turn at the cone.', dur: 3.0, hold: 1.4, A: { x: 3.3, z: 4.5, pose: 'jockeyIn' },
         marks: [cone(0.2, 4.5), cone(3.6, 4.5), lab('Cone', 0.2, 1.0, 4.5, 0.4), lab('Cone', 3.6, 1.0, 4.5, 0.4)], cam: camA(1.7, 4.5, 15, 8, 18) },
-      { cap: 'Hop in', txt: 'Square 1, in: Step 1: both feet hop INTO the square, together, close. Land lightly on the toes with soft knees.', hold: 2.0, A: { x: 3.3, z: 4.5, pose: 'ladderIn', jump: { h: 0.05, air: 'ladderIn', pose: 'ladderIn', loadTime: 0.16, rise: 0.18 } }, cam: camA(3.3, 4.5, 30, 5, 12),
+      { cap: 'Hop in', txt: 'Square 1, in: Step 1: both feet hop INTO the square, together, close. Land lightly on the toes with soft knees.', foot: { f: 'B', say: 'hop IN, together' }, hold: 2.0, A: { x: 3.3, z: 4.5, pose: 'ladderIn', jump: { h: 0.05, air: 'ladderIn', pose: 'ladderIn', loadTime: 0.16, rise: 0.18 } }, cam: camA(3.3, 4.5, 30, 5, 12),
         marks: [{ t: 'zone', x0: 3.0, z0: 4.2, x1: 3.6, z1: 4.8, c: C.gold, o: 0.35 }, ...foot(1, true, 3.38, 4.5), ...foot(2, false, 3.22, 4.5)] },
-      { cap: 'Hop out', txt: 'Square 1, out: Step 2: both feet hop OUT, wide on each side of the square. Step 3: hop back IN. In, out, in, out: fast, quiet feet.', hold: 2.0, A: { x: 3.3, z: 4.5, pose: 'ladderOut', jump: { h: 0.05, air: 'ladderOut', pose: 'ladderOut', loadTime: 0.16, rise: 0.18 } }, cam: camA(3.3, 4.5, 30, 5, 12),
+      { cap: 'Hop out', txt: 'Square 1, out: Step 2: both feet hop OUT, wide on each side of the square. Step 3: hop back IN. In, out, in, out: fast, quiet feet.', foot: { f: 'B', say: 'hop OUT, wide' }, hold: 2.0, A: { x: 3.3, z: 4.5, pose: 'ladderOut', jump: { h: 0.05, air: 'ladderOut', pose: 'ladderOut', loadTime: 0.16, rise: 0.18 } }, cam: camA(3.3, 4.5, 30, 5, 12),
         marks: [{ t: 'zone', x0: 3.0, z0: 4.2, x1: 3.6, z1: 4.8, c: C.gold, o: 0.35 }, ...foot(3, true, 3.65, 4.5), ...foot(4, false, 2.95, 4.5)] },
       { cap: 'Fast feet on the spot', txt: 'Finish with 10 seconds of tiny fast steps on the spot: right, left, right, left. Light on the toes, knees bent, head up. Then rest!', dur: 0.6, hold: 3.0, A: { pose: 'highKneeL' }, cam: camA(3.3, 4.5, 40, 5, 12) },
     ],
@@ -187,7 +187,7 @@ export const LESSONS = [
   // ------------------------------------------------------------------ PASS
   {
     id: 'pass', title: 'Inside-foot pass', cam: camA(0.5, 1.2, 45, 9, 18, 0.6),
-    blurb: 'Two approach steps, plant beside the ball, turn the foot out, lock the ankle and follow through.',
+    blurb: 'Two approach steps, plant beside the ball, turn the foot out, lock the ankle and follow through. Shown for a right-footed player. Left-footed? Swap every RIGHT and LEFT foot.',
     actors: pick('A', 'A2'),
     init: { A: s(0, 4.6, 'ready'), A2: back(0, -1.6, 'ready') },
     again: { txt: 'Now all of it without stopping: once slowly with the words, then at real speed. Say the words aloud, then copy it.', cam: { at: [0.2, 0.6, 2.4], d: 6, az: 55, el: 10 }, trace: 'rFoot', pathFrom: 3, pathTo: 4, steps: [
@@ -201,9 +201,9 @@ export const LESSONS = [
     steps: [
       { cap: 'Face your partner', txt: 'Stand about 5 m apart in the ready position, knees bent. Look at your partner, and then at the ball.', dur: 0.8, hold: 2.4, A: { pose: 'ready' }, A2: { pose: 'ready' },
         marks: [{ t: 'arrow', pts: [[0.9, 4.2], [0.9, -1.0]], c: C.gold, y: 0.04, label: '5 m', ls: 0.35 }], cam: camA(0.4, 1.6, 45, 11, 18, 0.6) },
-      { cap: 'Approach: step 1, step 2', txt: 'Walk up to the ball in two small steps. Step 1: the RIGHT foot. Step 2: the LEFT foot lands BESIDE the ball, pointing at your partner. Bend the standing knee.', dur: 1.8, hold: 2.6,
+      { cap: 'Approach: step 1, step 2', txt: 'Walk up to the ball in small steps. Step 1: the RIGHT foot. Step 2: the LEFT foot lands BESIDE the ball, pointing at your partner. This is the plant foot. Step 3: the RIGHT foot, your kicking foot, comes up behind. Bend the standing knee.', foot: [{ f: 'R', n: 1, say: 'small step', u: .6 }, { f: 'L', n: 2, say: 'lands beside the ball' }, { f: 'R', n: 3, say: 'comes up behind' }], dur: 3, hold: 2.6,
         A: { x: 0, z: 3.5, pose: 'plantPass' }, A2: { pose: 'ready' }, footprints: ['A'], marks: [lab('Left foot beside the ball', 1.3, 0.3, 3.5, 0.4)], cam: camA(0.4, 3.8, 50, 6.5, 16, 0.5) },
-      { cap: 'Kicking foot back, toes out', txt: 'Standing foot planted and knee bent. Now swing the right (kicking) foot back and turn the toes out, like opening a car door. Eyes on the ball.', dur: 0.8, hold: 2.8, A: { pose: 'passBack' },
+      { cap: 'Kicking foot back, toes out', txt: 'The LEFT foot stays planted beside the ball, knee bent. Now swing the right (kicking) foot back and turn the toes out, like opening a car door. Eyes on the ball.', foot: { f: 'L', say: 'stays beside the ball', still: true }, dur: 0.8, hold: 2.8, A: { pose: 'passBack' },
         marks: [lab('Standing foot stays put', -1.2, 0.3, 3.5, 0.38)], cam: camA(0.4, 3.4, 50, 6, 16, 0.5) },
       { hand: { title: 'Inside of the foot', note: 'Toes out, ankle locked', on: 'ball', feet: 1, az: 15, el: 48, d: 1.5, at: [0, 0.08, 0] }, cap: 'Hit with the inside', txt: 'Lock the ankle with the toes up. Hit the middle of the ball with the flat inside of the foot, like the side of a shoe.', dur: 0.5, hold: 3.0, A: { pose: 'passHit' }, marks: [lab('Locked ankle', -1.1, 0.35, 3.3, 0.4)] },
       { cap: 'Follow through', txt: 'Let the kicking foot follow the ball towards your partner, then step forward onto it. This keeps the pass straight.', dur: 0.8, hold: 2.5, ball: { t: 0, from: 'A.rfoot', to: g(0, -1.0), ease: 0.75, len: 1.0 }, A: { pose: 'passFollow' },
@@ -219,12 +219,12 @@ export const LESSONS = [
   // ------------------------------------------------------------------ RECEIVE
   {
     id: 'receive', title: 'Receiving the ball', cam: camA(0, 2, 50, 8, 16),
-    blurb: 'Soft foot, open body, and a first touch into space.',
+    blurb: 'Soft foot, open body, and a first touch into space. Shown for a right-footed player. Left-footed? Swap every RIGHT and LEFT foot.',
     actors: pick('A', 'P'),
     init: { A: s(0, 3, 'ready'), P: back(0, -2.6, 'feed'), ball: g(0, -2.0) },
     steps: [
       { cap: 'Be ready', txt: 'Parent rolls the ball. You are in the ready position, eyes on the ball.', dur: 0.8, hold: 2.2, A: { pose: 'ready' }, P: { pose: 'feed' } },
-      { cap: 'Lift the foot', txt: 'As the ball arrives, bend the standing knee, lift the right foot a little and turn it out. Meet the ball with the inside of the foot.', dur: 0.8, hold: 3.0, A: { pose: 'receiveReach' }, P: { pose: 'feedHold' },
+      { cap: 'Lift the foot', txt: 'Your LEFT foot is the standing foot. As the ball arrives, bend that knee, lift the right foot a little and turn it out. Meet the ball with the inside of the foot.', foot: { f: 'L', say: 'standing foot, knee bent', still: true }, dur: 0.8, hold: 3.0, A: { pose: 'receiveReach' }, P: { pose: 'feedHold' },
         ball: { t: 0, from: g(0, -2.0), to: g(0, 2.4), len: 2.2, ease: 0.8 }, marks: [lab('Pillow foot', 1.1, 0.5, 3, 0.4)] },
       { cap: 'Cushion it', txt: 'Relax the foot and let it give backwards a little. The ball stops like it landed on a pillow.', dur: 0.8, hold: 2.6, A: { pose: 'receiveCushion' },
         marks: [lab('Give with the ball', 1.1, 0.5, 3, 0.4)] },
@@ -241,7 +241,7 @@ export const LESSONS = [
   // ------------------------------------------------------------------ SHOOT
   {
     id: 'shoot', title: 'Shooting', cam: camA(0, 1.5, 35, 10, 18, 0.8),
-    blurb: 'Pick a corner, run up in steps, plant beside the ball, strike with the laces, follow through.',
+    blurb: 'Pick a corner, run up in steps, plant beside the ball, strike with the laces, follow through. Shown for a right-footed player. Left-footed? Swap every RIGHT and LEFT foot.',
     actors: pick('A'),
     init: { A: s(0.4, 5.4, 'ready', -6) },
     again: { txt: 'Now all of it without stopping: once slowly with the words, then at real speed. Say the words aloud, then copy it.', cam: { at: [0.5, 0.7, 3.2], d: 5.8, az: 60, el: 10 }, trace: 'rFoot', pathFrom: 3, pathTo: 4, steps: [
@@ -257,7 +257,7 @@ export const LESSONS = [
       { cap: 'Run up: steps 1, 2, 3, 4', txt: 'Run up in four steps. Step 1: the RIGHT foot. Steps 2 and 3: quicker, leaning forward. Step 4: a longer LEFT step that lands BESIDE the ball, pointing at the target. Bend the standing knee.', dur: 2.4, hold: 2.4,
         A: s(0.4, 3.2, 'plantShoot', -6), footprints: ['A'], cam: camA(0.6, 4.0, 50, 8, 18, 0.7),
         marks: [goal(0, -3, 180), { t: 'disc', x: 1.5, z: -3.3, r: 0.4, c: C.out, o: 0.7 }] },
-      { cap: 'Plant, swing back', txt: 'Standing foot beside the ball and bent. Swing the kicking leg right back, toes pointing down, arms out for balance. Look at the ball.', dur: 0.8, hold: 2.6, A: { pose: 'shootBack' },
+      { cap: 'Plant, swing back', txt: 'The LEFT foot stays planted beside the ball, knee bent. Swing the kicking leg right back, toes pointing down, arms out for balance. Look at the ball.', foot: { f: 'L', say: 'plant foot, beside the ball', still: true }, dur: 0.8, hold: 2.6, A: { pose: 'shootBack' },
         marks: [goal(0, -3, 180), lab('Standing foot beside the ball', -1.3, 0.3, 3.3, 0.38)] },
       { hand: { title: 'Laces on the ball', note: 'Toes down, ankle locked', on: 'ball', feet: 1, az: 75, el: 14, d: 1.5, at: [0, 0.08, 0] }, cap: 'Strike with the laces', txt: 'Point the toes down, lock the ankle and hit the middle of the ball with the laces. Keep your eyes on the ball and your head still.', dur: 0.5, hold: 2.8, A: { pose: 'shootHit' }, marks: [goal(0, -3, 180), lab('Laces', 1.0, 0.1, 3.1, 0.4)] },
       { cap: 'Follow through', txt: 'Let the kicking leg swing through towards the target and land on the kicking foot (the next step is the RIGHT foot).', dur: 0.7, hold: 2.4, ball: { t: 0, from: 'A.rfoot', to: [1.4, 0.35, -3.3], apex: 0.2, len: 0.9, ease: 0.9 }, A: { pose: 'shootFollow' }, marks: [goal(0, -3, 180)] },
@@ -270,12 +270,12 @@ export const LESSONS = [
   // ------------------------------------------------------------------ TURN
   {
     id: 'turn', title: 'Turning with the ball', cam: { at: [0, 0.6, 2.5], d: 8, az: 45, el: 24 },
-    blurb: 'Drag-back, inside hook and the Cruyff turn.',
+    blurb: 'Drag-back, inside hook and the Cruyff turn. Shown for a right-footed player. Left-footed? Swap every RIGHT and LEFT foot.',
     actors: pick('A'),
     init: { A: s(0, 5.5, 'dribbleTouch') },
     steps: [
       dribStep({ cap: 'Run at the cone', txt: 'Dribble towards a cone, like a defender coming at you. Step, touch, step, touch.', from: [0, 5.5], to: [0, 3.0], n: 3, dur: 1.6, cam: { at: [0, 0.6, 3], d: 8, az: 50, el: 22 }, marks: [cone(0, 1.5)] }),
-      { cap: 'Sole on the ball', txt: 'Drag-back. Step 1: balance on the left foot, bend the knee. Step 2: put the sole of the right foot on top of the ball and roll it back past your standing foot.', dur: 0.8, hold: 2.6, A: { x: 0, z: 3, pose: 'dragBack', face: 0 },
+      { cap: 'Sole on the ball', txt: 'Drag-back. Step 1: balance on the LEFT foot, bend the knee. Step 2: put the sole of the RIGHT foot on top of the ball and roll it back past your standing foot.', foot: { f: 'L', say: 'balance on this foot', still: true }, dur: 0.8, hold: 2.6, A: { x: 0, z: 3, pose: 'dragBack', face: 0 },
         ball: { from: g(0, 2.5), to: g(0.1, 3.2), len: 0.9, ease: 0.7 }, marks: [cone(0, 1.5), lab('Pull it back', 0.8, 0.5, 2.8, 0.4)] },
       { cap: 'Turn and push away', txt: 'Step 1: pivot on the left foot and turn your body round. Step 2: push the ball away with the inside of the other foot. Step 3: go the other way, bending your knees.', dur: 1.3, hold: 2.4, A: { x: 0.2, z: 4.6, pose: 'dribbleTouchL', face: 180 },
         ball: { from: g(0.1, 3.2), to: g(0.3, 5.4), len: 1.2 }, marks: [cone(0, 1.5), { t: 'arrow', pts: [[0.1, 3.4], [0.3, 5.5]], c: C.good, y: 0.04, w: 0.12 }] },
@@ -291,13 +291,13 @@ export const LESSONS = [
   // ------------------------------------------------------------------ 1v1 ATTACK
   {
     id: 'attack1v1', title: 'Beat a defender (1v1)', cam: { at: [0, 0.8, 1], d: 10, az: 30, el: 20 },
-    blurb: 'Run at the defender, fake one way, push the ball the other way and burst past.',
+    blurb: 'Run at the defender, fake one way, push the ball the other way and burst past. Shown for a right-footed player. Left-footed? Swap every RIGHT and LEFT foot.',
     actors: pick('A', 'B'),
     init: { A: s(0, 6, 'dribbleTouch'), B: back(0, -0.4, 'jockey') },
     steps: [
       { footprints: ['A'], ...dribStep({ cap: 'Run at the defender', txt: 'Dribble straight at the defender with your head up. Make them back off.', from: [0, 6], to: [0, 2.8], n: 4, dur: 1.8, cam: { at: [0, 0.8, 2], d: 9, az: 35, el: 20 } }),
         B: back(0, -0.4, 'jockey'), marks: [goal(0, -5.5, 180)] },
-      { footprints: ['A'], cap: 'Fake one way', txt: 'Two metres away, bend your knees. Step 1: step the left foot to one side and drop your shoulder. Sell the fake.', dur: 0.9, hold: 2.4, A: s(0, 2.0, 'feintLeft', 8), B: back(0.1, -0.2, 'jockey'),
+      { footprints: ['A'], cap: 'Fake one way', txt: 'Two metres away, bend your knees. Step 1: step the LEFT foot to one side and drop your shoulder. Sell the fake.', foot: { f: 'L', n: 1, say: 'out to the side, fake' }, dur: 0.9, hold: 2.4, A: s(0, 2.0, 'feintLeft', 8), B: back(0.1, -0.2, 'jockey'),
         ball: { t: 0, from: g(0, 2.3), to: g(0, 1.5), len: 0.6, trail: false }, marks: [goal(0, -5.5, 180), lab('Fake!', -1.0, 1.9, 2.0, 0.45)] },
       { footprints: ['A'], cap: 'Push the ball the other way', txt: 'Step 2: push off the left foot and take the ball the other way with the outside of the right foot. The defender is going the wrong way.', dur: 0.9, hold: 2.2,
         A: s(0.8, 1.2, 'pushPast', -15), B: back(-0.6, 0.3, 'jockeyStep'),
@@ -313,7 +313,7 @@ export const LESSONS = [
   // ------------------------------------------------------------------ DEFEND
   {
     id: 'defend', title: 'Defending: jockey and tackle', cam: { at: [0, 0.8, 1.2], d: 11, az: 40, el: 20 },
-    blurb: 'Get side-on and low, back off in small steps, shuffle with the attacker, then make a safe block tackle.',
+    blurb: 'Get side-on and low, back off in small steps, shuffle with the attacker, then make a safe block tackle. Shown for a right-footed player. Left-footed? Swap every RIGHT and LEFT foot.',
     actors: pick(['A', { label: 'You (defender)' }], ['B', { label: 'Attacker' }]),
     init: { A: s(0, 2.8, 'ready'), B: back(0, -4.5, 'dribbleTouch') },
     steps: [
@@ -322,10 +322,10 @@ export const LESSONS = [
         ball: { t: 0, from: g(0, -4.0), to: g(0, -4.0), len: 0.1 } },
       { cap: 'Back off: step 1, step 2', txt: 'Do not dive in. Back off in small steps: step 1, step 2, bend your knees. Stay about two steps from the attacker and let them come to you.', dur: 2.0, hold: 1.4, cam: { at: [0, 0.8, 1.5], d: 11, az: 55, el: 20 },
         A: s(0, 3.9, 'jockeyIn', 5), B: { x: 0, z: 0.4, face: 180, pose: 'dribbleTouch' }, ball: touches(0, -4.5, 0, 0.4, 2.0, 5), footprints: ['A'], marks: [goal(0, 5.6, 0)] },
-      { cap: 'Shuffle: step 1, lead foot', txt: 'The attacker goes right. Step 1: your RIGHT (lead) foot slides out to the side. Do not cross your feet. Keep the knees bent.', dur: 0.6, hold: 2.4, cam: { at: [0.3, 0.7, 3.2], d: 6.5, az: 60, el: 14 },
+      { cap: 'Shuffle: step 1, lead foot', txt: 'The attacker goes right. Step 1: your RIGHT (lead) foot slides out to the side. Do not cross your feet. Keep the knees bent.', foot: { f: 'R', n: 1, say: 'lead foot, to the side' }, dur: 0.8, hold: 2.4, cam: { at: [0.3, 0.7, 3.2], d: 6.5, az: 60, el: 14 },
         A: s(0.3, 3.9, 'jockeyOut', 5), footprints: ['A'], B: { x: 0.4, z: 0.9, face: 175, pose: 'dribbleTouch' }, ball: { t: 0, from: g(0, 0.9), to: g(0.45, 1.3), len: 0.6, trail: false },
         marks: [goal(0, 5.6, 0), ...foot(1, true, 0.64, 3.85)] },
-      { cap: 'Shuffle: step 2, trail foot', txt: 'Step 2: your LEFT (trailing) foot slides in until the feet are shoulder-width apart again. Stay low and keep between the ball and the goal.', dur: 0.6, hold: 2.4, cam: { at: [0.5, 0.7, 3.2], d: 6.5, az: 60, el: 14 },
+      { cap: 'Shuffle: step 2, trail foot', txt: 'Step 2: your LEFT (trailing) foot slides in until the feet are shoulder-width apart again. Stay low and keep between the ball and the goal.', foot: { f: 'L', n: 2, say: 'slides in, no crossing' }, dur: 0.8, hold: 2.4, cam: { at: [0.5, 0.7, 3.2], d: 6.5, az: 60, el: 14 },
         A: s(0.55, 3.9, 'jockeyIn', 5), footprints: ['A'], B: { x: 0.5, z: 1.2, face: 175, pose: 'dribbleTouch' }, ball: { t: 0, from: g(0.45, 1.3), to: g(0.6, 1.5), len: 0.6, trail: false },
         marks: [goal(0, 5.6, 0), ...foot(1, true, 0.64, 3.85), ...foot(2, false, 0.4, 3.9)] },
       { cap: 'Keep shuffling: right, left', txt: 'Again: right foot out (1), then left foot in (2). Small, quick steps, never crossing the feet. Always stay between the ball and the goal.', dur: 1.4, hold: 2.2,
@@ -353,7 +353,7 @@ export const LESSONS = [
       { of: 3, dur: 0.3, hold: 1.0, say: 'Both feet stay down' },
     ] },
     steps: [
-      { hand: { title: 'A hand on each side', note: 'Thumbs behind, nearly touching', on: 'ball', hands: 2, az: 90, el: 14, d: 1.25, at: [0, -0.06, 0] }, cap: 'Stand behind the line', txt: 'The ball went over the touchline. Stand at the line facing the pitch, feet shoulder-width apart with one foot a little behind, both hands on the ball.', dur: 0.8, hold: 2.4,
+      { hand: { title: 'A hand on each side', note: 'Thumbs behind, nearly touching', on: 'ball', hands: 2, az: 90, el: 14, d: 0.85, at: [0, -0.03, 0] }, cap: 'Stand behind the line', txt: 'The ball went over the touchline. Stand at the line facing the pitch, feet shoulder-width apart with one foot a little behind, both hands on the ball.', dur: 0.8, hold: 2.4,
         A: s(10.5, 0, 'throwHold', 90), A2: s(7, 0, 'ready', -90), ball: { t: 0, carry: 'A.hands' },
         marks: [lab('Touchline', 10, 0.3, 1.8, 0.4)] },
       { cap: 'Ball behind the head', txt: 'Bend your knees and bring the ball back behind your head with both hands. Arch your back a little, like a bow. Weight on the back foot.', dur: 1.0, hold: 2.4, A: { pose: 'throwBack' },
@@ -401,19 +401,19 @@ export const LESSONS = [
   // ------------------------------------------------------------------ GK DISTRIBUTION
   {
     id: 'gkplay', title: 'Goalkeeper: restarts and passes', cam: { at: [0, 0.6, -2.5], d: 13, az: 25, el: 32 },
-    blurb: 'Look up, roll it out, throw it overarm or play a goal kick to a free team-mate.',
+    blurb: 'Look up, roll it out, throw it overarm or play a goal kick to a free team-mate. Shown for a right-footed player. Left-footed? Swap every RIGHT and LEFT foot.',
     actors: pick('K', 'A2', 'A3'),
     init: { K: s(0, 0.6, 'gkHug'), A2: s(-5.5, -4.5, 'ready', 20), A3: s(5.5, -6.5, 'ready', -20) },
     steps: [
       { cap: 'Look up first', txt: 'After a save, stand up, look around and find a team-mate who is free before you play the ball.', dur: 0.8, hold: 2.6,
         K: { pose: 'gkHug' }, ball: { t: 0, from: 'K.hands', to: 'K.hands', len: 0.8 }, marks: [goal(0, 1.7, 0, 4, 1.9, 1.2), { t: 'zone', x0: -2.5, z0: -2.5, x1: 2.5, z1: 1.7, c: C.gold, o: 0.25, label: 'Keeper area', ls: 0.4 }] },
-      { cap: 'Roll it out', txt: 'For a short pass, step 1: step forward with the LEFT foot and bend your knees. Step 2: swing the arm back, then roll the ball underarm along the ground like bowling.', dur: 0.8, hold: 2.8,
+      { cap: 'Roll it out', txt: 'For a short pass, step 1: step forward with the LEFT foot and bend your knees. Step 2: swing the arm back, then roll the ball underarm along the ground like bowling.', foot: { f: 'L', n: 1, say: 'front foot, knees bent' }, dur: 0.8, hold: 2.8,
         K: { pose: 'gkRoll' }, A2: { pose: 'receiveReach' }, ball: [{ t: 0, from: 'K.hands', to: [0.3, 0.35, -0.4], len: 0.5, trail: false }, { t: 0.7, from: [0.3, 0.35, -0.4], to: g(-5.3, -4.3), len: 2.0, ease: 0.8 }],
         marks: [goal(0, 1.7, 0, 4, 1.9, 1.2), { t: 'arrow', pts: [[0.3, -0.5], [-5.2, -4.2]], c: C.good, y: 0.05, w: 0.1 }] },
       { cap: 'Overarm throw', txt: 'For a longer throw, hold the ball behind the head like a javelin and throw it overarm to a team-mate.', dur: 0.9, hold: 2.8,
         K: { pose: 'gkThrowBack', face: -10 }, A2: { pose: 'ready' }, A3: { pose: 'receiveReach' }, ball: { t: 0, from: 'K.hands', to: 'K.hands', len: 0.9 },
         marks: [goal(0, 1.7, 0, 4, 1.9, 1.2)] },
-      { cap: 'Throw!', txt: 'Step 1: step forward with the LEFT foot. Step 2: release at the top of the arc. Aim for your team-mate\'s feet or chest.', dur: 0.5, hold: 2.8,
+      { cap: 'Throw!', txt: 'Step 1: step forward with the LEFT foot. Step 2: release at the top of the arc. Aim for your team-mate\'s feet or chest.', foot: { f: 'L', n: 1, say: 'steps forward' }, dur: 0.8, hold: 2.8,
         K: { pose: 'gkThrowHit', face: -10 }, ball: { from: 'K.hands', to: g(5.4, -6.3), apex: 2.6, bounces: 1, len: 1.7 }, marks: [goal(0, 1.7, 0, 4, 1.9, 1.2)] },
       { cap: 'Goal kick', txt: 'For a goal kick, put the ball in the goal area and kick it from there. In small games, a short pass is often best.', dur: 1.0, hold: 3.0,
         K: s(0.1, -0.2, 'passHit', 20), ball: { from: 'K.rfoot', to: g(-5.3, -4.2), len: 1.6, ease: 0.8 }, marks: [goal(0, 1.7, 0, 4, 1.9, 1.2), { t: 'zone', x0: -2.5, z0: -2.5, x1: 2.5, z1: 1.7, c: C.gold, o: 0.25, label: 'Goal area', ls: 0.4 }] },

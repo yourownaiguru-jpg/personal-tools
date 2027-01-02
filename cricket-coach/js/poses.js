@@ -40,7 +40,7 @@ const THIGH = 0.33, SHIN = 0.31, UPPER = 0.25, FORE = 0.23;
 export function P(o = {}) {
   const h = o.h ?? 0.62;
   const out = {};
-  for (const k of ['gl', 'gp', 'lean', 'twist', 'tilt', 'hp', 'hy', 'lift', 'rfy', 'lfy']) if (o[k] !== undefined) out[k] = o[k];
+  for (const k of ['gl', 'gp', 'gk', 'lean', 'twist', 'tilt', 'hp', 'hy', 'lift', 'rfy', 'lfy']) if (o[k] !== undefined) out[k] = o[k];
   if (o.hold) out.hold = o.hold;
   const kp = o.kp ?? 0.35; // knees bend forward, and a bit outwards
   const R = o.R || [0.13, 0], L = o.L || [-0.13, 0];
@@ -75,11 +75,11 @@ export const POSES = {
   // walking out / standing tall holding the bat down in front
   batCarry: P({ h: 0.62, bat: { g: [0.1, -0.12, -0.12], ax: [0.1, -1, -0.15], f: [-1, 0, 0] } }),
   // grip lesson: bat held up in front of the chest with the blade pointing up, face towards you
-  batShow: P({ h: 0.62, lean: 0, bat: { g: [0.06, 0.1, -0.3], ax: [0, -1, 0], f: [0, 0, 1], gap: 0.12 }, rp: [0.6, -1, 0.2], lp: [-0.6, -1, 0.2] }),
+  batShow: P({ h: 0.62, lean: 0, gk: 0.2, bat: { g: [0.06, 0.1, -0.3], ax: [0, -0.5, -0.87], f: [-0.7, -0.6, 0.35], gap: 0.12 }, rp: [0.6, -1, 0.2], lp: [-0.6, -1, 0.2] }),
   // the stance: side-on, knees soft, bat resting in front of the back foot, head turned to the bowler
   // grip lesson: the mistake, a gap between the hands
-  batGap: P({ h: 0.62, lean: 0, bat: { g: [0.06, 0.04, -0.3], ax: [0, -1, 0], f: [0, 0, 1], two: 1.75 }, rp: [0.6, -1, 0.2], lp: [-0.6, -1, 0.2] }),
-  batLoose: P({ h: 0.62, lean: 0, gl: 1, bat: { g: [0.06, 0.1, -0.3], ax: [0, -1, 0], f: [0, 0, 1] }, rp: [0.6, -1, 0.2], lp: [-0.6, -1, 0.2] }),
+  batGap: P({ h: 0.62, lean: 0, gk: 0.2, bat: { g: [0.06, 0.04, -0.3], ax: [0, -0.5, -0.87], f: [-0.7, -0.6, 0.35], two: 1.75 }, rp: [0.6, -1, 0.2], lp: [-0.6, -1, 0.2] }),
+  batLoose: P({ h: 0.62, lean: 0, gl: 1, gk: 0.2, bat: { g: [0.06, 0.1, -0.3], ax: [0, -0.5, -0.87], f: [-0.7, -0.6, 0.35] }, rp: [0.6, -1, 0.2], lp: [-0.6, -1, 0.2] }),
   batStance: P({ ...S, ...feet(), bat: { g: [0.02, 0.0, -0.2], ax: [0.05, -1, -0.3], f: [-1, 0, 0] } }),
   // backlift: hands lift, bat goes back straight towards the stumps, elbows relaxed
   batBacklift: P({ ...S, ...feet(), bat: { g: [0.16, 0.02, -0.24], ax: [0.62, 0.74, -0.1], f: [-0.75, 0.62, 0] }, lp: [-0.4, -0.6, -0.5], rp: [0.8, -0.5, 0.4] }),
@@ -100,19 +100,19 @@ export const POSES = {
   // just after the hit: arms long, the bat points at the bowler
   driveThru: P({ ...S, lean: 20, twist: 2, hy: 62, h: 0.52, R: [0.24, 0.0], L: [-0.47, -0.05], hp: 10, bat: { g: [-0.2, 0.08, -0.42], ax: [-0.95, -0.1, -0.2], f: [-0.1, 0.99, 0] }, lp: [-0.5, -0.4, 0.5], rp: [0.6, -0.7, 0.4] }),
   // pull and cut: the bat comes round level with the hands
-  pullComing: P({ ...S, lean: 9, twist: 40, hy: 52, h: 0.57, R: [0.32, 0.06], L: [-0.1, -0.05], rfy: 20, lfy: 20, bat: { g: [0.1, 0.14, -0.36], ax: [0.8, 0.25, -0.5], f: [-0.5, 0, -0.85] }, lp: [-0.6, -0.4, 0.4], rp: [0.7, -0.5, 0.4] }),
-  cutComing: P({ ...S, lean: 6, twist: 8, hy: 76, h: 0.565, R: [0.34, 0.0], L: [-0.1, 0], bat: { g: [0.18, 0.2, -0.36], ax: [0.75, 0.62, 0.1], f: [-0.4, 0.4, -0.8] }, lp: [-0.6, -0.4, 0.4], rp: [0.7, -0.5, 0.4] }),
+  pullComing: P({ ...S, lean: 9, twist: 40, hy: 52, h: 0.57, R: [0.32, 0.06], L: [-0.22, -0.05], rfy: 20, lfy: 20, bat: { g: [0.1, 0.14, -0.36], ax: [0.8, 0.25, -0.5], f: [-0.5, 0, -0.85] }, lp: [-0.6, -0.4, 0.4], rp: [0.7, -0.5, 0.4] }),
+  cutComing: P({ ...S, lean: 6, twist: 8, hy: 76, h: 0.565, R: [0.34, 0.0], L: [-0.22, 0], bat: { g: [0.18, 0.2, -0.36], ax: [0.75, 0.62, 0.1], f: [-0.4, 0.4, -0.8] }, lp: [-0.6, -0.4, 0.4], rp: [0.7, -0.5, 0.4] }),
   driveFollow: P({ ...S, lean: 10, tilt: -6, twist: 14, hy: 58, h: 0.55, R: [0.36, 0.0], L: [-0.26, -0.05], rfy: 35, bat: { g: [-0.24, 0.3, -0.32], ax: [-0.5, 0.86, 0.1], f: [0.85, 0.5, 0.1] }, lp: [-0.4, 0.4, 0.8], rp: [0.8, -0.2, 0.6] }),
 
   // pull: rock back and across, bat high; then turn the chest and swing across the line
-  pullSet: P({ ...S, lean: 6, twist: 20, h: 0.58, R: [0.34, 0.05], L: [-0.1, 0], bat: { g: [0.2, 0.18, -0.24], ax: [0.45, 0.88, 0.1], f: [-0.88, 0.45, 0] }, lp: [-0.4, -0.6, -0.5], rp: [0.8, -0.5, 0.4] }),
-  pullHit: P({ ...S, lean: 12, twist: 62, hy: 40, h: 0.56, R: [0.3, 0.08], L: [-0.1, -0.1], rfy: 40, lfy: 40, bat: { g: [-0.1, 0.14, -0.42], ax: [-0.92, 0.05, -0.38], f: [-0.3, 0, -1] }, lp: [-0.6, -0.3, 0.6], rp: [0.6, -0.5, 0.4] }),
-  pullFollow: P({ ...S, lean: 6, twist: 85, hy: 20, h: 0.58, R: [0.28, 0.1], L: [-0.12, -0.1], rfy: 55, lfy: 55, bat: { g: [-0.26, 0.26, -0.28], ax: [-0.75, 0.45, 0.48], f: [0.4, 0.85, 0.1] }, lp: [-0.5, 0.2, 0.7], rp: [0.7, 0.2, 0.4] }),
+  pullSet: P({ ...S, lean: 6, twist: 20, h: 0.58, R: [0.34, 0.05], L: [-0.22, 0], bat: { g: [0.2, 0.18, -0.24], ax: [0.45, 0.88, 0.1], f: [-0.88, 0.45, 0] }, lp: [-0.4, -0.6, -0.5], rp: [0.8, -0.5, 0.4] }),
+  pullHit: P({ ...S, lean: 12, twist: 62, hy: 40, h: 0.56, R: [0.3, 0.08], L: [-0.22, -0.1], rfy: 40, lfy: 40, bat: { g: [-0.1, 0.14, -0.42], ax: [-0.92, 0.05, -0.38], f: [-0.3, 0, -1] }, lp: [-0.6, -0.3, 0.6], rp: [0.6, -0.5, 0.4] }),
+  pullFollow: P({ ...S, lean: 6, twist: 85, hy: 20, h: 0.58, R: [0.28, 0.1], L: [-0.24, -0.1], rfy: 55, lfy: 55, bat: { g: [-0.26, 0.26, -0.28], ax: [-0.75, 0.45, 0.48], f: [0.4, 0.85, 0.1] }, lp: [-0.5, 0.2, 0.7], rp: [0.7, 0.2, 0.4] }),
 
   // cut: back and across, bat swings down and sideways to a short, wide ball
-  cutSet: P({ ...S, lean: 4, twist: 10, h: 0.57, R: [0.34, 0.0], L: [-0.1, 0], bat: { g: [0.2, 0.2, -0.22], ax: [0.35, 0.9, 0.25], f: [-0.9, 0.35, 0] }, lp: [-0.4, -0.6, -0.5], rp: [0.8, -0.5, 0.4] }),
-  cutHit: P({ ...S, lean: 12, twist: 6, hy: 76, h: 0.55, R: [0.34, 0.0], L: [-0.1, 0], bat: { g: [0.14, 0.14, -0.4], ax: [0.62, -0.12, -0.78], f: [-0.78, 0.05, -0.62] }, lp: [-0.6, -0.3, 0.6], rp: [0.7, -0.4, 0.4] }),
-  cutFollow: P({ ...S, lean: 8, twist: 22, hy: 60, h: 0.56, R: [0.34, 0.0], L: [-0.1, 0], rfy: 15, bat: { g: [-0.16, 0.24, -0.38], ax: [-0.75, 0.5, -0.4], f: [0.2, 0.75, 0.6] }, lp: [-0.5, -0.1, 0.6], rp: [0.7, -0.4, 0.4] }),
+  cutSet: P({ ...S, lean: 4, twist: 10, h: 0.57, R: [0.34, 0.0], L: [-0.22, 0], bat: { g: [0.2, 0.2, -0.22], ax: [0.35, 0.9, 0.25], f: [-0.9, 0.35, 0] }, lp: [-0.4, -0.6, -0.5], rp: [0.8, -0.5, 0.4] }),
+  cutHit: P({ ...S, lean: 12, twist: 6, hy: 76, h: 0.55, R: [0.34, 0.0], L: [-0.22, 0], bat: { g: [0.14, 0.14, -0.4], ax: [0.62, -0.12, -0.78], f: [-0.78, 0.05, -0.62] }, lp: [-0.6, -0.3, 0.6], rp: [0.7, -0.4, 0.4] }),
+  cutFollow: P({ ...S, lean: 8, twist: 22, hy: 60, h: 0.56, R: [0.34, 0.0], L: [-0.22, 0], rfy: 15, bat: { g: [-0.16, 0.24, -0.38], ax: [-0.75, 0.5, -0.4], f: [0.2, 0.75, 0.6] }, lp: [-0.5, -0.1, 0.6], rp: [0.7, -0.4, 0.4] }),
 
   // running between the wickets
   runBatA: P({ h: 0.6, lean: 14, R: [0.1, -0.34, -0.4], L: [-0.1, 0.3], bat: { g: [0.14, -0.2, -0.05], ax: [0, -0.5, -0.85], f: [-1, 0, 0], top: false }, lw: [-0.15, 0.1, 0.2] }),
@@ -200,8 +200,9 @@ export const POSES = {
   lungeHands: P({ h: 0.42, lean: 6, R: [0.1, 0.5, -0.42], L: [-0.1, -0.5, -0.42], rw: [0.12, 0.0, -0.3], lw: [-0.12, 0.0, -0.3] }),
   stepOut: P({ h: 0.56, lean: 8, R: [0.1, 0.08], L: [-0.1, -0.42], rw: [0.12, -0.12, -0.3], lw: [-0.12, -0.12, -0.3] }),
   crossOver: P({ h: 0.56, lean: 10, hp: 10, R: [-0.12, -0.28], L: [-0.14, 0.2], rw: [0.3, -0.05, -0.2], lw: [-0.3, -0.05, -0.2] }),
-  sideWide: P({ h: 0.5, lean: 12, hp: 12, R: [0.34, 0], L: [-0.1, 0], rw: [0.4, -0.1, -0.25], lw: [-0.3, -0.1, -0.25] }),
-  sideClose: P({ h: 0.52, lean: 12, hp: 12, R: [0.12, 0], L: [-0.3, 0], rw: [0.4, -0.1, -0.25], lw: [-0.3, -0.1, -0.25] }),
+  sideWide: P({ h: 0.5, lean: 12, hp: 12, R: [0.44, 0], L: [-0.26, 0], rw: [0.4, -0.1, -0.25], lw: [-0.3, -0.1, -0.25] }),
+  sideWideL: P({ h: 0.5, lean: 12, hp: 12, R: [0.26, 0], L: [-0.44, 0], rw: [0.3, -0.1, -0.25], lw: [-0.4, -0.1, -0.25] }), // the same step to the left
+  sideClose: P({ h: 0.52, lean: 12, hp: 12, R: [0.21, 0], L: [-0.21, 0], rw: [0.4, -0.1, -0.25], lw: [-0.3, -0.1, -0.25] }),
   squatDeep: P({ h: 0.36, lean: 28, hp: 10, R: [0.18, 0], L: [-0.18, 0], rw: [0.12, 0.1, -0.42], lw: [-0.12, 0.1, -0.42], rp: [0.7, -1, 0.1], lp: [-0.7, -1, 0.1] }),
   oneLegBalance: P({ h: 0.6, R: [0.05, 0], L: [-0.1, 0.0, -0.36], rw: [0.64, 0.36, 0], lw: [-0.64, 0.36, 0] }),
   calfRaise: P({ h: 0.62, lift: 0.07, R: [0.1, 0], L: [-0.1, 0], rw: [0.12, -0.2, -0.05], lw: [-0.12, -0.2, -0.05] }),

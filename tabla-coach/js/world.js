@@ -310,12 +310,14 @@ export function markZone(m) {
   let a = 0, b = 0, cx = d.c[0], cz = d.c[2];
   switch (m.part) {
     case 'syahi': a = 0; b = d.syahi; cx += d.off[0]; cz += d.off[1]; break;
-    case 'maidan': a = d.syahi + 0.002; b = d.kinarIn; break;
+    case 'maidan': a = d.syahi + 0.002; b = d.kinarIn; break; // the bare skin round the syahi, wherever the syahi sits
     case 'kinar': a = d.kinarIn; b = d.r - 0.004; break;
     case 'head': a = 0; b = d.r - 0.004; break;
     default: throw new Error('zone part ' + m.part);
   }
-  const mesh = new T.Mesh(a === 0 ? new T.CircleGeometry(b, 48) : ringGeo(a, b), flatMat(m.c || '#ffd23f', m.o ?? 0.55));
+  let geo = a === 0 ? new T.CircleGeometry(b, 48) : ringGeo(a, b);
+  if (m.part === 'maidan') { const sh = new T.Shape(), hole = new T.Path(); sh.absarc(0, 0, b, 0, Math.PI * 2); hole.absarc(d.off[0], -d.off[1], a, 0, Math.PI * 2, true); sh.holes.push(hole); geo = new T.ShapeGeometry(sh, 40); }
+  const mesh = new T.Mesh(geo, flatMat(m.c || '#ffd23f', m.o ?? 0.55));
   mesh.rotation.x = -Math.PI / 2; mesh.position.set(cx, y, cz); g.add(mesh);
   if (m.label) { const l = makeLabel(m.label, { size: m.ls || 0.034 }); l.position.set(m.lx ?? d.c[0] + (m.drum === 'B' ? -0.02 : 0.02), d.c[1] + (m.ly ?? 0.14), m.lz ?? d.c[2] - 0.0); g.add(l); }
   return g;
@@ -329,7 +331,7 @@ export function markDot(m) {
   dot.rotation.x = -Math.PI / 2; dot.position.set(p[0], p[1] + 0.002, p[2]); g.add(dot);
   const ring = new T.Mesh(ringGeo((m.r || 0.011) * 1.25, (m.r || 0.011) * 1.7, 24), flatMat('#ffffff', 0.9));
   ring.rotation.x = -Math.PI / 2; ring.position.set(p[0], p[1] + 0.0025, p[2]); g.add(ring);
-  if (m.label) { const l = makeLabel(m.label, { size: m.ls || 0.04, bg: m.bg }); l.position.set(p[0], p[1] + (m.ly ?? 0.07), p[2]); g.add(l); }
+  if (m.label) { const l = makeLabel(m.label, { size: m.ls || 0.04, bg: m.bg }); l.position.set(p[0], p[1] + (m.ly ?? 0.07), p[2] + (m.lz ?? 0)); g.add(l); }
   return g;
 }
 

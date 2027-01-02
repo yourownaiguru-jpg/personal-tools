@@ -28,10 +28,14 @@ Plain static files, no build step. `vendor/three.min.js` (three.js r128) is bund
 | `js/reps.js` | Plays a move at real speed, slowly with cues, then with a rep counter; replays a technique slowly, then at real speed (`again` in a lesson) |
 | `js/motion.js` | Real jumps (bend, push off, air time, soft landing), movements that pass through set moments, and feet that step instead of sliding |
 | `js/closeup.js` | The live close-up of the hand on the racket in the corner of the picture (`hand` in a lesson step) |
+| `js/hand.js` | The hand: one skin over finger bones, with poses, fists, and fingers that close on what they hold |
+| `js/handdata.js` | The shape of that skin. Made by `tools/handgen.mjs`; do not edit |
 | `js/hold.js` | A hand whose fingers really close round a handle, and arms that reach for it |
 | `js/drills.js`, `js/curriculum.js`, `js/rules.js` | Drill library, the 52-week plan and levels, rules and tips |
 | `tests/validate.mjs` | `node tests/validate.mjs` checks the plan, drills and lessons agree |
 | `tests/smoke.html`, `tests/lab.html` | Browser smoke test and a pose contact-sheet lab |
 | `tests/steps.html`, `tests/jerk.html` | Footwork diagnostic (planned vs detected plants, footprint error, sliding, knee angles) and motion smoothness |
+
+`js/footlook.js` draws the feet: blue = right, orange = left, prints that are the shape of a real right or left sole with their name on it (R1, L2). `js/footwork.js` plans the steps. A lesson step can say `foot: { f: 'R', n: 1, say: 'small step' }` (or a list, in order; `still: true` for a foot that stays, `f: 'B'` for both, `off: true` for the foot that pushes off in a jump): the named foot moves, the other one stays exactly where it was, and the caption, the print and the feet close-up follow. `walk: { legs: [...] }` plays a whole trip out and home: slowly with a stop at each landing, at half speed, then at real speed. `tests/feet.mjs` checks that the foot named in the text, the order of the plan and the foot that lands are the same.
 
 General coaching guidance, not medical advice.

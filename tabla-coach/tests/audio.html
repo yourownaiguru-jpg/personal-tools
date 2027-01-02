@@ -47,9 +47,9 @@ async function run() {
   // 5. sync: the animated contact frame vs the note-on time, for every stroke of several lessons
   const f = document.getElementById('f'); for (let i = 0; i < 40 && !(f.contentWindow.__tc && f.contentWindow.__tc.viewer); i++) await wait(500);
   const w = f.contentWindow, tc = w.__tc, v = tc.viewer; ok('app booted for the sync test', !!tc && !!v);
-  const FIN = { ring: 3, index: 1, middle: 2, flat: 2 };
-  const TIP = { Na: 'ring', Tin: 'index', Tun: 'index', Te: 'middle', Ge: 'index', Ke: 'flat' };
-  let n = 0, worst = 0, sum = 0, far = 0; const worstAt = [];
+  const FIN = { ring: 3, index: 1, middle: 2 };
+  const TIP = { Na: 'index', Tin: 'index', Tun: 'index', Te: 'middle', Re: 'index', Ge: 'middle', Ke: 'middle' };
+  let n = 0, worst = 0, sum = 0, far = 0; const worstAt = [], flat = [];
   for (const id of ['na', 'tin', 'tun', 'te', 'ge', 'ke', 'dha', 'keherwa', 'tirakita', 'teentaal']) {
     tc.showLesson(id, { play: false }); await wait(60);
     const actor = v.actors.A; const evs = v.events.filter((e) => e.kind === 'drum' && (e.actor || 'A') === 'A').filter((e, i) => i % 3 === 0 || id.length < 5);
@@ -57,21 +57,24 @@ async function run() {
       const sol = tc.solveStroke(e.stroke), side = sol.side.toLowerCase(), fi = FIN[TIP[e.stroke]];
       const P = sol.point, d = [];
       // sample every 2 ms from 180 ms before to 30 ms after the note-on. A finger stroke is timed by the distance of the finger pad
-      // to its target spot; the flat-hand slap (Ke) by the height of the wrist. The contact frame is the first moment the hand is
+      // to its target spot; the flat-hand slap (Ke) by the height of its middle fingertip (the heel of the hand stays down, so the wrist hardly moves). The contact frame is the first moment the hand is
       // within 1.5 mm of the lowest point it reaches (for a bounce, the bottom of the dip; for a stroke that stays, the arrival).
       const wp = new w.THREE.Vector3();
       for (let t = e.t - 0.18; t <= e.t + 0.03; t += 0.002) {
         v.setTime(t, { stepEvent: false });
-        if (e.stroke === 'Ke') { actor.arms[side].hand.group.getWorldPosition(wp); d.push([t, wp.y]); }
+        if (e.stroke === 'Ke') { tc.tipWorld(actor, side, fi, wp); d.push([t, Math.abs(wp.y - P[1])]); }
         else { const p = tc.tipWorld(actor, side, fi); d.push([t, Math.hypot(p.x - P[0], p.y - P[1], p.z - P[2])]); }
       }
       const mn = Math.min(...d.map((x) => x[1]));
-      const first = d.find((x) => x[1] <= mn + 0.0015)[0];
-      const dt = (first - e.t) * 1000; n++; sum += Math.abs(dt); if (e.stroke !== 'Ke' && mn > 0.03) far++;
+      // In fast playing the window still holds the end of the same finger's last note: start from the top of the lift before this one, and it must be a real lift.
+      const before = d.filter((x) => x[0] <= e.t), top = before.reduce((m, x) => (x[1] > m[1] ? x : m), before[0]); if (top[1] - mn < 0.004) flat.push(`${id}:${e.stroke}@${e.t.toFixed(2)} ${((top[1] - mn) * 1000).toFixed(1)}mm`);
+      const first = d.find((x) => x[0] >= top[0] && x[1] <= mn + 0.0015)[0];
+      const dt = (first - e.t) * 1000; n++; sum += Math.abs(dt); if (mn > 0.03) far++;
       if (Math.abs(dt) > worst) { worst = Math.abs(dt); worstAt.push(`${id}:${e.stroke}@${e.t.toFixed(2)} ${dt.toFixed(0)}ms`); }
     }
   }
   ok(`sync: ${n} strokes, mean |contact - note-on| ${(sum / n).toFixed(1)} ms, worst ${worst.toFixed(1)} ms (limit 30)`, worst <= 30);
+  ok(`every stroke is a stroke: ${flat.length} of ${n} came without a lift of 4 mm or more ${flat.slice(0, 4).join('; ')}`, flat.length === 0);
   ok(`tips reach the drum head: ${far} of ${n} strokes had the finger more than 30 mm from its target`, far === 0);
   num.push(`sync mean ${(sum / n).toFixed(1)} ms worst ${worst.toFixed(1)} ms over ${n} strokes`); if (worst > 30) num.push('worst: ' + worstAt.slice(-3).join('; '));
 }

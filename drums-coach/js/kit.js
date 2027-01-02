@@ -2,6 +2,7 @@
 // and the glow / shake of each part after it is struck. Positions come from layout.js, so the sticks land exactly on the drums.
 /* global THREE */
 import { PARTS, FEET, THRONE } from './layout.js';
+import { FOOT, footSign } from './footlook.js';
 import { hatOpenAt, ringAt, pedalAt, footPose } from './play.js';
 const T = THREE;
 const D2R = Math.PI / 180;
@@ -90,7 +91,10 @@ export function buildKit(scene, opts = {}) {
     const board = new T.Group(); board.position.set(x, 0.03, -0.50); g.add(board);
     const plate = box(0.1, 0.012, 0.25, chrome()); plate.position.set(0, 0, 0.125); board.add(plate);
     const grip = box(0.092, 0.003, 0.2, new T.MeshStandardMaterial({ color: '#23262a', roughness: 0.9 })); grip.position.set(0, 0.0075, 0.125); board.add(grip);
-    const base = box(0.11, 0.01, 0.36, dark()); base.position.set(x, 0.005, -0.37); g.add(base);
+    // the plate under the pedal has the colour and the letter of its foot: blue R, orange L
+    const side = withBeater ? 'R' : 'L', base = box(0.13, 0.01, 0.37, new T.MeshStandardMaterial({ color: FOOT[side].c, roughness: 0.6 }));
+    const sign = new T.Mesh(new T.CircleGeometry(0.036, 28), new T.MeshBasicMaterial({ map: footSign(side), transparent: true })); sign.rotation.x = -Math.PI / 2; sign.position.set(x, 0.0112, -0.228); sign.userData.flat = true; g.add(sign);
+    base.position.set(x, 0.005, -0.37); g.add(base);
     let beater = null;
     if (withBeater) {
       const P = [x, 0.30, -0.44];
@@ -114,6 +118,7 @@ export function buildKit(scene, opts = {}) {
   kitG.add(rod([sn.c[0], 0.52, sn.c[2]], [sn.c[0], 0.0, sn.c[2] - 0.0], 0.01, chrome()));
   for (const a of [0.5, 2.6, 4.7]) kitG.add(rod([sn.c[0], 0.3, sn.c[2]], [sn.c[0] + Math.cos(a) * 0.3, 0.005, sn.c[2] + Math.sin(a) * 0.3], 0.007, chrome()));
 
+  const near = kitG.children.length; // everything from here to the throne is out of the way in the snare-only lessons
   // ---- toms
   const mkTom = (v, r, depth) => {
     const c = PARTS[v].c;
@@ -129,6 +134,8 @@ export function buildKit(scene, opts = {}) {
     const d = makeDrum({ r, depth, wrap: blue, lugs: 8 });
     d.g.position.set(c[0], c[1] - depth / 2 - 0.004, c[2]); kitG.add(d.g); parts.ft = { head: d.head, c };
     for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.6; kitG.add(rod([c[0] + Math.cos(a) * (r + 0.01), c[1] - 0.12, c[2] + Math.sin(a) * (r + 0.01)], [c[0] + Math.cos(a) * (r + 0.03), 0.0, c[2] + Math.sin(a) * (r + 0.03)], 0.01, chrome())); } }
+
+  const toms = kitG.children.slice(near);
 
   // ---- hi-hat: stand, bottom cymbal fixed, top cymbal that opens
   const hc = PARTS.hc.c;
@@ -151,6 +158,8 @@ export function buildKit(scene, opts = {}) {
   kitG.add(crash); stand(PARTS.cr.c, -1); parts.cr = { cym: crM, grp: crash, c: PARTS.cr.c };
   const ride = new T.Group(); const rdM = makeCymbal(0.19); ride.add(rdM); ride.position.set(...PARTS.rd.c); ride.position.y -= 0.02; ride.rotation.set(0.06, 0, -0.06);
   kitG.add(ride); stand(PARTS.rd.c, 1); parts.rd = { cym: rdM, grp: ride, c: PARTS.rd.c };
+
+  const far = kitG.children.slice(near);
 
   // ---- throne (stool)
   const th = new T.Group();
@@ -210,10 +219,11 @@ export function buildKit(scene, opts = {}) {
     // see-through bass drum (and throne seat) for the foot close-ups
     setGhost(on) {
       for (const o of [bass.g, front]) o.traverse((m) => { if (m.isMesh) { const ms = Array.isArray(m.material) ? m.material : [m.material]; for (const mm of ms) { mm.transparent = true; mm.opacity = on ? 0.18 : 1; mm.depthWrite = !on; } } });
-      api.ghost = on;
+      for (const o of toms) o.visible = !on && api.mode !== 'snare'; api.ghost = on; // the floor tom (and the stool: see the viewer) would stand between the camera and the feet
     },
     ghost: false,
-    setMode(mode) { kitG.visible = mode !== 'pad'; pad.visible = mode === 'pad'; api.mode = mode; },
+    // 'snare' is the kit without the toms and cymbals, so nothing hides the hands while they learn on the snare
+    setMode(mode) { kitG.visible = mode !== 'pad'; pad.visible = mode === 'pad'; for (const o of far) o.visible = mode !== 'snare'; api.mode = mode; },
     mode: 'kit',
     footStyle: footPose,
   };

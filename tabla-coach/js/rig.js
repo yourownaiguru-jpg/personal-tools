@@ -1,25 +1,28 @@
 // A small cartoon child (or parent) sitting cross-legged, built from primitives and posed by *targets*:
 //  - the body (back lean, twist, head) by a few angles;
 //  - each hand by the position of the wrist, the direction of the fingers, the palm normal, and five finger curls (thumb to little);
-//    the arms are solved by two-bone IK, so a finger lands exactly where the lesson says it should;
+//    (kept as 21 joint angles, see hand.js); the arms are solved by two-bone IK, so a finger lands exactly where the lesson says it should;
 //  - the legs by thigh/shin direction vectors in the pelvis frame (x right, y up, z BACK; the player faces -z).
 // Wrist targets are in metres in the actor's root frame (x right, y above the mat, z back), so a tabla stays put whatever the child's size.
 /* global THREE */
-import { HAND, fingerSpec, basis } from './hand.js';
+import { HAND, basis, fingersFrom } from './hand.js';
+import { Hand, pointOn, DIG } from './skinhand.js';
 const T = THREE;
 const D2R = Math.PI / 180;
 const UP = new T.Vector3(0, 1, 0);
 
 export const LEN = { thigh: 0.33, shin: 0.31, torso: 0.42, upper: 0.25, fore: 0.23, hipW: 0.085, shW: 0.16 };
 
+export const QN = 21; // joint angles of one hand: 4 for each finger, 5 for the thumb
+const qKeys = (s) => Array.from({ length: QN }, (_, i) => s + 'q' + i);
 export const NUM_KEYS = ['lean', 'twist', 'tilt', 'hp', 'hy', 'lift',
-  'rx', 'ry', 'rz', 'lx', 'ly', 'lz', 'r1', 'r2', 'r3', 'r4', 'r5', 'rsp', 'l1', 'l2', 'l3', 'l4', 'l5', 'lsp', 'rel', 'lel'];
+  'rx', 'ry', 'rz', 'lx', 'ly', 'lz', ...qKeys('r'), ...qKeys('l'), 'rel', 'lel'];
 export const VEC_KEYS = ['rd', 'rn', 'ld', 'ln', 'rth', 'rsh', 'lth', 'lsh'];
 
 export const BASE_POSE = {
   lean: 0, twist: 0, tilt: 0, hp: 0, hy: 0, lift: 0,
   rx: 0.17, ry: 0.2, rz: -0.12, lx: -0.17, ly: 0.2, lz: -0.12,
-  r1: 0.25, r2: 0.25, r3: 0.25, r4: 0.25, r5: 0.25, rsp: 0.1, l1: 0.25, l2: 0.25, l3: 0.25, l4: 0.25, l5: 0.25, lsp: 0.1, rel: 0.2, lel: 0.2,
+  ...Object.fromEntries(['r', 'l'].flatMap((s) => fingersFrom([0.25, 0.25, 0.25, 0.25, 0.25]).flat().map((x, i) => [s + 'q' + i, x]))), rel: 0.2, lel: 0.2,
   rd: [0.3, -0.2, -0.9], rn: [0, -1, 0], ld: [-0.3, -0.2, -0.9], ln: [0, -1, 0],
   // cross-legged ("sukhasana"): thighs out and forward, knees low, shins crossed in front
   rth: [0.8, -0.2, -0.57], rsh: [-0.93, 0.0, -0.36], lth: [-0.8, -0.2, -0.57], lsh: [0.93, 0.05, -0.36],
@@ -45,52 +48,20 @@ function setLimb(mesh, a, b) {
 }
 
 // ---------------------------------------------------------------- label sprite (finger numbers, billboards)
-export function fingerLabel(text, bg = '#e0457b') {
-  const c = document.createElement('canvas'); c.width = c.height = 96;
-  const x = c.getContext('2d');
-  x.fillStyle = bg; x.beginPath(); x.arc(48, 48, 42, 0, Math.PI * 2); x.fill();
-  x.lineWidth = 6; x.strokeStyle = '#ffffff'; x.stroke();
-  x.fillStyle = '#ffffff'; x.font = '800 58px "Trebuchet MS", system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.fillText(text, 48, 52);
+// A small numbered pin: the badge stands off to one side (lean -1 ... 1) and a thin line leads down to the fingertip, so the finger itself stays in view.
+// It keeps the same size on the screen at any distance.
+export function fingerLabel(text, lean = 0, bg = '#e0457b') {
+  const c = document.createElement('canvas'); c.width = 240; c.height = 160;
+  const x = c.getContext('2d'), bx = 120 + lean * 84, by = 34;
+  for (const [w, col] of [[9, '#ffffff'], [5, bg]]) { x.lineWidth = w; x.strokeStyle = col; x.beginPath(); x.moveTo(bx, by); x.lineTo(120, 158); x.stroke(); }
+  x.fillStyle = bg; x.beginPath(); x.arc(bx, by, 29, 0, Math.PI * 2); x.fill();
+  x.lineWidth = 5; x.strokeStyle = '#ffffff'; x.stroke();
+  x.fillStyle = '#ffffff'; x.font = '800 42px "Trebuchet MS", system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText(text, bx, by + 3);
   const tex = new T.CanvasTexture(c); tex.minFilter = T.LinearFilter;
-  const sp = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
-  sp.renderOrder = 30; sp.scale.set(0.055, 0.055, 1);
+  const sp = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, sizeAttenuation: false }));
+  sp.renderOrder = 30; sp.scale.set(0.195, 0.13, 1); sp.center.set(0.5, 0);
   return sp;
-}
-
-// ---------------------------------------------------------------- the articulated hand
-function makeHand(m, side) {
-  const g = new T.Group();
-  const palm = ellipsoid(HAND.palmHalfW + 0.002, 0.043, HAND.palmHalfT, m, 16, 12); palm.position.set(0, 0.034, 0); g.add(palm);
-  const heel = ellipsoid(0.031, 0.026, 0.0155, m, 12, 10); heel.position.set(0, 0.01, 0); g.add(heel);
-  const fingers = [];
-  for (let i = 0; i < 5; i++) {
-    const sp = fingerSpec(side, i, 0.25, 0);
-    const root = new T.Group(); root.position.set(...sp.base);
-    const joints = [];
-    let parent = root;
-    for (let k = 0; k < 3; k++) {
-      const jg = new T.Group(); jg.position.y = k === 0 ? 0 : sp.lens[k - 1];
-      const len = sp.lens[k];
-      const r = sp.r * (1 - 0.1 * k);
-      const seg = new T.Mesh(new T.CylinderGeometry(r * 0.92, r, len, 10), m); seg.position.y = len / 2; seg.castShadow = true;
-      const kn = ball(r * 1.04, m, 10, 8);
-      jg.add(seg, kn);
-      parent.add(jg); joints.push(jg); parent = jg;
-    }
-    const tipBall = ball(sp.r * 0.86, m, 10, 8); tipBall.position.y = sp.lens[2]; joints[2].add(tipBall);
-    g.add(root);
-    fingers.push({ root, joints });
-  }
-  return { group: g, fingers };
-}
-
-function setFingers(h, side, curls, spread) {
-  for (let i = 0; i < 5; i++) {
-    const sp = fingerSpec(side, i, curls[i], spread), f = h.fingers[i];
-    f.root.rotation.set(0, 0, sp.rz);
-    f.joints[0].rotation.x = sp.joints[0]; f.joints[1].rotation.x = sp.joints[1]; f.joints[2].rotation.x = sp.joints[2];
-  }
 }
 
 export function createActor(o = {}) {
@@ -107,6 +78,7 @@ export function createActor(o = {}) {
 
   const mSkin = mat(skin, 0.55), mShirt = mat(shirt, 0.7), mPants = mat(pants, 0.8), mHair = mat(hair, 0.7);
   const skinDark = new T.Color(skin).multiplyScalar(0.86);
+  mSkin.userData.fine = o.fine !== false;
   const mNose = mat('#' + skinDark.getHexString(), 0.6);
 
   const pelvis = ellipsoid(0.15, 0.1, 0.12, mPants); scaler.add(pelvis);
@@ -147,21 +119,17 @@ export function createActor(o = {}) {
   const arms = {};
   for (const s of ['r', 'l']) {
     const a = {
-      up: mk(0.037, 0.043, mSkin), fo: mk(0.03, 0.037, mSkin), sl: mk(0.052, 0.058, mShirt), cuff: mk(0.046, 0.05, mShirt),
-      sh: ball(0.064, mShirt, 14, 10), elb: ball(0.038, mSkin, 12, 10), hand: makeHand(mSkin, s === 'r' ? 1 : -1),
+      up: mk(0.037, 0.043, mSkin), sl: mk(0.052, 0.058, mShirt), cuff: mk(0.046, 0.05, mShirt),
+      sh: ball(0.064, mShirt, 14, 10), elb: ball(0.038, mSkin, 12, 10), skin: new Hand(mSkin, { side: s === 'r' ? 1 : -1 }), // hand, wrist and forearm in one skin
     };
-    scaler.add(a.up, a.fo, a.sl, a.cuff, a.sh, a.elb, a.hand.group);
+    a.hand = { group: a.skin.g };
+    scaler.add(a.up, a.sl, a.cuff, a.sh, a.elb, a.skin.g);
     arms[s] = a;
   }
   // fingertip labels (finger numbers), hidden until a lesson asks for them
   const labels = { r: [], l: [] };
   for (const s of ['r', 'l']) {
-    arms[s].hand.fingers.forEach((f, i) => {
-      const sp = fingerLabel(String(i + 1));
-      sp.position.set(0, 0.035, 0.0); sp.visible = false;
-      f.joints[2].add(sp);
-      labels[s].push(sp);
-    });
+    for (let i = 0; i < 5; i++) { const sp = fingerLabel(String(i + 1), (s === 'r' ? 1 : -1) * [1, 0.62, 0, -0.62, -1][i]); sp.visible = false; scaler.add(sp); labels[s].push(sp); }
   }
 
   // legs in the pelvis frame: pyjama over a skin ankle, bare feet
@@ -243,14 +211,19 @@ export function applyState(actor, st) {
     const pole = V.c.set(sd * (0.25 + 0.9 * flare), -0.95 + 0.9 * flare, 0.3 + 0.2 * flare);
     const el = new T.Vector3();
     over = Math.max(over, elbowFor(sh, wr, pole, el));
-    setLimb(a.up, sh, el); setLimb(a.fo, el, wr);
+    setLimb(a.up, sh, el);
     setLimb(a.sl, sh, new T.Vector3().lerpVectors(sh, el, 0.62)); setLimb(a.cuff, new T.Vector3().lerpVectors(sh, el, 0.56), new T.Vector3().lerpVectors(sh, el, 0.66));
     a.sh.position.copy(sh); a.elb.position.copy(el);
-    const B = basis(p[k + 'd'], p[k + 'n']);
-    V.m.makeBasis(new T.Vector3(...B[0]), new T.Vector3(...B[1]), new T.Vector3(...B[2]));
-    a.hand.group.quaternion.setFromRotationMatrix(V.m);
-    a.hand.group.position.copy(wr);
-    setFingers(a.hand, sd, [p[k + '1'], p[k + '2'], p[k + '3'], p[k + '4'], p[k + '5']], p[k + 'sp']);
+    // the skin has its own axes: z out of the back of the hand, the palm the other way
+    const B = basis(p[k + 'd'], p[k + 'n']), h = a.skin;
+    V.m.makeBasis(new T.Vector3(...B[0]).negate(), new T.Vector3(...B[1]), new T.Vector3(...B[2]).negate());
+    h.g.quaternion.setFromRotationMatrix(V.m);
+    h.g.position.copy(wr);
+    const fore = wr.clone().sub(el), q = (n) => p[k + 'q' + n], stretch = fore.length() / LEN.fore;
+    fore.normalize().applyQuaternion(h.g.quaternion.clone().invert());
+    h.set({ pose: { f: [0, 1, 2, 3].map((n) => [q(n * 4), q(n * 4 + 1), q(n * 4 + 2), q(n * 4 + 3)]), fan: HAND.FAN, thumb: [16, 17, 18, 19, 20].map(q) }, fore, stretch });
+    // the number of a finger points at its nail
+    for (let n = 0; n < 5; n++) { const d = (n + 4) % 5, lab = actor.labels[k][n]; lab.position.copy(pointOn(h, d, DIG[d].L - 0.012)).add(V.a.set(0, 0, 0.008)).applyQuaternion(h.g.quaternion).add(wr); }
   }
   actor.dbg.over = over * s;
   actor.root.updateMatrixWorld(true);
@@ -262,10 +235,14 @@ export function showFingerLabels(actor, list) {
   for (const side of ['r', 'l']) actor.labels[side].forEach((sp, i) => { sp.visible = on.has(side.toUpperCase() + (i + 1)); });
 }
 
-// world position of a fingertip pad (for diagnostics and the sync test)
+// World position of the drawn fingertip where it touches: the lowest point of the skin at the end of a finger (0 thumb, 1 index ... 4 little),
+// read from the mesh itself (for diagnostics and the sync test).
+const _w = new T.Vector3();
 export function tipWorld(actor, side, finger, out = new T.Vector3()) {
-  const j = actor.arms[side].hand.fingers[finger].joints[2];
+  const h = actor.arms[side].skin, d = (finger + 4) % 5, P = h.d.P, p = h.mesh.geometry.attributes.position.array;
+  const ids = h.d.tips || (h.d.tips = DIG.map((f) => { const r = []; for (let i = 0; i < h.d.n; i++) { _w.fromArray(P, i * 3).sub(f.b); const t = _w.dot(f.d); if (t > f.L - 0.019 && _w.addScaledVector(f.d, -t).length() < 0.0125) r.push(i); } return r; }));
   actor.root.updateMatrixWorld(true);
-  const sp = fingerSpec(side === 'r' ? 1 : -1, finger, 0.25, 0);
-  return j.localToWorld(out.set(0, sp.lens[2], sp.r * 0.8));
+  out.y = 1e9;
+  for (const i of ids[d]) { h.mesh.localToWorld(_w.fromArray(p, i * 3)); if (_w.y < out.y) out.copy(_w); }
+  return out;
 }

@@ -30,10 +30,13 @@ export function flatBols(str) { return parseBols(str).flatMap((b) => b.parts); }
 export const taalBeats = (id) => parseBols(TAALS[id].bols);
 
 // which hand(s) play a bol: R = dayan (right hand, small drum), L = bayan (left hand, big drum)
+// (the Ta that ends Ti Ra Ki Ta is a closed one: see strokesOf)
 export const BOLS = {
-  Na: [['R', 'Na']], Ta: [['R', 'Na']], Tin: [['R', 'Tin']], Tun: [['R', 'Tun']], Tu: [['R', 'Tun']], Te: [['R', 'Te']], Ti: [['R', 'Te']], Ki: [['R', 'Te']], Re: [['R', 'Te']],
-  Ge: [['L', 'Ge']], Ghe: [['L', 'Ge']], Ke: [['L', 'Ke']], Ka: [['L', 'Ke']], Kat: [['L', 'Ke']], Ra: [['L', 'Ke']],
+  Na: [['R', 'Na']], Ta: [['R', 'Na']], Tin: [['R', 'Tin']], Tun: [['R', 'Tun']], Tu: [['R', 'Tun']], Te: [['R', 'Te']], Ti: [['R', 'Te']], Re: [['R', 'Re']], Ra: [['R', 'Re']],
+  Ge: [['L', 'Ge']], Ghe: [['L', 'Ge']], Ke: [['L', 'Ke']], Ka: [['L', 'Ke']], Kat: [['L', 'Ke']], Ki: [['L', 'Ke']],
   Dha: [['R', 'Na'], ['L', 'Ge']], Dhin: [['R', 'Tin'], ['L', 'Ge']], Dhi: [['R', 'Tin'], ['L', 'Ge']],
 };
+// the strokes of part j of a beat: after Ki, Ta is the closed tap of tirakita, anywhere else it is the ringing Na
+export const strokesOf = (parts, j) => (parts[j] === 'Ta' && parts[j - 1] === 'Ki' ? BOLS.Te : BOLS[parts[j]]);
 // the sound of each bol (what the synth plays): voices per hand
-export const VOICE = { Na: 'na', Tin: 'tin', Tun: 'tun', Te: 'te', Ge: 'ge', Ke: 'ke' };
+export const VOICE = { Na: 'na', Tin: 'tin', Tun: 'tun', Te: 'te', Re: 'te', Ge: 'ge', Ke: 'ke' };

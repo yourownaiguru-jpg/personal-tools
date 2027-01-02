@@ -37,7 +37,7 @@ const who = v.actors[q.get('who') || 'A'];
 const face = who ? who.root.rotation.y * 180 / Math.PI : 0;
 const b = v.ball.position;
 if (q.has('solo') && who) { // hide the holder's body (not the arms and hands) to see the ball from behind
-  const P = who.parts; const keep = new Set([P.rUp, P.rFo, P.lUp, P.lFo, P.rElb, P.lElb, P.rHand, P.lHand]);
+  const P = who.parts; const keep = new Set([P.rUp, P.lUp, P.rElb, P.lElb, P.rHand, P.lHand]);
   who.torso.children.forEach((c) => { if (!keep.has(c)) c.visible = false; });
   who.scaler.children.forEach((c) => { if (c !== who.torso) c.visible = false; });
 }

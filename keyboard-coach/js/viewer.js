@@ -4,9 +4,9 @@
 import { createActor, applyState, fullPose, NUM_KEYS, VEC_KEYS, FINGER_COLORS } from './rig.js';
 import { NCH, buildTrack, unpackPose } from './timeline.js';
 import { buildRoom, buildLights, buildKeyboard, buildMark, makeLabel } from './world.js';
-import { POSES } from './poses.js';
+import { POSES, LAP } from './poses.js';
 import { Look, PRESETS } from './fx.js';
-import { stepTiming, buildPerf } from './perform.js';
+import { stepTiming, buildPerf, STAND } from './perform.js';
 import { KB, midiOf } from './kbd.js';
 
 const T = THREE;
@@ -16,12 +16,18 @@ const D2R = Math.PI / 180;
 export const CAMS = {
   room: { at: [0, 0.62, -0.2], d: 3.3, az: 28, el: 14 },
   wide: { at: [0, 0.6, -0.25], d: 2.2, az: 20, el: 16 },
-  hands: { at: [0.02, 0.65, -0.5], d: 0.95, az: 44, el: 56 },
-  handsHigh: { at: [0, 0.65, -0.48], d: 0.75, az: 0, el: 84 },
-  handsR: { at: [0.06, 0.65, -0.5], d: 0.5, az: 38, el: 50 },
-  handsL: { at: [-0.06, 0.65, -0.5], d: 0.5, az: -38, el: 50 },
-  low: { at: [0, 0.64, -0.5], d: 0.75, az: 90, el: 7 },
-  lowL: { at: [0, 0.64, -0.5], d: 0.75, az: -90, el: 7 },
+  // `fit`: the camera frames the hands that play in the step (R, L or both), over all the keys they visit; w: room around them (1 = tight)
+  hands: { fit: 'RL', az: 0, el: 112, w: 0.84 },
+  handsHigh: { fit: 'RL', az: 0, el: 84, w: 1.1 },
+  handsR: { fit: 'R', az: 0, el: 112, w: 0.84 },
+  handsL: { fit: 'L', az: 0, el: 112, w: 0.84 },
+  faceR: { fit: 'R', az: 142, el: 30, w: 1 },         // from across the keys: the fingertips and the arch of the fingers
+  faceL: { fit: 'L', az: -142, el: 30, w: 1 },
+  face: { fit: 'RL', az: 180, el: 34, w: 1 },
+  underR: { fit: 'R', az: -100, el: 12, w: 1.1 },        // from the thumb side: the thumb passing under the palm
+  underL: { fit: 'L', az: 100, el: 12, w: 1.1 },
+  low: { fit: 'R', az: 108, el: 10, w: 0.95 },
+  lowL: { fit: 'L', az: -108, el: 10, w: 0.95 },
   keys: { at: [0, 0.6, -0.5], d: 1.5, az: 0, el: 68 },
   top: { at: [0, 0.62, -0.42], d: 1.35, az: 0, el: 88 },
   topWide: { at: [0, 0.62, -0.3], d: 2.2, az: 0, el: 88 },
@@ -32,6 +38,7 @@ export const CAMS = {
   behind: { at: [0, 0.7, -0.25], d: 1.7, az: 0, el: 22 },
   feet: { at: [0, 0.2, -0.25], d: 1.5, az: 55, el: 14 },
 };
+
 
 const CLOCK_TAU = 0.07; // seconds: smoothing of the drawn clock while playing
 const CAM_OMEGA = 7.5;  // 1/s: stiffness of each of the two camera springs (about 1 s to settle in all)
@@ -117,7 +124,7 @@ export class Viewer {
     if (this.look) this.look.clearBlobs();
     this.actors = {};
     for (const [id, cfg] of Object.entries(lesson.actors || {})) {
-      const a = createActor(cfg);
+      const a = createActor({ ...cfg, fine: id === (lesson.player || 'A') });
       a.id = id;
       if (cfg.label) {
         const lab = makeLabel(cfg.label, { size: 0.09, bg: cfg.labelBg || 'rgba(22,48,42,.82)' });
@@ -147,7 +154,7 @@ export class Viewer {
       return map;
     });
     this.userCam = false;
-    this.camGoal = camCfg(lesson.cam || 'room');
+    this.camGoal = camCfg(lesson.cam || 'room', this);
     this.cam = { ...this.camGoal, at: [...this.camGoal.at] }; this._cv = null;
     this._lastStep = -1; this._beatPtr = 0; this._pre = null;
     this.loopIdx = 0;
@@ -176,15 +183,17 @@ export class Viewer {
           if (spec.x !== undefined) c.x = spec.x;
           if (spec.z !== undefined) c.z = spec.z;
           if (spec.face !== undefined) c.face = spec.face;
-          if (spec.pose !== undefined) c.pose = resolvePose(spec.pose);
+          if (spec.pose !== undefined) { c.pose = resolvePose(spec.pose); c.own = null; }
           if (spec.ik !== undefined) c.ik = { R: spec.ik.includes('R') ? 1 : 0, L: spec.ik.includes('L') ? 1 : 0 };
         }
         if (id === this.player && st.play && !(spec && spec.ik !== undefined)) {
           const pl = st.play;
-          if (pl.rh || (pl.pos && pl.pos.R)) c.ik.R = 1;
-          if (pl.lh || (pl.pos && pl.pos.L)) c.ik.L = 1;
+          c.ik.R = pl.rh || (pl.pos && pl.pos.R) ? 1 : 0;
+          c.ik.L = pl.lh || (pl.pos && pl.pos.L) ? 1 : 0;
         }
-        c.pose = { ...c.pose, ikr: c.ik.R, ikl: c.ik.L };
+        c.pose = { ...(c.own || c.pose), ikr: c.ik.R, ikl: c.ik.L };
+        // a hand with nothing to play in this step rests on the thigh instead of hanging over the keys
+        if (id === this.player && st.play) { c.own = { ...c.pose }; if (!c.ik.R) Object.assign(c.pose, { ru: LAP.ru, rf: LAP.rf }); if (!c.ik.L) Object.assign(c.pose, { lu: LAP.lu, lf: LAP.lf }); }
       }
       this.stepStates.push(clone(cur));
     });
@@ -211,8 +220,8 @@ export class Viewer {
       const s = r.hands[h]; if (!s) { out[h] = null; continue; }
       const wb = s.wb;
       out[h] = {
-        wrist: [s.x, KB.topY + 0.07 + 0.008 * wb, KB.frontZ + 0.08 - 0.045 * wb], yaw: 0, pitch: -0.06, travel: KB.travel,
-        digits: s.digits.map((d) => (d ? { x: d.x, y: d.y, z: d.z, press: d.press, lift: d.lift } : null)),
+        wrist: [s.x + (h === 'R' ? 1 : -1) * STAND.out, KB.topY + STAND.y + STAND.yb * wb, KB.frontZ + STAND.z - STAND.zb * wb], yaw: s.yaw, pitch: STAND.pitch, travel: KB.travel,
+        digits: s.digits,
       };
     }
     return { hands: out, keys: r.keys };
@@ -225,7 +234,7 @@ export class Viewer {
     for (const id of Object.keys(this.actors)) {
       const tr = this.tracks[id];
       tr.eval(t, o);
-      applyState(this.actors[id], { x: o[0], z: o[1], face: o[2], pose: unpackPose(o), hands: id === this.player ? perf.hands : null, nums: this.nums && id === this.player });
+      applyState(this.actors[id], { x: o[0], z: o[1], face: o[2], pose: unpackPose(o), hands: id === this.player ? perf.hands : null, nums: this.nums && id === this.player ? (this._low ? 2 : 1) : 0, t });
     }
     this._keys(t, perf.keys);
   }
@@ -408,9 +417,10 @@ export class Viewer {
 
   _placeCamera() {
     const c = this.cam;
+    if (c.el < 30 !== !!this._low && this.perf) { this._low = c.el < 30; this._evalActors(this.t || 0); } // the numbers are placed for the view
     const az = c.az * D2R, el = c.el * D2R;
     this.camera.position.set(c.at[0] + c.d * Math.sin(az) * Math.cos(el), c.at[1] + c.d * Math.sin(el), c.at[2] + c.d * Math.cos(az) * Math.cos(el));
-    if (c.el > 80) this.camera.up.set(0, 0, -1); else this.camera.up.set(0, 1, 0);
+    this.camera.up.set(-Math.sin(c.az * D2R) * Math.sin(c.el * D2R), Math.cos(c.el * D2R), -Math.cos(c.az * D2R) * Math.sin(c.el * D2R)); // past 90 degrees the camera looks back from over the keys, the player's left still on the left
     this.camera.lookAt(c.at[0], c.at[1], c.at[2]);
     this._cutaway(c.el > 50 && c.d > 1.0);
   }
@@ -463,7 +473,7 @@ export class Viewer {
       last = { x: e.clientX, y: e.clientY };
       this.userCam = true;
       this.camGoal.az -= dx * 0.4; this.cam.az = this.camGoal.az; this._cv = null;
-      this.camGoal.el = Math.max(4, Math.min(88, this.camGoal.el + dy * 0.3)); this.cam.el = this.camGoal.el;
+      this.camGoal.el = Math.max(4, Math.min(125, this.camGoal.el + dy * 0.3)); this.cam.el = this.camGoal.el;
       this.needsRender = true;
     });
     const up = (e) => { pts.delete(e.pointerId); if (pts.size < 2) pinch = 0; if (!pts.size) last = null; };
@@ -473,7 +483,7 @@ export class Viewer {
       const k = e.key;
       if (k === 'ArrowLeft') { this.camGoal.az -= 8; this.userCam = true; }
       else if (k === 'ArrowRight') { this.camGoal.az += 8; this.userCam = true; }
-      else if (k === 'ArrowUp') { this.camGoal.el = Math.min(88, this.camGoal.el + 5); this.userCam = true; }
+      else if (k === 'ArrowUp') { this.camGoal.el = Math.min(125, this.camGoal.el + 5); this.userCam = true; }
       else if (k === 'ArrowDown') { this.camGoal.el = Math.max(4, this.camGoal.el - 5); this.userCam = true; }
       else if (k === '+' || k === '=') this._zoom(0.9);
       else if (k === '-') this._zoom(1.1);
@@ -539,6 +549,7 @@ export function camCfg(spec, viewer) {
   let c = typeof spec === 'string' ? CAMS[spec] : spec;
   if (!c) c = CAMS.room;
   c = { ...c };
+  if (c.fit) return fitHands(c, viewer);
   if (typeof c.at === 'string') {
     const a = viewer && viewer.actors && viewer.actors[c.at];
     const st = a && viewer.stepStates ? viewer.stepStates[Math.max(0, viewer._lastStep < 0 ? 0 : viewer.stepAt(viewer.t))][c.at] : null;
@@ -546,4 +557,20 @@ export function camCfg(spec, viewer) {
   } else c.at = [...c.at];
   c.az ??= 0; c.el ??= 20; c.d ??= 9;
   return c;
+}
+
+// where the hands are during the current step, and how far back the camera has to be to hold them
+function fitHands(c, viewer) {
+  let lo = 9, hi = -9;
+  if (viewer && viewer.perf && viewer.starts && viewer.starts.length) {
+    const i = Math.max(0, viewer.stepAt(viewer.t || 0)), st = viewer.lesson.steps[i], t0 = viewer.starts[i] + st._dur, t1 = t0 + st._hold, used = new Set(viewer.perf.notes.filter((n) => n.step === i).map((n) => n.hand));
+    for (const h of c.fit) {
+      if (used.size && c.fit.length > 1 && !used.has(h)) continue; // a hand that only waits does not need the room
+      for (let k = 0; k <= 24; k++) { const r = viewer.perf.evalAt(t0 + (t1 - t0) * k / 24).hands[h]; if (r) { lo = Math.min(lo, r.x); hi = Math.max(hi, r.x); } }
+    }
+  }
+  if (lo > hi) { lo = -0.08; hi = 0.08; }
+  const a = viewer && viewer.camera ? viewer.camera.aspect : 1, fov = viewer && viewer.camera ? viewer.camera.fov : 38, side = Math.abs(Math.sin(c.az * D2R));
+  const wide = 2 * Math.tan(fov * D2R / 2) * Math.min(a, 1.25), span = (hi - lo) * (1 - 0.5 * side) + 0.15;
+  return { at: [(lo + hi) / 2, KB.topY + 0.022, KB.frontZ + (c.el > 80 ? 0.004 : -0.012)], az: c.az, el: c.el, d: Math.max(0.3, c.w * span * 1.28 / wide) };
 }

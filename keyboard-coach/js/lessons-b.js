@@ -5,21 +5,21 @@ const base = (t, extra) => ({ actors: pick('A'), init: { A: { pose: 'sitReady', 
 
 export const LESSONS_B = [
   base({ id: 'cscale', title: 'C major scale, one octave', blurb: 'Eight white keys from C to C. Thumb tucks under the hand after finger 3.' }, { steps: [
-    S('Eight notes, C to C', 'A scale is notes in order going up. C major uses only white keys: C D E F G A B C.', H({ cam: 'keys', play: { bpm: 72, pos: { R: 'C4' }, rh: 'C4.1 D4.2 E4.3 F4.4 G4.5*1 _*1 _*2', lead: 0.5 }, marks: [{ t: 'span', from: 'C4', to: 'C5', label: 'C major scale', c: C.blue }] })),
-    S('Fingers 1 2 3, thumb under, 1 2 3 4 5', 'Going up: play 1 2 3, then tuck the thumb under to play F, and carry on 1 2 3 4 5. The hand does not twist, only the thumb moves.', H({ cam: 'handsR', play: { bpm: 60, pos: { R: 'C4' }, rh: 'C4.1 D4.2 E4.3 F4.1 G4.2 A4.3 B4.4 C5.5*2', lead: 0.5 } })),
-    S('Coming down: over the thumb', 'Coming down: 5 4 3 2 1, then pass finger 3 over the thumb and play 3 2 1.', H({ cam: 'handsR', play: { bpm: 60, pos: { R: 'C4' }, rh: 'C5.5 B4.4 A4.3 G4.2 F4.1 E4.3 D4.2 C4.1*2', lead: 0.5 } })),
-    S('Left hand scale', 'Left hand going up: 5 4 3 2 1, then pass finger 3 over the thumb, 3 2 1 up to the top C.', H({ cam: 'handsL', play: { bpm: 60, pos: CP, lh: 'C3.5 D3.4 E3.3 F3.2 G3.1 A3.3 B3.2 C4.1*2', lead: 0.5 } })),
+    S('Eight notes, C to C', 'A scale is notes in order going up. C major uses only white keys: C D E F G A B C.', H({ cam: 'handsR', play: { bpm: 72, pos: { R: 'C4' }, rh: 'C4.1 D4.2 E4.3 F4.4 G4.5*1 _*1 _*2', lead: 0.5 }, marks: [{ t: 'span', from: 'C4', to: 'C5', label: 'C major scale', c: C.blue, z: -0.15, ly: 0.024, ls: 0.024 }] })),
+    S('Fingers 1 2 3, thumb under, 1 2 3 4 5', 'Going up: play 1 2 3, then tuck the thumb under to play F, and carry on 1 2 3 4 5. Let the hand turn only a little: the thumb does the work.', H({ cam: 'underR', play: { bpm: 60, pos: { R: 'C4' }, rh: 'C4.1 D4.2 E4.3 F4.1 G4.2 A4.3 B4.4 C5.5*2', lead: 0.5 } })),
+    S('Coming down: over the thumb', 'Coming down: 5 4 3 2 1, then pass finger 3 over the thumb and play 3 2 1.', H({ cam: 'underR', play: { bpm: 60, pos: { R: 'C4' }, rh: 'C5.5 B4.4 A4.3 G4.2 F4.1 E4.3 D4.2 C4.1*2', lead: 0.5 } })),
+    S('Left hand scale', 'Left hand going up: 5 4 3 2 1, then pass finger 3 over the thumb, 3 2 1 up to the top C.', H({ cam: 'underL', play: { bpm: 60, pos: { L: 'C3' }, lh: 'C3.5 D3.4 E3.3 F3.2 G3.1 A3.3 B3.2 C4.1*2', lead: 0.5 } })),
     S('Slow and even', 'Aim for the same speed and the same loudness on every note. Use the tempo control and loop to practise the thumb move.', H({ cam: 'handsR', play: { bpm: 80, pos: { R: 'C4' }, rh: 'C4.1 D4.2 E4.3 F4.1 G4.2 A4.3 B4.4 C5.5 B4.4 A4.3 G4.2 F4.1 E4.3 D4.2 C4.1*2', art: 'leg', lead: 0.6 } })),
   ] }),
 
   base({ id: 'cscale2', title: 'C major scale, two octaves', blurb: 'Keep going up. The hand glides to the right, thumb under every seven notes.' }, { steps: [
-    S('Two octaves', 'Now keep the scale going: C to C to C. The thumb goes under after 3 each time, in the same place.', H({ cam: 'keys', play: { bpm: 72, pos: { R: 'C4' }, rh: 'C4.1 D4.2 E4.3 F4.1 G4.2 A4.3 B4.4 C5.1 D5.2 E5.3 F5.1 G5.2 A5.3 B5.4 C6.5*2', lead: 0.5 }, marks: [{ t: 'span', from: 'C4', to: 'C6', label: 'Two octaves', c: C.blue }] })),
-    S('Follow the thumb', 'Watch the thumb tuck under as the hand moves along. Keep the wrist quiet and the elbow floating along with the hand.', H({ cam: 'handsR', play: { bpm: 56, pos: { R: 'C4' }, rh: 'C4.1 D4.2 E4.3 F4.1 G4.2 A4.3 B4.4 C5.1 D5.2 E5.3 F5.1 G5.2 A5.3 B5.4 C6.5*2', art: 'leg', lead: 0.5 } })),
+    S('Two octaves', 'Now keep the scale going: C to C to C. The thumb goes under after 3 each time, in the same place.', H({ cam: 'handsR', play: { bpm: 72, pos: { R: 'C4' }, rh: 'C4.1 D4.2 E4.3 F4.1 G4.2 A4.3 B4.4 C5.1 D5.2 E5.3 F5.1 G5.2 A5.3 B5.4 C6.5*2', lead: 0.5 }, marks: [{ t: 'span', from: 'C4', to: 'C6', label: 'Two octaves', c: C.blue, z: -0.15, ly: 0.024, ls: 0.024 }] })),
+    S('Follow the thumb', 'Watch the thumb tuck under as the hand moves along. Keep the wrist quiet and the elbow floating along with the hand.', H({ cam: 'underR', play: { bpm: 56, pos: { R: 'C4' }, rh: 'C4.1 D4.2 E4.3 F4.1 G4.2 A4.3 B4.4 C5.1 D5.2 E5.3 F5.1 G5.2 A5.3 B5.4 C6.5*2', art: 'leg', lead: 0.5 } })),
     S('Both hands, one octave apart', 'Both hands can play the scale together, an octave apart. Start with hands separate; this is for later.', H({ play: { bpm: 56, pos: { R: 'C4', L: 'C3' }, rh: 'C4.1 D4.2 E4.3 F4.1 G4.2 A4.3 B4.4 C5.5*2', lh: 'C3.5 D3.4 E3.3 F3.2 G3.1 A3.3 B3.2 C4.1*2', lead: 0.5 } })),
   ] }),
 
   base({ id: 'chords', title: 'Chords: C, F, G and Am', blurb: 'Three notes pressed together. Four chords unlock hundreds of songs.' }, { steps: [
-    S('What is a chord', 'A chord is three or more notes played together. It sounds full and happy or sad, like a colour behind a tune.', H({ cam: 'keys', play: { bpm: 60, pos: { R: 'C4' }, rh: 'C4.1+E4.3+G4.5*4', lead: 0.5 }, marks: [{ t: 'keys', keys: ['C4', 'E4', 'G4'], c: C.green, amt: 0.5 }] })),
+    S('What is a chord', 'A chord is three or more notes played together. It sounds full and happy or sad, like a colour behind a tune.', H({ cam: 'handsR', play: { bpm: 60, pos: { R: 'C4' }, rh: 'C4.1+E4.3+G4.5*4', lead: 0.5 }, marks: [{ t: 'keys', keys: ['C4', 'E4', 'G4'], c: C.green, amt: 0.5 }] })),
     S('C chord: C E G', 'Fingers 1, 3 and 5 on C, E and G. Press all three together and let your arm weight fall.', H({ cam: 'handsR', play: { bpm: 60, pos: { R: 'C4' }, rh: 'C4.1+E4.3+G4.5*2 _*2 C4.1+E4.3+G4.5*2 _*2', lead: 0.5 } })),
     S('F chord: F A C', 'Move the hand to F, A and C, still 1, 3, 5. Same shape, new place.', H({ cam: 'handsR', play: { bpm: 60, pos: { R: 'F4' }, rh: 'F4.1+A4.3+C5.5*2 _*2 F4.1+A4.3+C5.5*2 _*2', lead: 0.5 } })),
     S('G chord: G B D', 'Now G, B and D with 1, 3, 5. Bright and ready to go home to C.', H({ cam: 'handsR', play: { bpm: 60, pos: { R: 'G4' }, rh: 'G4.1+B4.3+D5.5*2 _*2 G4.1+B4.3+D5.5*2 _*2', lead: 0.5 } })),
@@ -27,14 +27,14 @@ export const LESSONS_B = [
   ] }),
 
   base({ id: 'changes', title: 'Changing chords smoothly', blurb: 'Lift together, move together, land together. C to F to G to C.' }, { steps: [
-    S('Lift, move, land', 'To change chords, lift the whole hand a little, move it as one shape, and land all three fingers together.', H({ cam: 'handsR', play: { bpm: 64, pos: { R: 'C4' }, rh: 'C4.1+E4.3+G4.5*2 F4.1+A4.3+C5.5*2 G4.1+B4.3+D5.5*2 C4.1+E4.3+G4.5*2', lead: 0.6 } })),
+    S('Lift, move, land', 'To change chords, lift the whole hand a little, move it as one shape, and land all three fingers together.', H({ cam: 'faceR', play: { bpm: 64, pos: { R: 'C4' }, rh: 'C4.1+E4.3+G4.5*2 F4.1+A4.3+C5.5*2 G4.1+B4.3+D5.5*2 C4.1+E4.3+G4.5*2', lead: 0.6 } })),
     S('C F G C', 'Four chords, two beats each. Count 1 2 and change on the next 1.', H({ cam: 'hands', play: { bpm: 70, pos: { R: 'C4' }, rh: 'C4.1+E4.3+G4.5*2 F4.1+A4.3+C5.5*2 G4.1+B4.3+D5.5*2 C4.1+E4.3+G4.5*2', lead: 0.6 } })),
     S('C Am F G', 'A famous four-chord loop: C, A minor, F, G. Many pop songs use it.', H({ cam: 'hands', play: { bpm: 70, pos: { R: 'C4' }, rh: 'C4.1+E4.3+G4.5*2 A4.1+C5.3+E5.5*2 F4.1+A4.3+C5.5*2 G4.1+B4.3+D5.5*2', lead: 0.6 } })),
   ] }),
 
   base({ id: 'lefthand', title: 'Left-hand patterns', blurb: 'The left hand keeps the beat: single notes, then broken chords.' }, { steps: [
     S('Left hand is the helper', 'The left hand plays lower notes and keeps the pulse, like a drummer. Start with just the root note.', H({ cam: 'handsL', play: { bpm: 70, pos: CP, lh: 'C3.5*2 C3.5*2 C3.5*2 C3.5*2', lead: 0.5 } })),
-    S('Broken chord: 1 5 3 5', 'Play the chord notes one at a time: C, G, E, G with 5, 1, 3, 1. Smooth and steady.', H({ cam: 'handsL', play: { bpm: 72, pos: CP, lh: 'C3.5 G3.1 E3.3 G3.1 C3.5 G3.1 E3.3 G3.1', lead: 0.5 } })),
+    S('Broken chord: 5 1 3 1', 'Play the chord notes one at a time: C, G, E, G with 5, 1, 3, 1. Smooth and steady.', H({ cam: 'handsL', play: { bpm: 72, pos: CP, lh: 'C3.5 G3.1 E3.3 G3.1 C3.5 G3.1 E3.3 G3.1', lead: 0.5 } })),
     S('Fifths', 'Press the bottom and top of the chord together: C and G. A simple, strong accompaniment.', H({ cam: 'handsL', play: { bpm: 70, pos: CP, lh: 'C3.5+G3.1*2 C3.5+G3.1*2 F3.5+C4.1*2 G3.5+D4.1*2', lead: 0.5 } })),
     S('Walking bass', 'Step up and down the notes of the scale in the left hand while the right hand holds a long note.', H({ cam: 'hands', play: { bpm: 70, pos: CP, lh: 'C3.5 D3.4 E3.3 F3.2 G3.1 F3.2 E3.3 D3.4', rh: 'E4.3*8', lead: 0.5 } })),
   ] }),
@@ -64,14 +64,14 @@ export const LESSONS_B = [
   ] }),
 
   base({ id: 'raag', title: 'A pentatonic tune (original)', blurb: 'An original five-note tune in the style of Indian folk melodies. Safe for beginners, uses all five fingers.' }, { steps: [
-    S('Five notes: C D E G A', 'The pentatonic scale has five notes and no sharps. Skipping F and B makes every combination sound pleasant.', H({ cam: 'keys', play: { bpm: 80, pos: { R: 'C4' }, rh: 'C4.1 D4.2 E4.3 G4.4 A4.5*2', lead: 0.5 }, marks: [{ t: 'keys', keys: ['C4', 'D4', 'E4', 'G4', 'A4'], c: C.gold, amt: 0.55 }] })),
+    S('Five notes: C D E G A', 'The pentatonic scale has five notes and no sharps. Skipping F and B makes every combination sound pleasant.', H({ cam: 'handsR', play: { bpm: 80, pos: { R: 'C4' }, rh: 'C4.1 D4.2 E4.3 G4.4 A4.5*2', lead: 0.5 }, marks: [{ t: 'keys', keys: ['C4', 'D4', 'E4', 'G4', 'A4'], c: C.gold, amt: 0.55 }] })),
     S('A little tune', 'Play it slowly with a lilting feel. Add the left-hand drone, a long C and G together.', H({ play: { bpm: 76, pos: { R: 'C4', L: 'C3' }, rh: 'E4.3*1.5 D4.2*0.5 C4.1 D4.2 E4.3 G4.4 A4.5*2 G4.4 E4.3 D4.2 C4.1*3', lh: 'C3.5+G3.1*6 C3.5+G3.1*6', lead: 0.6 } })),
   ] }),
 
   base({ id: 'blacks', title: 'Black keys: sharps and flats', blurb: 'A sharp is the key just right; a flat is just left. Black keys have two names.' }, { steps: [
-    S('Sharp goes right', 'A sharp (#) means the next key to the right, usually black. C sharp is the black key right of C.', H({ cam: 'keys', play: { bpm: 70, pos: { R: 'C4' }, rh: 'C4.1 C#4.2 D4.2*2', lead: 0.5 }, marks: [{ t: 'keys', keys: ['C#4'], c: C.red, amt: 0.9 }, { t: 'name', key: 'C#4', text: 'C#' }] })),
-    S('Flat goes left', 'A flat (b) means the next key to the left. D flat is the same black key as C sharp: two names for one sound.', H({ cam: 'keys', play: { bpm: 70, pos: { R: 'C4' }, rh: 'D4.2 Db4.2 C4.1*2', lead: 0.5 }, marks: [{ t: 'keys', keys: ['C#4'], c: C.red, amt: 0.9 }, { t: 'name', key: 'C#4', text: 'C# = Db' }] })),
-    S('Chromatic: every key', 'Play every key, white and black, going up. Use 1 2 3 on the black keys and keep the fingers curved.', H({ cam: 'handsR', play: { bpm: 72, pos: { R: 'C4' }, rh: 'C4.1 C#4.2 D4.1 D#4.2 E4.1 F4.1 F#4.2 G4.1*2', lead: 0.5 } })),
+    S('Sharp goes right', 'A sharp (#) means the next key to the right, usually black. C sharp is the black key right of C.', H({ cam: 'handsR', play: { bpm: 70, pos: { R: 'C4' }, rh: 'C4.1 C#4.2 D4.2*2', lead: 0.5 }, marks: [{ t: 'keys', keys: ['C#4'], c: C.red, amt: 0.9 }, { t: 'name', key: 'C#4', text: 'C#' }] })),
+    S('Flat goes left', 'A flat (b) means the next key to the left. D flat is the same black key as C sharp: two names for one sound.', H({ cam: 'handsR', play: { bpm: 70, pos: { R: 'C4' }, rh: 'D4.2 Db4.2 C4.1*2', lead: 0.5 }, marks: [{ t: 'keys', keys: ['C#4'], c: C.red, amt: 0.9 }, { t: 'name', key: 'C#4', text: 'C# = Db' }] })),
+    S('Chromatic: every key', 'Play every key, white and black, going up. Finger 3 plays every black key, the thumb plays the white keys, and finger 2 takes F.', H({ cam: 'handsR', play: { bpm: 72, pos: { R: 'C4' }, rh: 'C4.1 C#4.3 D4.1 D#4.3 E4.1 F4.2 F#4.3 G4.1*2', lead: 0.5 } })),
     S('G major: one black key', 'Starting on G, the scale needs F sharp to sound right. G A B C D E F# G.', H({ cam: 'handsR', play: { bpm: 66, pos: { R: 'G4' }, rh: 'G4.1 A4.2 B4.3 C5.1 D5.2 E5.3 F#5.4 G5.5*2', lead: 0.5 }, marks: [{ t: 'keys', keys: ['F#5'], c: C.red, amt: 0.9 }] })),
   ] }),
 
@@ -81,8 +81,8 @@ export const LESSONS_B = [
   ] }),
 
   base({ id: 'warmup', title: 'Warm-up for hands', blurb: 'Shake, stretch, then slow five-finger patterns. A minute every day keeps hands loose.' }, { steps: [
-    S('Shake it out', 'Shake both hands loosely, like flicking water off your fingers. Roll the shoulders back.', { cam: 'room', hold: 2.4, A: { pose: 'shake' } }),
-    S('Stretch and open', 'Open the hands wide, count to five, then relax. Never force a stretch; stop if it hurts.', { cam: 'room', hold: 2.4, A: { pose: 'armsOut' } }),
+    S('Shake it out', 'Shake both hands loosely, like flicking water off your fingers. Roll the shoulders back.', { cam: { at: [0, 0.95, -0.15], d: 1.5, az: 125, el: 14 }, hold: 3.4, A: { pose: 'shake' } }),
+    S('Stretch and open', 'Open the hands wide, count to five, then relax. Never force a stretch; stop if it hurts.', { cam: { at: [0, 0.8, -0.4], d: 0.9, az: 158, el: 34 }, hold: 6, A: { pose: 'openHands' } }),
     S('Five-finger roll', 'Play the five notes up and down slowly, hands separate then together, soft and even.', H({ play: { bpm: 72, pos: CP, rh: 'C4.1 D4.2 E4.3 F4.4 G4.5 F4.4 E4.3 D4.2 C4.1*2', lh: 'C3.5 D3.4 E3.3 F3.2 G3.1 F3.2 E3.3 D3.4 C3.5*2', lead: 0.5 } })),
   ] }),
 

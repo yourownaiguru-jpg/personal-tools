@@ -228,9 +228,9 @@ const RAW = {
   // split step: a tiny hop so both feet land at the same time, wide, knees bent, ready to push off either way
   splitStep: { lean: 14, hp: 10, lift: 0.07, rA: [0.26, -0.5, -0.04], lA: [-0.26, -0.5, 0.04], rK: [0.3, 0.1, -1], lK: [-0.3, 0.1, -1], rH: [0.3, 0.15, -0.42], rE: [1, -0.5, 0.4], lH: [-0.3, 0.15, -0.42], lE: [-1, -0.5, 0.4] },
   // slide, step 1: lead (left) foot out to the side, back foot still
-  slideStep1: { lean: 16, hp: 12, ...stance(0.5, [0.1, 0.0], [-0.55, 0.0]), rH: [0.55, 0.26, -0.28], rE: [1, -0.5, 0.4], lH: [-0.55, 0.26, -0.28], lE: [-1, -0.5, 0.4] },
+  slideStep1: { lean: 16, hp: 12, ...stance(0.5, [0.27, 0.0], [-0.5, 0.0]), rH: [0.55, 0.26, -0.28], rE: [1, -0.5, 0.4], lH: [-0.55, 0.26, -0.28], lE: [-1, -0.5, 0.4] },
   // slide, step 2: the other foot follows, back to a wide stance
-  slideStep2: { lean: 16, hp: 12, ...stance(0.5, [0.3, 0.0], [-0.3, 0.0]), rH: [0.55, 0.26, -0.28], rE: [1, -0.5, 0.4], lH: [-0.55, 0.26, -0.28], lE: [-1, -0.5, 0.4] },
+  slideStep2: { lean: 16, hp: 12, ...stance(0.5, [0.27, 0.0], [-0.27, 0.0]), rH: [0.55, 0.26, -0.28], rE: [1, -0.5, 0.4], lH: [-0.55, 0.26, -0.28], lE: [-1, -0.5, 0.4] },
   // closeout chop steps: tiny quick steps, one hand high (A and B are the two feet)
   chopA: { lean: 12, hp: 14, ...stance(0.5, [0.28, -0.12], [-0.28, 0.1]), rH: [0.18, 0.92, -0.14], rE: [1, 0.3, 0.3], lH: [-0.5, 0.2, -0.34], lE: [-1, -0.5, 0.3] },
   chopB: { lean: 12, hp: 14, ...stance(0.5, [0.28, 0.1], [-0.28, -0.12]), rH: [0.18, 0.92, -0.14], rE: [1, 0.3, 0.3], lH: [-0.5, 0.2, -0.34], lE: [-1, -0.5, 0.3] },

@@ -1,17 +1,15 @@
-// Articulated hands for the guitar: a palm, four fingers with three bones each, and a thumb with two.
-// The fingertip is the thing we know (it must sit on a string, just behind a fret). Each finger is solved so that the fingertip reaches
-// its target: the last bone points the way the pad should press, the first two bones are a two-bone solver whose knuckle bulges away from the palm.
+// Hands for the guitar. The hand itself is one skin bent by bones (hand.js). Here the fingers are solved so that their pads sit where they must:
+// on a string just behind a fret, on the back of the neck, or on the pick.
 // All positions are in the child's TORSO space (the same space the arms are posed in).
 /* global THREE */
-import { limbMesh, setLimb, ellipsoid, ball, mat } from './rig.js';
+import { mat } from './rig.js';
 import { makeLabel } from './world.js';
 import { FINGER_COLOR } from './guitar.js';
+import { Hand, POSE, DIG, digit, along, layThumb } from './hand.js';
 const T = THREE;
 
-const FLEN = [[0.033, 0.022, 0.019], [0.036, 0.024, 0.02], [0.033, 0.022, 0.018], [0.027, 0.018, 0.016]];
-const OFFT = [0.0285, 0.0095, -0.0095, -0.0285];   // knuckle positions across the palm, from the thumb side
-const OFFY = [0.003, 0.006, 0.002, -0.006];
-export const PALM = 0.062, THUMB_LEN = [0.04, 0.034];
+export const PALM = 0.0745;   // from the wrist to the knuckles
+const PAD = 0.0018;           // how much thicker the fingertip is than the point it is asked to reach
 
 const _v = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const tmp = { a: _v(), b: _v(), c: _v(), d: _v(), n: _v(), e: _v() };
@@ -35,30 +33,33 @@ export function ik2(a, end, L1, L2, pole, knee) {
   return D - Dc; // > 0: the target was out of reach by this much
 }
 
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+// Angles that bring the pad of finger k to `tip`, the last bone pointing along `dir` as far as it can (both in the frame of the hand, metres).
+// Returns { a, miss }: miss = how far the pad stays from its place.
+const LO = [-32, 3, 0, -36], HI = [95, 116, 78, 36];
+export function fingerTo(k, tip, dir, start = [38, 48, 30, 0]) {
+  const L = DIG[k].L - 0.0085, p = _v(), d = _v(), a = start.slice();
+  const res = (v) => {
+    const b = digit(k, v, 0.35); along(k, b, L, p).sub(tip); d.copy(DIG[k].d).applyQuaternion(b[2].q);
+    return [p.x * 4000, p.y * 4000, p.z * 4000, (d.x - dir.x) * 3, (d.y - dir.y) * 3, (d.z - dir.z) * 3, (v[2] - 0.6 * v[1]) * 0.03, v[3] * 0.03];
+  };
+  const sq = (r) => r.reduce((s, x) => s + x * x, 0);
+  let r0 = res(a), e0 = sq(r0), lam = 0.05;
+  for (let it = 0; it < 24 && lam < 1e6; it++) {
+    const J = a.map((x, i) => { const v = a.slice(); v[i] += 0.3; return res(v).map((y, j) => (y - r0[j]) / 0.3); });
+    const M = a.map((_, i) => a.map((_, j) => J[i].reduce((s, x, q) => s + x * J[j][q], 0) * (i === j ? 1 + lam : 1) + (i === j ? 1e-4 : 0))), g = J.map((c) => -c.reduce((s, x, q) => s + x * r0[q], 0));
+    for (let i = 0; i < 4; i++) for (let q = i + 1; q < 4; q++) { const m = M[q][i] / M[i][i]; for (let j = i; j < 4; j++) M[q][j] -= m * M[i][j]; g[q] -= m * g[i]; }
+    const s = [0, 0, 0, 0]; for (let i = 3; i >= 0; i--) { let x = g[i]; for (let j = i + 1; j < 4; j++) x -= M[i][j] * s[j]; s[i] = x / M[i][i]; }
+    const v = a.map((x, i) => clamp(x + clamp(s[i], -25, 25), LO[i], HI[i])), r = res(v), e = sq(r);
+    if (e < e0) { const done = e0 - e < 1e-4; v.forEach((x, i) => { a[i] = x; }); r0 = r; e0 = e; lam *= 0.3; if (done) break; } else lam *= 5;
+  }
+  return { a, miss: Math.hypot(r0[0], r0[1], r0[2]) / 4000 };
+}
+
 // build one hand. side: +1 right hand, -1 left hand.
 export function makeHandRig(skin, side, size = 1) {
-  const g = new T.Group();
-  const m = mat(skin, 0.55);
-  const nail = mat(new T.Color(skin).multiplyScalar(1.12), 0.4);
-  const rig = { group: g, side, size, fingers: [], err: 0 };
-  rig.palm = ellipsoid(0.037 * size, 0.034 * size, 0.0125 * size, m, 18, 12); g.add(rig.palm);
-  rig.back = ellipsoid(0.03 * size, 0.026 * size, 0.012 * size, m, 12, 8); g.add(rig.back);
-  const rad = [0.0078, 0.0071, 0.0066];
-  for (let i = 0; i < 4; i++) {
-    const f = { segs: [], joints: [], tip: null, label: null, p: [_v(), _v(), _v(), _v()] };
-    for (let k = 0; k < 3; k++) {
-      const s = limbMesh(rad[k + 1] ? rad[k + 1] * size * (1 - i * 0.012) : 0.006 * size, m, rad[k] * size * (1 - i * 0.012));
-      g.add(s); f.segs.push(s);
-      const b = ball((rad[k] * 1.04) * size * (1 - i * 0.012), m, 10, 8); g.add(b); f.joints.push(b);
-    }
-    f.tip = ball(0.0066 * size * (1 - i * 0.012), m, 10, 8); g.add(f.tip);
-    f.nail = ellipsoid(0.0048 * size, 0.0058 * size, 0.0016 * size, nail, 8, 6); g.add(f.nail);
-    rig.fingers.push(f);
-  }
-  rig.thumb = { segs: [limbMesh(0.0085 * size, m, 0.0102 * size), limbMesh(0.0078 * size, m, 0.0089 * size)], joints: [ball(0.0106 * size, m, 10, 8), ball(0.0092 * size, m, 10, 8)], tip: ball(0.0082 * size, m, 10, 8), p: [_v(), _v(), _v()] };
-  for (const o of [...rig.thumb.segs, ...rig.thumb.joints, rig.thumb.tip]) g.add(o);
-  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-  return rig;
+  const hand = new Hand(mat(skin, 0.55), { side, size });
+  return { group: new T.Group().add(hand.g), hand, side, size, fingers: [0, 1, 2, 3].map(() => ({ p: [_v(), _v(), _v(), _v()] })), thumb: { p: _v() }, err: 0, errT: 0, keys: [] };
 }
 
 // number badges floating at the fingertips (left hand: 1 2 3 4 and T)
@@ -72,52 +73,42 @@ export function addFingerLabels(rig, names) {
   });
 }
 
-const dirAt = (ey, n, th, out) => out.copy(ey).multiplyScalar(Math.cos(th)).addScaledVector(n, Math.sin(th));
+// Stand the hand at the wrist: ey = the way the fingers point, n = the way the palm faces; the forearm comes from the elbow.
+function stand(rig, wrist, ey, n, elbow) {
+  const g = rig.hand.g, z = tmp.c.copy(n).negate(), x = tmp.b.crossVectors(ey, z).normalize(); z.crossVectors(x, ey);
+  g.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x, ey, z)); g.position.copy(wrist);
+  const fore = wrist.clone().sub(elbow), stretch = clamp(fore.length() / 0.23, 0.7, 1.3);
+  return { fore: fore.normalize().applyQuaternion(g.quaternion.clone().invert()), stretch };
+}
+// a point of digit k at t metres along it, in torso space
+function spotOf(rig, k, t, out) {
+  along(k, rig.hand.bones[k], t, out); out.x *= rig.side;
+  return out.multiplyScalar(rig.size).applyQuaternion(rig.hand.g.quaternion).add(rig.hand.g.position);
+}
 
-// Pose a hand.
-// H: { wrist, ey (finger direction), n (palm normal), tips: [V3|null x4], used: [bool x4] (fingers the shape uses: only these get a badge),
-//      dist: V3 (way the pads press), thumbTip: V3|null, curl, labelDir, showLabels }
+// The fretting hand.
+// H: { wrist, elbow, ey (finger direction), n (palm normal), tips: [V3 x4], used: [bool x4] (fingers the shape uses: only these get a badge),
+//      dist: V3 (way the pads press), thumbTip: V3, thumbFace: V3 (way the thumb's pad faces), labelDir, showLabels }
 export function poseHand(rig, H) {
-  const size = rig.size, ey = H.ey, n = H.n, side = rig.side;
-  const t = (side > 0 ? tmp.b.copy(ey).cross(n) : tmp.b.copy(n).cross(ey)).normalize().clone(); // thumb side
-  const C = H.wrist.clone().addScaledVector(ey, PALM * size);
-  const zax = new T.Vector3().crossVectors(t, ey).normalize();
-  const basis = new T.Matrix4().makeBasis(t, ey, zax);
-  const q = new T.Quaternion().setFromRotationMatrix(basis);
-  rig.palm.quaternion.copy(q); rig.palm.position.copy(H.wrist).addScaledVector(ey, PALM * 0.62 * size);
-  rig.back.quaternion.copy(q); rig.back.position.copy(H.wrist).addScaledVector(ey, PALM * 0.12 * size);
-  const pole = tmp.c.copy(n).multiplyScalar(-1);
-  let err = 0;
-  for (let i = 0; i < 4; i++) {
-    const f = rig.fingers[i], L = FLEN[i].map((v) => v * size);
-    const mcp = f.p[0].copy(C).addScaledVector(t, OFFT[i] * size).addScaledVector(ey, OFFY[i] * size);
-    let tip = H.tips[i];
-    const D3 = H.dist ? tmp.d.copy(H.dist) : tmp.d.copy(n).multiplyScalar(0.8).addScaledVector(ey, 0.3);
-    D3.normalize();
-    let dip, tipPos;
-    if (tip) {
-      dip = tmp.e.copy(tip).addScaledVector(D3, -L[2]);
-      const knee = f.p[1];
-      err += ik2(mcp, dip, L[0], L[1], pole, knee);
-      tipPos = f.p[3].copy(dip).addScaledVector(D3, L[2]);
-      f.p[2].copy(dip);
-    } else {
-      // relaxed: gently curled bones in the plane of the finger direction and the palm normal
-      const c = H.curl ?? 0.6;
-      const d1 = dirAt(ey, n, 0.25 + 0.6 * c, new T.Vector3()), d2 = dirAt(ey, n, 0.5 + 1.0 * c, new T.Vector3()), d3 = dirAt(ey, n, 0.7 + 1.2 * c, new T.Vector3());
-      f.p[1].copy(mcp).addScaledVector(d1, L[0]); f.p[2].copy(f.p[1]).addScaledVector(d2, L[1]); f.p[3].copy(f.p[2]).addScaledVector(d3, L[2]);
-    }
-    for (let k = 0; k < 3; k++) { setLimb(f.segs[k], f.p[k], f.p[k + 1]); f.joints[k].position.copy(f.p[k]); }
-    f.tip.position.copy(f.p[3]);
-    f.nail.position.copy(f.p[3]).addScaledVector(zax, 0).addScaledVector(pole, 0.0036 * size);
-    f.nail.quaternion.copy(q);
-    if (rig.labels) {
-      const lab = rig.labels[i];
-      // only a finger that the shape uses gets a number; a relaxed or hovering finger has none
-      lab.visible = !!H.showLabels && !!tip && (H.used ? !!H.used[i] : true);
-      if (lab.visible) lab.position.copy(f.p[3]).addScaledVector(H.labelDir || pole, 0.02);
-    }
-  }
+  const { side, size } = rig, arm = stand(rig, H.wrist, H.ey, H.n, H.elbow), g = rig.hand.g, inv = g.quaternion.clone().invert();
+  const loc = (p) => { const q = p.clone().sub(g.position).applyQuaternion(inv).divideScalar(size); q.x *= side; return q; };
+  const way = (v) => { const q = v.clone().applyQuaternion(inv).normalize(); q.x *= side; return q; };
+  const press = H.dist.clone().normalize(), dir = way(press), key = (v) => v.toArray().map((x) => x.toFixed(5)).join();
+  rig.err = 0;
+  const f = H.tips.map((tip, i) => {
+    const q = loc(tip.clone().addScaledVector(press, -PAD * size)), k = key(q) + key(dir), c = rig.keys[i];
+    const s = c && c.k === k ? c.s : fingerTo(i, q, dir); rig.keys[i] = { k, s }; rig.err += s.miss * size; return s.a;
+  });
+  const tt = loc(H.thumbTip), tk = key(tt), face = way(H.thumbFace);
+  if (!rig.keys[4] || rig.keys[4].k !== tk) rig.keys[4] = { k: tk, s: layThumb(() => 1, { tip: tt, face, start: [45, 5, 10, 12, 8], keep: 0.0006 }) };
+  rig.hand.set({ pose: { f, fan: 0.35, thumb: rig.keys[4].s }, fore: arm.fore, stretch: arm.stretch });
+  rig.fingers.forEach((o, i) => { const l = DIG[i].len; spotOf(rig, i, 0, o.p[0]); spotOf(rig, i, l[0], o.p[1]); spotOf(rig, i, l[0] + l[1], o.p[2]); spotOf(rig, i, DIG[i].L - 0.0085, o.p[3]).addScaledVector(press, PAD * size); });
+  rig.errT = spotOf(rig, 4, DIG[4].L - 0.009, rig.thumb.p).distanceTo(H.thumbTip);
+  if (!rig.labels) return;
+  rig.labels.slice(0, 4).forEach((lab, i) => {
+    lab.visible = !!H.showLabels && (H.used ? !!H.used[i] : true); // only a finger that the shape uses gets a number
+    if (lab.visible) lab.position.copy(rig.fingers[i].p[3]).addScaledVector(H.labelDir, 0.02);
+  });
   // Fingers on neighbouring strings at the same fret are closer together than a badge is wide, so the badges would cover each other
   // (Em: 3 hidden under 2). Push overlapping badges apart along H.labelSpread (across the strings), keeping them in string order.
   if (rig.labels && H.labelSpread) {
@@ -132,23 +123,32 @@ export function poseHand(rig, H) {
       }
     }
   }
-  // thumb: two bones from the base of the palm to a target pad
-  const th = rig.thumb, TL = THUMB_LEN.map((v) => v * size);
-  const base = th.p[0].copy(C).addScaledVector(ey, -0.022 * size).addScaledVector(t, 0.026 * size);
-  let target = H.thumbTip;
-  if (!target) target = tmp.a.copy(C).addScaledVector(ey, 0.045 * size).addScaledVector(t, 0.03 * size).addScaledVector(n, 0.012 * size);
-  const tpos = tmp.e.copy(target);
-  rig.errT = ik2(base, tpos, TL[0], TL[1], pole.clone().addScaledVector(t, 0.8), th.p[1]);
-  th.p[2].copy(tpos);
-  setLimb(th.segs[0], th.p[0], th.p[1]); setLimb(th.segs[1], th.p[1], th.p[2]);
-  th.joints[0].position.copy(th.p[0]); th.joints[1].position.copy(th.p[1]); th.tip.position.copy(th.p[2]);
-  if (rig.labels && rig.labels[4]) {
-    // The thumb sits behind the neck, so its badge is shown only where the thumb is the topic (the fretting-hand lesson).
-    const lab = rig.labels[4]; lab.visible = !!H.showLabels && !!H.thumbTip && H.showThumb !== false;
-    // behind the neck and a little below its edge, so from the front the T never sits on finger 1's number
-    if (lab.visible) { lab.position.copy(th.p[2]).addScaledVector(H.thumbLabelDir || pole, 0.032); lab.position.y -= 0.038; }
-  }
-  rig.err = err;
+  // The thumb sits behind the neck, so its badge is shown only where the thumb is the topic (the fretting-hand lesson).
+  const lab = rig.labels[4]; lab.visible = !!H.showLabels && H.showThumb !== false;
+  // behind the neck and a little below its edge, so from the front the T never sits on finger 1's number
+  if (lab.visible) { lab.position.copy(rig.thumb.p).addScaledVector(H.thumbLabelDir, 0.032); lab.position.y -= 0.038; }
+}
+
+// The picking hand: the pick lies on the side of the curled first finger, the thumb presses it from above, the other fingers stay loose.
+// Everything is fixed in the frame of the hand, so the hand is simply carried to where the tip of the pick has to be.
+const GRIP = (() => {
+  const f = [[34, 52, 26, 0, 0], [52, 66, 36], [60, 72, 40], [64, 72, 42]], fan = 0.1, b = digit(0, f[0], fan);
+  const u = _v(-0.86, 0.12, -0.35).normalize();                                     // from the finger to the thumb, through the pick
+  const c = along(0, b, DIG[0].L - 0.017), at = c.clone().addScaledVector(u, 0.0096), tip = at.clone().addScaledVector(u, 0.0112);
+  const thumb = layThumb((p) => p.distanceTo(c) - 0.0085, { tip, face: u.clone().negate(), start: [35, -5, 0, 15, 10], keep: 0.0006 });
+  const ax = _v(0.1, 0.62, -0.78); ax.addScaledVector(u, -ax.dot(u)).normalize();    // the way the pick points
+  return { pose: { f, fan, thumb }, at, ax, u };
+})();
+const PICK_OUT = 0.025;   // from the middle of the grip to the tip of the pick
+export const pickReach = (ey, n, size) => { // from the wrist to the tip of the pick, in torso space
+  const z = n.clone().negate(), x = _v().crossVectors(ey, z).normalize(); z.crossVectors(x, ey);
+  return GRIP.at.clone().addScaledVector(GRIP.ax, PICK_OUT).multiplyScalar(size).applyMatrix4(new T.Matrix4().makeBasis(x, ey, z));
+};
+export function posePick(rig, pick, { wrist, elbow, ey, n }) {
+  const arm = stand(rig, wrist, ey, n, elbow), g = rig.hand.g; rig.hand.set({ pose: GRIP.pose, fore: arm.fore, stretch: arm.stretch });
+  const y = GRIP.ax, z = GRIP.u, x = _v().crossVectors(y, z);
+  pick.quaternion.copy(g.quaternion).multiply(new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x, y, z)));
+  pick.position.copy(GRIP.at).addScaledVector(GRIP.ax, PICK_OUT).multiplyScalar(rig.size).applyQuaternion(g.quaternion).add(g.position).addScaledVector(_v(0, 1, 0).applyQuaternion(pick.quaternion), -0.026);
 }
 
 // arm solver in torso space: shoulder -> elbow -> wrist. Returns directions for the rig's pose arrays and how far the wrist was out of reach.

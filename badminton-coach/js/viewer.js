@@ -30,7 +30,7 @@ const CAM_OMEGA = 7.5;  // 1/s: stiffness of each of the two camera springs (abo
 const shortAngle = (a, b) => { let d = (b - a) % 360; if (d > 180) d -= 360; if (d < -180) d += 360; return d; };
 
 // rn: 'grip' in a pose means: the face the way this grip holds it for this forearm
-const faced = (p) => (p.rn === 'grip' ? { ...p, rn: gripFace(p.rf, p.rr, { style: p.gr, turn: p.gp }) || [-1, 0, 0] } : p);
+const faced = (p) => (p.rn === 'grip' || p.rn === 'show' ? { ...p, rn: gripFace(p.rf, p.rr, { style: p.gr, turn: p.gp, easy: p.rn === 'show' }) || [-1, 0, 0] } : p);
 export function resolvePose(spec) {
   if (!spec) return null;
   if (typeof spec === 'string') return faced(fullPose(POSES[spec]));
@@ -107,7 +107,7 @@ export class Viewer {
     if (this.look) { this.look.clearBlobs(); this.look.addBlob(this.shuttle, 0.14, { fade: true, opacity: 0.5 }); }
     this.actors = {};
     for (const [id, cfg] of Object.entries(lesson.actors || {})) {
-      const a = createActor(cfg);
+      const a = createActor({ ...cfg, fine: !Object.keys(this.actors).length });
       a.id = id;
       if (cfg.label) {
         // name tag: its bottom edge sits just above the head, so growing it for a far camera never covers the player
@@ -150,7 +150,7 @@ export class Viewer {
     this.markGroups = lesson.steps.map((st, k) => {
       const g = new T.Group();
       (st.marks || []).forEach((m) => g.add(buildMark(m)));
-      if (st.footprints !== false) this._footprints(g, k, ids);
+      if (st.footprints === true) this._footprints(g, k, ids);
       this._bendMarks(g, k, ids);
       g.visible = false;
       this.marksRoot.add(g);
@@ -609,7 +609,7 @@ export class Viewer {
     // a step that already writes "You" or "Partner" on the court does not need the same name tag over the head as well
     for (const a of Object.values(this.actors)) {
       if (!a.label) continue;
-      a.label.visible = !said.has(a.label.userData.label.text);
+      a.label.visible = !a.noName && !said.has(a.label.userData.label.text);
       // a close-up does not need a name tag: hide it when it would fill more than 9% of the frame height
       if (a.label.visible) {
         const p = a.label.getWorldPosition(new T.Vector3()).applyMatrix4(this.camera.matrixWorldInverse), depth = -p.z;

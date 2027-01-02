@@ -1,10 +1,11 @@
 // The 3D stage: renders a lesson (a list of steps) with players, the ball, marks and a camera you can drag.
 /* global THREE */
-import { createActor, applyState, fullPose, lerpPose, handWorld, makeBall, BALL_R, buildBallWrap, placeBallWrap } from './rig.js';
+import { createActor, applyState, fullPose, lerpPose, handWorld, makeBall, BALL_R, placeBallWrap } from './rig.js';
 import { NCH, buildTrack, unpackPose } from './timeline.js';
 import { buildHall, buildLights, buildMark, makeLabel, layoutLabels, tubeFor, COURT } from './world.js';
 import { POSES } from './poses.js';
 import { Look, PRESETS } from './fx.js';
+import { trail } from './footlook.js';
 
 const T = THREE;
 const D2R = Math.PI / 180;
@@ -125,12 +126,11 @@ export class Viewer {
     this.lesson = lesson;
     // actors
     for (const a of Object.values(this.actors)) this.scene.remove(a.root);
-    for (const w of Object.values(this._wraps || {})) this.scene.remove(w);
-    this._wraps = {}; this._wrapOn = {}; this._wrapT = {};
+    this._wrapOn = {}; this._wrapT = {};
     if (this.look) { this.look.clearBlobs(); this.look.addBlob(this.ball, BALL_R * 1.5, { fade: true, opacity: 0.5 }); }
     this.actors = {};
     for (const [id, cfg] of Object.entries(lesson.actors || {})) {
-      const a = createActor(cfg);
+      const a = createActor({ ...cfg, fine: !Object.keys(this.actors).length });
       a.id = id;
       if (cfg.label) {
         const lab = makeLabel(cfg.label, { size: 0.2, bg: cfg.labelBg || 'rgba(22,48,42,.82)' });
@@ -226,7 +226,7 @@ export class Viewer {
     this.markGroups = lesson.steps.map((st, k) => {
       const g = new T.Group();
       (st.marks || []).forEach((m) => g.add(buildMark(m)));
-      if (st.footprints !== false) this._footprints(g, k, ids);
+      if (st.footprints && !st.foot) this._footprints(g, k, ids);
       g.visible = false;
       this.marksRoot.add(g);
       return g;
@@ -328,25 +328,8 @@ export class Viewer {
 
   // numbered footprints along each actor's path in this step: 1, 2, 3 ... alternating right (blue) and left (orange)
   _footprints(g, k, ids) {
-    for (const id of ids) {
-      const a = k === 0 ? this.startStates[id] : this.stepStates[k - 1][id], b = this.stepStates[k][id];
-      const dist = Math.hypot(b.x - a.x, b.z - a.z);
-      if (dist < 0.45) continue;
-      const n = Math.max(2, Math.min(8, Math.round(dist / 0.55)));
-      const ang = Math.atan2(b.x - a.x, b.z - a.z);
-      for (let q = 1; q <= n; q++) {
-        const f = q / n, right = q % 2 === 1;
-        const side = (right ? 1 : -1) * 0.1;
-        const x = a.x + (b.x - a.x) * f + Math.cos(ang) * side, z = a.z + (b.z - a.z) * f - Math.sin(ang) * side;
-        const foot = new T.Mesh(new T.CircleGeometry(1, 20), new T.MeshBasicMaterial({ color: right ? '#2f7de1' : '#f08a24', transparent: true, opacity: 0.85, depthWrite: false }));
-        foot.scale.set(0.085, 0.17, 1); foot.rotation.x = -Math.PI / 2; foot.rotation.z = ang + Math.PI;
-        foot.position.set(x, 0.02, z);
-        g.add(foot);
-        const lab = makeLabel(String(q), { size: 0.3, bg: right ? 'rgba(30,90,170,.92)' : 'rgba(190,100,20,.92)' });
-        lab.position.set(x, 0.42, z);
-        g.add(lab);
-      }
-    }
+    const o = typeof this.lesson.steps[k].footprints === 'object' && !Array.isArray(this.lesson.steps[k].footprints) ? this.lesson.steps[k].footprints : {};
+    for (const id of ids) trail(g, k === 0 ? this.startStates[id] : this.stepStates[k - 1][id], this.stepStates[k][id], { scale: this.actors[id].o.scale || 1, ...o });
   }
 
   // draws one player; reps.js may first adjust what the timeline says (jumps, swings, stepping feet)
@@ -407,17 +390,17 @@ export class Viewer {
     return out.set(0, BALL_R, 0);
   }
 
-  // what the close-up (closeup.js) shows besides the arms: the ball and the fingers on it
-  inHand(id) { return [this.ball, ...['r', 'l'].map((s) => this._wraps && this._wraps[id + s]).filter(Boolean)]; }
+  // what the close-up (closeup.js) shows besides the arms: the ball
+  inHand() { return [this.ball]; }
 
-  // hands on the ball: a hand touching the ball spreads its fingers over the ball's surface (its own fingers are hidden meanwhile).
+  // hands on the ball: a hand touching the ball spreads its fingers over the ball's surface.
   // Only the holder (or, in a flight, the passer and the receiver) grips it, so a defender's hand next to the ball stays open.
   // On below R + 4 cm from the ball centre; off once it has been above R + 6 cm for 0.1 s, so a hand at the edge (or the ball
   // gliding between hands) does not flicker.
   _wrapHands(ev, t) {
     const ball = this.ball, two = ev && ev.type === 'hold' && ev.mode === 'two';
     const who = !ev ? [] : ev.type === 'hold' ? [ev.id] : ev.ids || [];
-    if (!this._wraps) { this._wraps = {}; this._wrapOn = {}; }
+    if (!this._wrapOn) this._wrapOn = {};
     if (!this._wrapT) this._wrapT = {};
     for (const [id, a] of Object.entries(this.actors)) {
       const mine = who.includes(id);
@@ -435,11 +418,7 @@ export class Viewer {
         if (on && !this._wrapOn[key]) this._wrapStart[key] = t;
         else if (!on && this._wrapOn[key] && mine && ball.visible && t >= (this._wrapStart[key] ?? -1) && t - (this._wrapStart[key] ?? -1) < 0.1) on = true;
         this._wrapOn[key] = on;
-        let w = this._wraps[key];
-        if (on && !w) { w = this._wraps[key] = buildBallWrap(hand.children[0].material); this.scene.add(w); }
-        for (let k = 1; k < hand.children.length; k++) hand.children[k].visible = !on;
-        if (on) placeBallWrap(w, hand, ball.position, side === 'r' ? 1 : -1, _back, two ? 0.6 : 0);
-        else if (w) w.visible = false;
+        if (on) placeBallWrap(hand, a.parts[side === 'r' ? 'rElb' : 'lElb'], ball.position, side === 'r' ? 1 : -1, _back, two ? 0.6 : 0);
       }
     }
   }
@@ -697,7 +676,7 @@ export class Viewer {
     // a step that already writes "You" on the court does not need the same name tag over the head as well
     for (const a of Object.values(this.actors)) {
       if (!a.label) continue;
-      a.label.visible = !said.has(a.label.userData.label.text);
+      a.label.visible = !a.noName && !said.has(a.label.userData.label.text);
       // a close-up does not need a name tag: hide it when it would fill more than 9% of the frame height
       if (a.label.visible) {
         const p = a.label.getWorldPosition(new T.Vector3()).applyMatrix4(this.camera.matrixWorldInverse), depth = -p.z;

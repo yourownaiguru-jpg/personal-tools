@@ -21,13 +21,15 @@ Plain static files, no build step. `vendor/three.min.js` (three.js r128) is bund
 | `index.html`, `style.css` | Page and styles |
 | `js/app.js` | Tabs, plan, session runner, audio controls, notation strip, progress (localStorage key `tabla-coach.v1`) |
 | `js/viewer.js`, `js/timeline.js` | 3D stage: lesson playback from one timeline clock, camera, loop, audio scheduling |
-| `js/rig.js`, `js/hand.js`, `js/poses.js` | The seated child and parent, the articulated hands, named poses and hand states |
+| `js/rig.js`, `js/poses.js` | The seated child and parent, named poses and hand states |
+| `js/hand.js`, `js/skinhand.js`, `js/handdata.js` | The hand: joint angles and the fingertip solver (plain maths), the one-piece skin of hand and forearm, and its shape |
 | `js/tabla.js`, `js/strokes.js` | Drum geometry; where each finger lands for each stroke (solved with the same hand maths the mesh uses) |
 | `js/taals.js` | Taals, bols, Devanagari |
 | `js/synth.js` | Tabla voices and the audio controller |
 | `js/world.js`, `js/scenery.js`, `js/fx.js` | Room, tabla model, marks and beat bar, procedural textures, cinematic look |
 | `js/lessons.js`, `js/drills.js`, `js/curriculum.js`, `js/rules.js` | Lessons, drills, the 52-week plan, reference and guide text |
 | `tests/validate.mjs` | `node tests/validate.mjs` checks the plan, drills and lessons agree |
+| `tests/hands.mjs` | `node tests/hands.mjs` builds the 3D scene and reads the drawn skin at every note: right finger, right place, resting fingers down, heel down, nothing through the drum |
 | `tests/smoke.html`, `tests/audio.html` | Browser smoke test; offline audio test (silence, pitch, peak) and the sound-to-hand sync test |
 | `tests/lab.html` | Contact-sheet lab: `?lesson=na&cols=3`, `?poses=sit,bow`, `?strokes=Na,Ge` |
 

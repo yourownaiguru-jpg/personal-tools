@@ -1,0 +1,29 @@
+<!doctype html>
+<!-- The hand on its own, large: rows of shapes, each from several sides. hand.html?set=basic|hold[&w=460][&az=..] -->
+<meta charset="utf-8"><title>Hand check</title><style>body{margin:0;background:#16302a;font:14px sans-serif;color:#fff}div.c{position:absolute;padding:6px}canvas{display:block}</style>
+<script src="../vendor/three.min.js"></script>
+<script type="module">
+import { Hand, POSE, wrap, layThumb, rod, ball, blend } from '../js/hand.js';
+const T = THREE, q = new URLSearchParams(location.search), W = +(q.get('w') || 460), set = q.get('set') || 'basic';
+const R = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); document.body.append(R.domElement);
+R.outputEncoding = T.sRGBEncoding; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 0.9; R.setScissorTest(true);
+const skin = new T.MeshStandardMaterial({ color: '#e0a778', roughness: 0.55 }), rows = [];
+const add = (name, pose, o = {}) => rows.push({ name, pose, ...o });
+if (set === 'basic') for (const k of (q.get('k') || 'open,flat,relaxed,fist,tucked,hook').split(',')) add(k, POSE[k]);
+if (set === 'hold') { const { Hold, octHandle } = await import('../js/hold.js'), r = +(q.get('r') || 0.0165);
+  for (const [n, o] of [['handshake', {}], ['thumb grip', { style: 1 }], ['loose', { loose: 1 }], ['forearm in line', { f: [0.2, 0.95, 0.1] }], ['forearm across', { f: [-0.1, 0.1, 0.95] }], ['left', { side: -1, palm: Math.PI / 2 }]]) {
+    const h = new Hold(skin, { side: o.side || 1, r }), t = new T.Group(); t.add(octHandle(r * 0.94, r * 0.8, -0.06, 0.13, new T.MeshStandardMaterial({ color: '#26323c' })), h.g);
+    const a = (h.palm[o.style || 0] + 65 * Math.PI / 180), f = o.side ? [1, 0.6, -0.5] : o.f || [-Math.cos(a), 0.8, -Math.sin(a)];
+    h.place(t, new T.Vector3(), new T.Vector3(...f).normalize(), o); t.position.set(0, 0, 0); rows.push({ name: n + ' ' + JSON.stringify(h.pose.thumb.map(Math.round)) + Math.round(h.info.bend), root: t, at: [0, 0.01, 0] }); } }
+const az = (q.get('az') || '0,180,90,-90').split(',').map(Number);
+R.setSize(W * az.length, W * rows.length);
+rows.forEach((r, i) => az.forEach((a, j) => {
+  const s = new T.Scene(); if (r.root) s.add(r.root); else { const h = new Hand(skin, { side: r.side || 1 }); h.set({ pose: r.pose, fore: r.fore }); s.add(h.g); } if (r.obj) s.add(r.obj);
+  s.add(new T.HemisphereLight('#fff', '#8a7a66', 0.42)); const d = new T.DirectionalLight('#fff3e0', 0.72); s.add(d);
+  const c = new T.PerspectiveCamera(26, 1, 0.01, 5), e = (r.el || 12) * Math.PI / 180, A = a * Math.PI / 180, p = new T.Vector3(...(r.at || [-0.01, 0.06, -0.01])), D = r.d || +(q.get('d') || 0.5);
+  c.position.set(Math.sin(A) * Math.cos(e), Math.sin(e), Math.cos(A) * Math.cos(e)).multiplyScalar(D).add(p); c.lookAt(p); d.position.copy(c.position).add(new T.Vector3(0.55 * Math.cos(A), 0.5, -0.55 * Math.sin(A)));
+  R.setScissor(j * W, (rows.length - 1 - i) * W, W, W); R.setViewport(j * W, (rows.length - 1 - i) * W, W, W); R.setClearColor('#16302a'); R.render(s, c);
+  if (!j) { const t = document.createElement('div'); t.className = 'c'; t.style.top = i * W + 'px'; t.textContent = r.name; document.body.append(t); }
+}));
+document.title = 'ready';
+</script>

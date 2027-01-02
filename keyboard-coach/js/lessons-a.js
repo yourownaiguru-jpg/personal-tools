@@ -10,7 +10,7 @@ export const LESSONS_A = [
     steps: [
       S('Sixty-one keys', 'This keyboard has 61 keys: 36 white and 25 black. Each key is one sound.', { cam: 'keys', hold: 2.4, A: { pose: 'sit' }, marks: [{ t: 'span', from: 'C2', to: 'C7', label: '61 keys', ly: 0.06 }] }),
       S('Low on the left, high on the right', 'Keys on the left make low, deep sounds. Keys on the right make high, bright sounds. Listen: left hand low, then right hand high.', { cam: 'keys', A: { pose: 'sitReady' },
-        play: { bpm: 60, pos: { R: 'C5', L: 'C3' }, lh: 'C3.1 E3.3 G3.5 _*1', rh: '_*3 C5.1 E5.3', lead: 0.4 },
+        play: { bpm: 60, pos: { R: 'C5', L: 'C3' }, lh: 'C3.5 E3.3 G3.1 _*1', rh: '_*3 C5.1 E5.3', lead: 0.4 },
         marks: [{ t: 'name', key: 'C3', text: 'LOW', y: 0.08 }, { t: 'name', key: 'C5', text: 'HIGH', y: 0.08 }] }),
       S('Black keys: twos and threes', 'The black keys come in groups: two together, then three together. This pattern repeats along the whole keyboard.', { cam: { at: [0, 0.62, -0.5], d: 0.9, az: 0, el: 68 }, hold: 3, A: { pose: 'sit' },
         marks: [{ t: 'keys', keys: ['C#4', 'D#4'], c: C.blue, amt: 0.85 }, { t: 'keys', keys: ['F#4', 'G#4', 'A#4'], c: C.orange, amt: 0.85 }, { t: 'label', text: '2 together', x: -0.16, y: 0.8, z: -0.5, s: 0.04 }, { t: 'label', text: '3 together', x: 0.12, y: 0.8, z: -0.5, s: 0.04 }] }),
@@ -19,7 +19,7 @@ export const LESSONS_A = [
       S('Middle C', 'The C near the middle of the keyboard is called middle C. It has a gold dot. Press it with your right thumb and listen.', { cam: 'handsR', A: { pose: 'sitReady' },
         play: { bpm: 60, pos: { R: 'C4' }, rh: 'C4.1*2 C4.1*2', lead: 0.4 }, marks: [{ t: 'name', key: 'C4', text: 'Middle C' }] }),
       S('Seven letters, then again', 'Only seven letters name the white keys: C D E F G A B. After B, the pattern starts again with C.', { cam: 'hands',
-        play: { bpm: 70, pos: { R: 'C4' }, rh: 'C4.1 D4.2 E4.3 F4.4 G4.5*2', lead: 0.4 }, marks: [{ t: 'span', from: 'C4', to: 'B4', label: 'C D E F G A B', ly: 0.05 }] }),
+        play: { bpm: 70, pos: { R: 'C4' }, rh: 'C4.1 D4.2 E4.3 F4.4 G4.5*2', lead: 0.4 }, marks: [{ t: 'span', from: 'C4', to: 'B4', label: 'C D E F G A B', z: -0.15, ly: 0.024, ls: 0.024 }] }),
     ],
   },
 
@@ -66,13 +66,13 @@ export const LESSONS_A = [
     blurb: 'Curved fingers like holding a soft bubble, a level wrist, and a light touch from the arm.',
     actors: pick('A'), init: { A: { pose: 'sit', ik: '' } },
     steps: [
-      S('Show me your hands', 'Hold your hands in front of you, fingers loose, as if holding a small soft ball. Fingers are curved, never flat or stiff.', { cam: 'room', hold: 2.4, A: { pose: 'sit' } }),
+      S('Show me your hands', 'Hold your hands in front of you, fingers loose, as if holding a small soft ball. Fingers are curved, never flat or stiff.', { cam: { at: [0, 0.8, -0.4], d: 0.9, az: 158, el: 34 }, hold: 2.4, A: { pose: 'showHands' } }),
       S('Hands rest on the keys', 'Now rest the fingertips on five white keys. This is C position: right thumb (1) on middle C, left little finger (5) on the C below.', { cam: 'hands', hold: 3, A: { pose: 'sitReady' }, play: { pos: CP },
-        marks: [{ t: 'span', from: 'C4', to: 'G4', label: 'Right hand', c: C.blue }, { t: 'span', from: 'C3', to: 'G3', label: 'Left hand', c: C.orange }] }),
+        marks: [{ t: 'span', from: 'C4', to: 'G4', label: 'Right hand', c: C.blue, z: -0.15, ly: 0.024, ls: 0.024 }, { t: 'span', from: 'C3', to: 'G3', label: 'Left hand', c: C.orange, z: -0.15, ly: 0.024, ls: 0.024 }] }),
       S('Curved from the side', 'From the side, each finger makes a little bridge. The fingertips (not the flat pad) touch the keys. Look for the arch.', { cam: 'low', hold: 3, A: { pose: 'sitReady' }, play: { pos: CP } }),
       S('Level wrist', 'The wrist stays level with the back of the hand: not dropped below the keys, not stuck up high. Think "a flat table for a cup of tea".', { cam: 'low', hold: 3, A: { pose: 'sitReady' }, play: { pos: CP },
-        marks: [{ t: 'arrow', a: [0.1, 0.71, -0.33], b: [0.1, 0.71, -0.46], label: 'Level', c: C.gold, w: 0.003, ly: 0.025, ls: 0.045 }] }),
-      S('A light touch, with arm weight', 'Let the weight of a relaxed arm sink into each key, then let it come back up. Do not poke with a stiff finger. Play five slow notes.', { cam: 'hands', A: { pose: 'sitReady' },
+        marks: [{ t: 'arrow', a: [0.1, 0.684, -0.39], b: [0.1, 0.684, -0.475], label: 'Level', c: C.gold, w: 0.003, ly: 0.014, ls: 0.016 }] }),
+      S('A light touch, with arm weight', 'Let the weight of a relaxed arm sink into each key, then let it come back up. Do not poke with a stiff finger. Play five slow notes.', { cam: 'faceR', A: { pose: 'sitReady' },
         play: { bpm: 56, pos: CP, rh: 'C4.1 D4.2 E4.3 F4.4 G4.5*2', art: 'leg', lead: 0.5 } }),
     ],
   },
@@ -103,10 +103,10 @@ export const LESSONS_A = [
     steps: [
       S('Find middle C', 'Find the two black keys near the middle. Middle C is the white key just left of them (it has a gold dot).', { cam: 'keys', hold: 2.4, marks: [{ t: 'keys', keys: ['C4'], c: C.red, amt: 0.9 }, { t: 'name', key: 'C4', text: 'Middle C' }, { t: 'keys', keys: ['C#4', 'D#4'], c: C.blue, amt: 0.6 }] }),
       S('Thumb on C', 'Rest the right thumb (1) on middle C. Put 2 on D, 3 on E, 4 on F and 5 on G. Five fingers, five keys.', { cam: 'handsR', hold: 3, play: { pos: { R: 'C4' } },
-        marks: [{ t: 'keys', keys: ['C4', 'D4', 'E4', 'F4', 'G4'], c: C.gold, amt: 0.5 }, { t: 'span', from: 'C4', to: 'G4', label: 'C position', c: C.blue }] }),
+        marks: [{ t: 'keys', keys: ['C4', 'D4', 'E4', 'F4', 'G4'], c: C.gold, amt: 0.5 }, { t: 'span', from: 'C4', to: 'G4', label: 'C position', c: C.blue, z: -0.15, ly: 0.024, ls: 0.024 }] }),
       S('Play up: C D E F G', 'Play each note and say its name out loud. Slow and even, one beat each.', { cam: 'handsR', play: { bpm: 60, pos: { R: 'C4' }, rh: 'C4.1 D4.2 E4.3 F4.4 G4.5*2', lead: 0.5 } }),
       S('Play down: G F E D C', 'Now come back down, 5 4 3 2 1. Keep the fingers curved.', { cam: 'handsR', play: { bpm: 60, pos: { R: 'C4' }, rh: 'G4.5 F4.4 E4.3 D4.2 C4.1*2', lead: 0.5 } }),
-      S('Skip a key', 'Now play C, E, G with fingers 1, 3, 5: the same keys with a gap in between. This makes a C chord shape when played together later.', { cam: 'handsR', play: { bpm: 60, pos: { R: 'C4' }, rh: 'C4.1 E4.3 G4.5 E4.3 C4.1*2', lead: 0.5 }, marks: [{ t: 'keys', keys: ['C4', 'E4', 'G4'], c: C.green, amt: 0.5 }] }),
+      S('Skip a key', 'Now play C, E, G with fingers 1, 3, 5: the same keys with a gap in between. This makes a C chord shape when played together later.', { cam: 'faceR', play: { bpm: 60, pos: { R: 'C4' }, rh: 'C4.1 E4.3 G4.5 E4.3 C4.1*2', lead: 0.5 }, marks: [{ t: 'keys', keys: ['C4', 'E4', 'G4'], c: C.green, amt: 0.5 }] }),
     ],
   },
 
@@ -130,7 +130,7 @@ export const LESSONS_A = [
     blurb: 'Right hand on C4 to G4 and left hand on C3 to G3. Hands take turns, then play a tune.',
     actors: pick('A'), init: { A: { pose: 'sitReady', ik: '' } },
     steps: [
-      S('Two hands, two positions', 'Right thumb on middle C. Left little finger on the C one octave lower. Each hand has its own five keys.', { cam: 'hands', hold: 2.8, play: { pos: CP }, marks: [{ t: 'span', from: 'C4', to: 'G4', label: 'Right: C4 to G4', c: C.blue }, { t: 'span', from: 'C3', to: 'G3', label: 'Left: C3 to G3', c: C.orange }] }),
+      S('Two hands, two positions', 'Right thumb on middle C. Left little finger on the C one octave lower. Each hand has its own five keys.', { cam: 'hands', hold: 2.8, play: { pos: CP }, marks: [{ t: 'span', from: 'C4', to: 'G4', label: 'Right: C4 to G4', c: C.blue, z: -0.15, ly: 0.024, ls: 0.024 }, { t: 'span', from: 'C3', to: 'G3', label: 'Left: C3 to G3', c: C.orange, z: -0.15, ly: 0.024, ls: 0.024 }] }),
       S('Right hand goes up and down', 'Right hand plays C D E F G and back: 1 2 3 4 5 4 3 2 1.', { cam: 'handsR', play: { bpm: 80, pos: CP, rh: 'C4.1 D4.2 E4.3 F4.4 G4.5 F4.4 E4.3 D4.2 C4.1*2', lead: 0.5 } }),
       S('Left hand goes up and down', 'Left hand plays the same note names, one octave lower: 5 4 3 2 1 2 3 4 5. The thumb is the highest note.', { cam: 'handsL', play: { bpm: 80, pos: CP, lh: 'C3.5 D3.4 E3.3 F3.2 G3.1 F3.2 E3.3 D3.4 C3.5*2', lead: 0.5 } }),
       S('Take turns', 'Right plays four notes, left answers with four. Like a conversation.', { cam: 'hands', play: { bpm: 80, pos: CP, rh: 'C4.1 D4.2 E4.3 F4.4 _*4', lh: '_*4 F3.2 E3.3 D3.4 C3.5', lead: 0.5 } }),
@@ -145,8 +145,8 @@ export const LESSONS_A = [
     blurb: 'Gentle for soft, more arm weight for loud. Smooth notes join together (legato); bouncy notes are short (staccato).',
     actors: pick('A'), init: { A: { pose: 'sitReady', ik: '' } },
     steps: [
-      S('Soft: p', 'For a soft sound, press slowly and gently. The Italian word is piano, written p.', { cam: 'handsR', play: { bpm: 64, pos: { R: 'C4' }, rh: 'C4.1 D4.2 E4.3 F4.4 G4.5*2', vel: 0.32, art: 'leg', lead: 0.5 }, marks: [{ t: 'label', text: 'soft  (p)', x: 0.1, y: 0.82, z: -0.5, s: 0.06 }] }),
-      S('Loud: f', 'For a loud sound, drop the weight of your arm into the key faster. Do not bang with a stiff finger. The word is forte, written f.', { cam: 'handsR', play: { bpm: 64, pos: { R: 'C4' }, rh: 'C4.1 D4.2 E4.3 F4.4 G4.5*2', vel: 1, art: 'leg', lead: 0.5 }, marks: [{ t: 'label', text: 'loud  (f)', x: 0.1, y: 0.82, z: -0.5, s: 0.06 }] }),
+      S('Soft: p', 'For a soft sound, press slowly and gently. The Italian word is piano, written p.', { cam: 'handsR', play: { bpm: 64, pos: { R: 'C4' }, rh: 'C4.1 D4.2 E4.3 F4.4 G4.5*2', vel: 0.32, art: 'leg', lead: 0.5 }, marks: [{ t: 'label', text: 'soft  (p)', x: -0.035, y: 0.675, z: -0.6, s: 0.026 }] }),
+      S('Loud: f', 'For a loud sound, drop the weight of your arm into the key faster. Do not bang with a stiff finger. The word is forte, written f.', { cam: 'handsR', play: { bpm: 64, pos: { R: 'C4' }, rh: 'C4.1 D4.2 E4.3 F4.4 G4.5*2', vel: 1, art: 'leg', lead: 0.5 }, marks: [{ t: 'label', text: 'loud  (f)', x: -0.035, y: 0.675, z: -0.6, s: 0.026 }] }),
       S('Smooth: legato', 'Legato means smooth: lift one finger just as the next goes down, so the notes join like a flowing ribbon.', { cam: 'handsR', play: { bpm: 60, pos: { R: 'C4' }, rh: 'C4.1 D4.2 E4.3 F4.4 G4.5*2', art: 'leg', lead: 0.5 } }),
       S('Bouncy: staccato', 'Staccato means short and bouncy, like touching a hot pan. The key comes up quickly. Keep the wrist loose.', { cam: 'handsR', play: { bpm: 60, pos: { R: 'C4' }, rh: 'C4.1 D4.2 E4.3 F4.4 G4.5*2', art: 'stac', lead: 0.5 } }),
       S('Medium: mf', 'Most music lives in the middle: not too soft, not too loud. Mezzo forte, written mf. Choose the sound to match the mood.', { cam: 'handsR', play: { bpm: 60, pos: { R: 'C4' }, rh: 'C4.1 D4.2 E4.3 F4.4 G4.5*2', vel: 0.65, art: 'leg', lead: 0.5 } }),

@@ -3,6 +3,8 @@
 //   torso frame / pelvis frame:  x = player's right, y = up, z = BACK (the player faces -z).
 // That makes poses easy to write ("upper arm points right-and-up") and safe to blend (lerp + normalise).
 /* global THREE */
+import { freeHand, layOnBall } from './hand.js';
+import { makeShoe, band as footBand } from './footlook.js';
 const T = THREE;
 const D2R = Math.PI / 180;
 const UP = new T.Vector3(0, 1, 0);
@@ -86,28 +88,6 @@ function ellipsoid(rx, ry, rz, m, w = 20, h = 14) {
   return mesh;
 }
 
-// A hand with a palm, four two-part fingers and a thumb. curl 0 = flat and open, 1 = tight fist. size scales the whole hand (gloves are bigger).
-function makeHand(m, size = 1, curl = 0.5, side = 1) {
-  const g = new T.Group();
-  const palm = ellipsoid(0.034, 0.03, 0.016, m, 14, 10); palm.position.set(0, 0.0, 0); g.add(palm);
-  const lens = [0.036, 0.042, 0.04, 0.032], xs = [-0.026, -0.009, 0.009, 0.026];
-  for (let i = 0; i < 4; i++) {
-    const f = new T.Group(); f.position.set(xs[i], 0.026, 0);
-    const a = ellipsoid(0.0075, lens[i] * 0.5, 0.0075, m, 8, 8); a.position.y = lens[i] * 0.5; f.add(a);
-    const j = new T.Group(); j.position.y = lens[i]; j.rotation.x = -(0.25 + curl * 1.0); // second joint bends towards the palm
-    const b = ellipsoid(0.0068, lens[i] * 0.42, 0.0068, m, 8, 8); b.position.y = lens[i] * 0.42; j.add(b);
-    f.add(j); f.rotation.x = -(0.05 + curl * 0.75); f.rotation.z = (i - 1.5) * 0.06 * (1 - curl);
-    g.add(f);
-  }
-  const th = new T.Group(); th.position.set(side * 0.034, 0.004, -0.004); th.rotation.z = -side * (0.75 - curl * 0.25); th.rotation.x = -0.25 - curl * 0.35;
-  const t1 = ellipsoid(0.0095, 0.021, 0.0095, m, 8, 8); t1.position.y = 0.02; th.add(t1);
-  const tj = new T.Group(); tj.position.y = 0.04; tj.rotation.x = -0.3 - curl * 0.5;
-  const t2 = ellipsoid(0.0085, 0.017, 0.0085, m, 8, 8); t2.position.y = 0.016; tj.add(t2); th.add(tj);
-  g.add(th);
-  g.scale.setScalar(size * 1.15);
-  return g;
-}
-
 export function createActor(o = {}) {
   const scale = o.scale || 1;
   const skin = o.skin || '#e0a778';
@@ -123,7 +103,8 @@ export function createActor(o = {}) {
   scaler.scale.setScalar(scale);
   root.add(scaler);
 
-  const mSkin = mat(skin, 0.55), mShirt = mat(shirt, 0.6), mShorts = mat(shorts, 0.7), mHair = mat(hair, 0.7), mShoe = mat(shoe, 0.45);
+  const mSkin = mat(skin, 0.55), mShirt = mat(shirt, 0.6), mShorts = mat(shorts, 0.7), mHair = mat(hair, 0.7);
+  mSkin.userData.fine = o.fine !== false; // the player in front gets the finer hands, the others lighter ones
   const skinDark = new T.Color(skin).multiplyScalar(0.86);
   const mNose = mat('#' + skinDark.getHexString(), 0.6);
 
@@ -190,14 +171,13 @@ export function createActor(o = {}) {
 
   // arms in torso space: short sleeve over a skin arm, round shoulder, elbow and hand (goalkeeper gloves are bigger and coloured)
   const mk = (rd, rp, m) => limbMesh(rd, m, rp);
-  const rUp = mk(0.037, 0.043, mSkin), rFo = mk(0.031, 0.037, mSkin), lUp = mk(0.037, 0.043, mSkin), lFo = mk(0.031, 0.037, mSkin);
+  const rUp = mk(0.037, 0.043, mSkin), lUp = mk(0.037, 0.043, mSkin);
   const rSl = mk(0.052, 0.056, mShirt), lSl = mk(0.052, 0.056, mShirt);
   const rSh = ball(0.062, mShirt, 14, 10), lSh = ball(0.062, mShirt, 14, 10);
   const rElb = ball(0.038, mSkin, 12, 10), lElb = ball(0.038, mSkin, 12, 10);
-  const mGlove = o.gloves ? mat(o.gloves, 0.5) : mSkin;
-  const gk = o.gloves ? 1.3 : 1;
-  const rHand = makeHand(mGlove, gk, 0.25, 1), lHand = makeHand(mGlove, gk, 0.25, -1);
-  torso.add(rUp, rFo, lUp, lFo, rSl, lSl, rSh, lSh, rElb, lElb, rHand, lHand);
+  const gk = o.gloves ? 1.2 : 1;
+  const rHand = freeHand(mSkin, { side: 1, size: gk, glove: o.gloves }), lHand = freeHand(mSkin, { side: -1, size: gk, glove: o.gloves }); // each hand brings its own forearm, in one skin
+  torso.add(rUp, lUp, rSl, lSl, rSh, lSh, rElb, lElb, rHand, lHand);
 
   // legs in pelvis space: shorts over a skin leg, team sock, rounded boot
   const rTh = mk(0.066, 0.084, mShorts), lTh = mk(0.066, 0.084, mShorts);
@@ -206,19 +186,14 @@ export function createActor(o = {}) {
   const rSock = mk(0.047, 0.052, mSock), lSock = mk(0.047, 0.052, mSock);
   const rKn = ball(0.058, mSkin, 12, 10), lKn = ball(0.058, mSkin, 12, 10);
   const mStripe = mat(o.stripe || '#222222', 0.5);
-  const shoeOf = () => {
-    const g = new T.Group();
-    const up = ellipsoid(0.056, 0.042, 0.125, mShoe, 16, 12); up.position.set(0, 0.012, 0); g.add(up);
-    const sole = ellipsoid(0.058, 0.016, 0.13, mat('#2c3a40', 0.8), 14, 8); sole.position.set(0, -0.026, 0); g.add(sole);
-    const swoosh = ellipsoid(0.058, 0.012, 0.06, mStripe, 10, 8); swoosh.position.set(0, 0.012, -0.02); g.add(swoosh);
-    return g;
-  };
-  const rFoot = shoeOf(), lFoot = shoeOf();
+  const shoeOf = (sd) => makeShoe(sd, { color: shoe, accent: shirt, teach: !!o.rl }); // o.rl: blue right and orange left, for lessons about the feet
+  const rFoot = shoeOf('R'), lFoot = shoeOf('L');
+  if (o.rl) { footBand('R', rSock, 0.0505); footBand('L', lSock, 0.0505); }
   scaler.add(rTh, rLeg, lTh, lLeg, rSock, lSock, rKn, lKn, rFoot, lFoot);
 
   return {
     root, scaler, torso, head, o,
-    parts: { rUp, rFo, lUp, lFo, rSl, lSl, rSh, lSh, rElb, lElb, rHand, lHand, rTh, rLeg, lTh, lLeg, rKn, lKn, rSock, lSock, rFoot, lFoot },
+    parts: { rUp, lUp, rSl, lSl, rSh, lSh, rElb, lElb, rHand, lHand, rTh, rLeg, lTh, lLeg, rKn, lKn, rSock, lSock, rFoot, lFoot },
     hip: { y: 0 }, rootY: 0,
   };
 }
@@ -293,15 +268,15 @@ export function applyState(actor, st) {
   const wrR = elR.clone().addScaledVector(dirOf(p.rf, V.c), LEN.fore);
   const elL = shL.clone().addScaledVector(dirOf(p.lu, V.c), LEN.upper);
   const wrL = elL.clone().addScaledVector(dirOf(p.lf, V.c), LEN.fore);
-  setLimb(parts.rUp, shR, elR); setLimb(parts.rFo, elR, wrR);
-  setLimb(parts.lUp, shL, elL); setLimb(parts.lFo, elL, wrL);
+  setLimb(parts.rUp, shR, elR);
+  setLimb(parts.lUp, shL, elL);
   setLimb(parts.rSl, shR, new T.Vector3().lerpVectors(shR, elR, 0.5)); setLimb(parts.lSl, shL, new T.Vector3().lerpVectors(shL, elL, 0.5));
   parts.rSh.position.copy(shR); parts.lSh.position.copy(shL);
   parts.rElb.position.copy(elR); parts.lElb.position.copy(elL);
   for (const [hand, wr, dirArr] of [[parts.rHand, wrR, p.rf], [parts.lHand, wrL, p.lf]]) {
     const d = dirOf(dirArr, V.c);
     hand.position.copy(wr).addScaledVector(d, 0.03);
-    hand.quaternion.setFromUnitVectors(UP, d);
+    hand.quaternion.setFromUnitVectors(UP, d); hand.userData.bend(null);
   }
 
   actor.root.updateMatrixWorld(true);
@@ -309,33 +284,13 @@ export function applyState(actor, st) {
 
 // ---- fingers round a ball held in two hands (throw-in, goalkeeper) ----
 export const HELD_R = 0.11;
-const WRAP_FINGERS = [ // index .. pinky: lateral offset towards the thumb, length along the ball, fan angle (rad, + = towards the thumb)
-  { y: 0.027, len: 0.074, fan: 0.2 }, { y: 0.009, len: 0.082, fan: 0.06 }, { y: -0.009, len: 0.077, fan: -0.1 }, { y: -0.027, len: 0.064, fan: -0.28 },
-];
-const WRAP_FR = 0.0075, WRAP_TR = 0.0095; // finger and thumb radius (local units)
-export function buildBallWrap(m) {
-  const g = new T.Group();
-  const finger = (r) => {
-    const segs = [limbMesh(r * 0.93, m, r), limbMesh(r * 0.86, m, r * 0.93)];
-    const joints = [ball(r, m, 8, 6), ball(r * 0.93, m, 8, 6), ball(r * 0.86, m, 8, 6)];
-    segs.forEach((x) => g.add(x)); joints.forEach((x) => g.add(x));
-    return { segs, joints, r };
-  };
-  g.userData.fingers = WRAP_FINGERS.map(() => finger(WRAP_FR));
-  g.userData.thumb = finger(WRAP_TR);
-  g.visible = false;
-  return g;
-}
-const W = { a: new T.Vector3(), f: new T.Vector3(), t: new T.Vector3(), w: new T.Vector3(), d: new T.Vector3(), tb: new T.Vector3(), h: new T.Vector3(), x: new T.Vector3(), q: new T.Quaternion(), pq: new T.Quaternion(), m: new T.Matrix4(), p: [new T.Vector3(), new T.Vector3(), new T.Vector3()] };
-function setLimbR(mesh, a, b, k) { setLimb(mesh, a, b); mesh.scale.x = mesh.scale.z = k; }
-// Wrap `hand` (an actor's hand group, already posed by applyState) round the ball centred at c. side: 1 right hand, -1 left hand.
-// back: the player's backwards direction (world, unit). behind: 0..1, how strongly the thumb is turned to point back at the player
-// (two-hand holds). The hand group is turned so the palm lies flat on the ball and moved (at most 4 cm) onto its surface;
-// applyState resets both on the next frame.
-export function placeBallWrap(g, hand, c, side, back, behind = 0) {
+const W = { a: new T.Vector3(), f: new T.Vector3(), t: new T.Vector3(), w: new T.Vector3(), d: new T.Vector3(), tb: new T.Vector3(), h: new T.Vector3(), x: new T.Vector3(), q: new T.Quaternion(), pq: new T.Quaternion() };
+// Lay `hand` (an actor's hand, already posed by applyState) on the ball centred at c: the palm on its surface, fingers and thumb spread over it.
+// side: 1 right hand, -1 left hand. back: the player's backwards direction (world, unit). behind: 0..1, how strongly the thumb is turned to
+// point back at the player (two-hand holds). applyState lets the hand go again on the next frame.
+export function placeBallWrap(hand, elbow, c, side, back, behind = 0) {
   const { a, f, t, w, d, tb } = W;
   const hp = hand.getWorldPosition(W.h);
-  const sc = hand.getWorldScale(d).x;
   a.copy(hp).sub(c); if (a.lengthSq() < 1e-8) a.copy(back); a.normalize(); // contact normal: ball centre -> palm
   // the finger direction is the hand's own +y (the forearm direction), laid onto the ball's surface at the contact point
   hand.getWorldQuaternion(W.q);
@@ -356,67 +311,27 @@ export function placeBallWrap(g, hand, c, side, back, behind = 0) {
   t.multiplyScalar(1 - k).addScaledVector(tb, k);
   if (t.lengthSq() < 1e-6) t.copy(tb);
   t.addScaledVector(a, -t.dot(a)).normalize();
-  w.crossVectors(a, t).multiplyScalar(side);                        // towards the thumb (right hand: a x t)
-  // a point on the ball (shell radius R + r) reached by walking x along the fingers and y towards the thumb from the contact point
-  const S = (x, y, r, out) => {
-    const R = HELD_R + r;
-    d.copy(t).multiplyScalar(x).addScaledVector(w, y);
-    const s = d.length(), ang = s / R;
-    out.copy(c).addScaledVector(a, R * Math.cos(ang));
-    if (s > 1e-9) out.addScaledVector(d, (R * Math.sin(ang)) / s);
-    return out;
-  };
-  const P = W.p;
-  const lay = (fg) => {
-    setLimbR(fg.segs[0], P[0], P[1], sc); setLimbR(fg.segs[1], P[1], P[2], sc);
-    for (let i = 0; i < 3; i++) { fg.joints[i].position.copy(P[i]); fg.joints[i].scale.setScalar(sc); }
-  };
-  g.userData.fingers.forEach((fg, i) => {
-    const F = WRAP_FINGERS[i], r = fg.r * sc;
-    const x0 = 0.024 * sc, y0 = F.y * sc, L = F.len * sc, cx = Math.cos(F.fan), cy = Math.sin(F.fan);
-    S(x0, y0, r, P[0]);
-    S(x0 + L * 0.55 * cx, y0 + L * 0.55 * cy, r, P[1]);
-    S(x0 + L * cx, y0 + L * cy, r, P[2]);
-    lay(fg);
-  });
-  { // thumb: from the heel of the palm on the thumb side, spread wide, roughly at right angles to the fingers
-    const fg = g.userData.thumb, r = fg.r * sc;
-    S(-0.004 * sc, 0.03 * sc, r, P[0]);
-    S(0.0, 0.062 * sc, r, P[1]);
-    S(0.006 * sc, 0.092 * sc, r, P[2]);
-    lay(fg);
-  }
-  g.visible = true;
-  // the palm: flat on the ball (its thin axis along the contact normal), moved onto the surface
-  W.m.makeBasis(W.x.crossVectors(t, a), t, a);
-  W.q.setFromRotationMatrix(W.m);
-  hand.parent.getWorldQuaternion(W.pq);
-  hand.quaternion.copy(W.pq.invert().multiply(W.q));
-  const move = d.copy(c).addScaledVector(a, HELD_R + 0.012 * sc).sub(hp), ml = move.length();
-  if (ml > 0.04) move.multiplyScalar(0.04 / ml);
-  hand.position.copy(hand.parent.worldToLocal(hp.add(move)));
-  hand.updateMatrixWorld(true);
+  layOnBall(hand, elbow, c, HELD_R, a, t);
 }
 
 // Both arms reach for a ball centred at c (world): a hand on each side, a little behind it overhead and a little under and in front of it
 // at the chest, and the fingers spread over it. k 0..1 eases the hands onto the ball.
 const G = { c: new T.Vector3(), d: new T.Vector3(), n: new T.Vector3(), q: new T.Quaternion() };
-export function holdBall(actor, c, wraps, k = 1) {
+export function holdBall(actor, c, k = 1) {
   const { parts, torso } = actor, sc = actor.o.scale || 1, shY = LEN.torso - 0.06, back = new T.Vector3(0, 0, 1).applyQuaternion(torso.getWorldQuaternion(G.q));
   torso.worldToLocal(G.c.copy(c));
   const high = G.c.y > shY;
-  for (const [s, side, up, fo, sl, el, hand] of [[1, 'r', parts.rUp, parts.rFo, parts.rSl, parts.rElb, parts.rHand], [-1, 'l', parts.lUp, parts.lFo, parts.lSl, parts.lElb, parts.lHand]]) {
+  for (const [s, up, sl, el, hand] of [[1, parts.rUp, parts.rSl, parts.rElb, parts.rHand], [-1, parts.lUp, parts.lSl, parts.lElb, parts.lHand]]) {
     const sh = new T.Vector3(s * LEN.shW, shY, 0), palm = new T.Vector3(s * 0.84, high ? -0.15 : -0.35, high ? 0.5 : -0.3).normalize().multiplyScalar(HELD_R / sc + 0.014).add(G.c);
     const fore = hand.position.clone().sub(el.position).normalize(), wr = palm.addScaledVector(fore, -0.03).lerp(hand.position.clone().addScaledVector(fore, -0.03), 1 - k);
     const d = G.d.copy(wr).sub(sh), L = Math.min(LEN.upper + LEN.fore - 0.002, d.length()); d.normalize();
     const x = (LEN.upper ** 2 - LEN.fore ** 2 + L * L) / (2 * L), h = Math.sqrt(Math.max(0, LEN.upper ** 2 - x * x));
     const n = G.n.copy(el.position).sub(sh); n.x += s * 0.05; n.addScaledVector(d, -n.dot(d)).normalize();
     const e = sh.clone().addScaledVector(d, x).addScaledVector(n, h), w = sh.clone().addScaledVector(d, L), f = w.clone().sub(e).normalize();
-    setLimb(up, sh, e); setLimb(fo, e, w); setLimb(sl, sh, new T.Vector3().lerpVectors(sh, e, 0.5)); el.position.copy(e);
+    setLimb(up, sh, e); setLimb(sl, sh, new T.Vector3().lerpVectors(sh, e, 0.5)); el.position.copy(e);
     hand.position.copy(w).addScaledVector(f, 0.03); hand.quaternion.setFromUnitVectors(UP, f);
     actor.root.updateMatrixWorld(true);
-    for (let i = 1; i < hand.children.length; i++) hand.children[i].visible = k < 1;
-    if (k === 1) placeBallWrap(wraps[side], hand, c, s, back, high ? 0 : 0.3); else wraps[side].visible = false;
+    if (k === 1) placeBallWrap(hand, el, c, s, back, high ? 0 : 0.3);
   }
 }
 

@@ -46,10 +46,14 @@ export function keyX(midi) {
 export const inRange = (midi) => midi >= KB.firstMidi && midi <= KB.lastMidi;
 
 // where a fingertip touches a key: [x, top surface height, z]
+// on a white key the long fingers land near the black keys, the thumb and the little finger near the edge: fingers are not equally long
+export const ON_WHITE = [0.0075, 0.043, 0.047, 0.0435, 0.022], ON_BLACK = [0.062, 0.066, 0.068, 0.067, 0.064];
 export function contactPoint(midi, finger = 3) {
   const white = isWhite(midi);
-  const zOff = white ? (finger === 1 ? 0.03 : finger === 5 ? 0.034 : 0.042) : 0.088;
-  return { x: keyX(midi), y: KB.topY + (white ? 0 : KB.blackUp), z: KB.frontZ - zOff, white };
+  const zOff = (white ? ON_WHITE : ON_BLACK)[finger - 1];
+  // beside a single black key (C E F B) the long fingers play a little to its free side
+  const near = white && finger > 1 && finger < 5 ? [midi - 1, midi + 1].filter((m) => !isWhite(m)) : [], off = near.length === 1 && Math.abs(keyX(midi) - keyX(near[0])) < 0.01 ? Math.sign(keyX(midi) - keyX(near[0])) * 0.003 : 0;
+  return { x: keyX(midi) + off, y: KB.topY + (white ? 0 : KB.blackUp), z: KB.frontZ - zOff, white };
 }
 // natural position of finger f (1 thumb .. 5 little) relative to the middle of the hand, in white-key widths
 export const FINGER_OFF = { R: [-2, -1, 0, 1, 2], L: [2, 1, 0, -1, -2] };

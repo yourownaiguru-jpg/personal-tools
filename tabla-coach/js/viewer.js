@@ -1,7 +1,7 @@
 // The 3D stage: plays a lesson (a list of steps) in a music corner: a child (and a parent) sitting at a tabla, hands solved onto the drum heads,
 // sounds scheduled from the same clock as the animation.
 /* global THREE */
-import { createActor, applyState, fullPose, showFingerLabels, NUM_KEYS, VEC_KEYS } from './rig.js';
+import { createActor, applyState, fullPose, showFingerLabels, NUM_KEYS, VEC_KEYS, QN } from './rig.js';
 import { NCH, Track, buildTrack, unpackPose, packState } from './timeline.js';
 import { buildRoom, buildLights, makeTabla, buildMark, makeLabel, layoutLabels, buildBeatBar, TABLA, BEAT_COL } from './world.js';
 import { POSES, handState } from './poses.js';
@@ -21,11 +21,18 @@ export const CAMS = {
   sideL: { at: [0, 0.32, -0.2], d: 1.55, az: -90, el: 8 },
   top: { at: [0, 0.2, -0.22], d: 1.55, az: 0, el: 88 },
   parent: { at: [-0.55, 0.42, 0.1], d: 2.9, az: 135, el: 15 },  // both of them, seen from the front
-  dayan: { at: [0.15, 0.3, -0.33], d: 0.62, az: 205, el: 38 },
-  bayan: { at: [-0.19, 0.3, -0.33], d: 0.7, az: 150, el: 38 },
-  dayanTop: { at: [0.15, 0.27, -0.33], d: 0.55, az: 0, el: 88 },
+  // one drum, near enough to see which finger touches and where: from the far side of the drum, a little to the side of the thumb
+  dayan: { at: [0.155, 0.285, -0.335], d: 0.4, az: 232, el: 32 },
+  bayan: { at: [-0.19, 0.28, -0.335], d: 0.5, az: 128, el: 32 },
+  dayanFar: { at: [0.15, 0.3, -0.33], d: 0.62, az: 205, el: 38 },    // the whole drum with room for its labels
+  bayanFar: { at: [-0.19, 0.3, -0.33], d: 0.7, az: 150, el: 38 },
+  dayanSide: { at: [0.155, 0.295, -0.335], d: 0.4, az: 236, el: 12 },   // level with the skin: the lift and the bounce
+  bayanSide: { at: [-0.19, 0.29, -0.335], d: 0.48, az: 120, el: 12 },
+  dayanTop: { at: [0.15, 0.27, -0.33], d: 0.55, az: 0, el: 88 },     // straight down, as the child sees it
   bayanTop: { at: [-0.19, 0.27, -0.33], d: 0.6, az: 0, el: 88 },
-  both: { at: [-0.02, 0.3, -0.33], d: 1.0, az: 185, el: 40 },
+  dayanOver: { at: [0.155, 0.28, -0.33], d: 0.42, az: 212, el: 58 }, // from above and in front: the back of the hand does not hide the spot
+  bayanOver: { at: [-0.19, 0.28, -0.33], d: 0.5, az: 148, el: 58 },
+  both: { at: [-0.03, 0.28, -0.33], d: 0.8, az: 182, el: 42 },
   bothTop: { at: [-0.02, 0.27, -0.33], d: 0.95, az: 0, el: 88 },
   posture: { at: [0, 0.38, -0.1], d: 2.5, az: 90, el: 6 },
   postureFront: { at: [0, 0.4, -0.1], d: 2.5, az: 180, el: 6 },
@@ -45,7 +52,7 @@ export function resolvePose(spec) {
 
 const HAND_KEYS = {};
 for (const s of ['r', 'l']) {
-  HAND_KEYS[s] = { num: ['x', 'y', 'z', '1', '2', '3', '4', '5', 'sp', 'el'].map((k) => s + k), vec: [s + 'd', s + 'n'] };
+  HAND_KEYS[s] = { num: ['x', 'y', 'z', ...Array.from({ length: QN }, (_, i) => 'q' + i), 'el'].map((k) => s + k), vec: [s + 'd', s + 'n'] };
 }
 const chNum = (k) => 3 + NUM_KEYS.indexOf(k);
 const chVec = (k) => 3 + NUM_KEYS.length + VEC_KEYS.indexOf(k) * 3;
@@ -120,7 +127,7 @@ export class Viewer {
     if (this.look) this.look.clearBlobs();
     this.actors = {};
     for (const [id, cfg] of Object.entries(lesson.actors || {})) {
-      const a = createActor(cfg);
+      const a = createActor({ ...cfg, fine: id === 'A' }); // the player has the finer hands, the parent lighter ones
       a.id = id;
       if (cfg.label) {
         const lab = makeLabel(cfg.label, { size: 0.07, bg: cfg.labelBg || 'rgba(60,24,40,.88)' });
@@ -167,7 +174,7 @@ export class Viewer {
     const handKnots = {}; // id -> { r: [], l: [] }
     for (const id of ids) handKnots[id] = { r: [], l: [] };
     const handNow = (id, side) => { const o = {}; const p = cur[id].pose; for (const k of HAND_KEYS[side].num) o[k] = p[k]; for (const k of HAND_KEYS[side].vec) o[k] = p[k].slice(); return o; };
-    const push = (id, side, t, state) => { const arr = handKnots[id][side]; if (arr.length) { const l = arr[arr.length - 1]; if (t < l.t - 1e-6) return; if (t <= l.t + 1e-3) { arr[arr.length - 1] = { t: l.t, state }; return; } } arr.push({ t, state }); };
+    const push = (id, side, t, state) => { const arr = handKnots[id][side]; if (arr.length) { const l = arr[arr.length - 1]; if (t < l.t - 1e-6) return; if (t <= l.t + 1e-3) { arr[arr.length - 1] = { t: l.t, state }; return; } const h = id === 'A' && t - l.t > 0.06 && hop(l.state, state, side); if (h) arr.push({ t: (l.t + t) / 2, state: h }); } arr.push({ t, state }); };
     const lastState = {};
     for (const id of ids) for (const side of ['r', 'l']) { lastState[id + side] = handNow(id, side); push(id, side, 0, lastState[id + side]); }
     const spans = [];
@@ -186,7 +193,7 @@ export class Viewer {
       st._dur = st.dur ?? 1.1;
       const s0 = clock, e0 = s0 + st._dur;
       // hands: hold the last state until the step starts, then move to the step's pose
-      for (const id of ids) for (const side of ['r', 'l']) { push(id, side, s0, lastState[id + side]); const ns = handNow(id, side); push(id, side, e0, ns); lastState[id + side] = ns; }
+      for (const id of ids) for (const side of ['r', 'l']) { push(id, side, s0, lastState[id + side]); const ns = handNow(id, side), via = overTheRim(lastState[id + side], ns, side); if (id === 'A' && via) push(id, side, s0 + st._dur * via.u, via.state); push(id, side, e0, ns); lastState[id + side] = ns; }
       // strokes
       let playEnd = e0;
       if (st.play) {
@@ -533,6 +540,23 @@ export class Viewer {
   }
 }
 
+// A hand that comes up from the knee (or goes back down to it) has to pass over the edge of its drum, not through it: a state to pass on the way.
+function overTheRim(a, b, s) {
+  const top = TABLA.D.c[1] + 0.02, lowA = a[s + 'y'] < top - 0.03, lowB = b[s + 'y'] < top - 0.03;
+  if (lowA === lowB) return null;
+  const low = lowA ? a : b, high = lowA ? b : a, o = {};
+  for (const k of Object.keys(high)) o[k] = Array.isArray(high[k]) ? high[k].slice() : high[k];
+  o[s + 'x'] = low[s + 'x'] * 0.9 + high[s + 'x'] * 0.1; o[s + 'z'] = low[s + 'z'] + 0.05; o[s + 'y'] = Math.max(high[s + 'y'], top) + 0.06;
+  return { u: lowA ? 0.5 : 0.5, state: o };
+}
+// A hand that changes its place on the drum lifts a little on the way instead of dragging its fingers over the skin.
+function hop(a, b, s) {
+  const top = TABLA.D.c[1], x = s + 'x', y = s + 'y', z = s + 'z';
+  if (a[y] < top || b[y] < top || a[y] > top + 0.1 || b[y] > top + 0.1 || Math.hypot(a[x] - b[x], a[z] - b[z]) < 0.007) return null;
+  const o = {};
+  for (const k of Object.keys(b)) o[k] = Array.isArray(b[k]) ? b[k].map((v, i) => (v + a[k][i]) / 2) : (a[k] + b[k]) / 2;
+  o[y] += 0.011; return o;
+}
 function pickHand(state, side) {
   const o = {};
   for (const k of [...HAND_KEYS[side].num, ...HAND_KEYS[side].vec]) if (state[k] !== undefined) o[k] = state[k];

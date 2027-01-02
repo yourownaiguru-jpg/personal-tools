@@ -11,6 +11,8 @@ run() { # dir, script
 }
 for d in *-coach; do [ -f "$d/tests/validate.mjs" ] && run "$d" tests/validate.mjs; done
 for d in *-coach; do [ -f "$d/tests/moves.mjs" ] && run "$d" tests/moves.mjs; done
+for d in *-coach; do [ -f "$d/tests/feet.mjs" ] && run "$d" tests/feet.mjs; done
+for d in *-coach; do [ -f "$d/tests/hands.mjs" ] && run "$d" tests/hands.mjs; done
 run guitar-coach tests/chord_hands.mjs
 run guitar-coach tests/pitch.mjs
 run guitar-coach tests/songs.mjs

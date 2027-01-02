@@ -5,7 +5,9 @@
 // That makes poses easy to write ("upper arm points right-and-up") and safe to blend (lerp + normalise).
 /* global THREE */
 import { Hold, octHandle } from './hold.js';
+import { freeHand } from './hand.js';
 import { LIT } from './closeup.js';
+import { makeShoe, band as footBand } from './footlook.js';
 
 const T = THREE;
 const D2R = Math.PI / 180;
@@ -131,28 +133,6 @@ function ellipsoid(rx, ry, rz, m, w = 20, h = 14) {
   return mesh;
 }
 
-// A hand with a palm, four two-part fingers and a thumb. curl 0 = flat and open, 1 = tight fist. size scales the whole hand (gloves are bigger).
-function makeHand(m, size = 1, curl = 0.5, side = 1) {
-  const g = new T.Group();
-  const palm = ellipsoid(0.034, 0.03, 0.016, m, 14, 10); palm.position.set(0, 0.0, 0); g.add(palm);
-  const lens = [0.036, 0.042, 0.04, 0.032], xs = [-0.026, -0.009, 0.009, 0.026];
-  for (let i = 0; i < 4; i++) {
-    const f = new T.Group(); f.position.set(xs[i], 0.026, 0);
-    const a = ellipsoid(0.0075, lens[i] * 0.5, 0.0075, m, 8, 8); a.position.y = lens[i] * 0.5; f.add(a);
-    const j = new T.Group(); j.position.y = lens[i]; j.rotation.x = -(0.25 + curl * 1.0); // second joint bends towards the palm
-    const b = ellipsoid(0.0068, lens[i] * 0.42, 0.0068, m, 8, 8); b.position.y = lens[i] * 0.42; j.add(b);
-    f.add(j); f.rotation.x = -(0.05 + curl * 0.75); f.rotation.z = (i - 1.5) * 0.06 * (1 - curl);
-    g.add(f);
-  }
-  const th = new T.Group(); th.position.set(side * 0.034, 0.004, -0.004); th.rotation.z = -side * (0.75 - curl * 0.25); th.rotation.x = -0.25 - curl * 0.35;
-  const t1 = ellipsoid(0.0095, 0.021, 0.0095, m, 8, 8); t1.position.y = 0.02; th.add(t1);
-  const tj = new T.Group(); tj.position.y = 0.04; tj.rotation.x = -0.3 - curl * 0.5;
-  const t2 = ellipsoid(0.0085, 0.017, 0.0085, m, 8, 8); t2.position.y = 0.016; tj.add(t2); th.add(tj);
-  g.add(th);
-  g.scale.setScalar(size * 1.15);
-  return g;
-}
-
 export function createActor(o = {}) {
   const scale = o.scale || 1;
   const skin = o.skin || '#e0a778';
@@ -167,7 +147,8 @@ export function createActor(o = {}) {
   scaler.scale.setScalar(scale);
   root.add(scaler);
 
-  const mSkin = mat(skin, 0.55), mShirt = mat(shirt, 0.6), mShorts = mat(shorts, 0.7), mHair = mat(hair, 0.7), mShoe = mat(shoe, 0.45);
+  const mSkin = mat(skin, 0.55), mShirt = mat(shirt, 0.6), mShorts = mat(shorts, 0.7), mHair = mat(hair, 0.7);
+  mSkin.userData.fine = o.fine !== false; // the player in front gets the finer hands, the others lighter ones
   const mSock = mat('#f6f6f6', 0.8);
   const skinDark = new T.Color(skin).multiplyScalar(0.86);
   const mNose = mat('#' + skinDark.getHexString(), 0.6);
@@ -234,18 +215,18 @@ export function createActor(o = {}) {
 
   // arms in torso space: short sleeve over a skin arm, round shoulder, elbow and hand
   const mk = (rd, rp, m) => limbMesh(rd, m, rp);
-  const rUp = mk(0.037, 0.043, mSkin), rFo = mk(0.031, 0.037, mSkin), lUp = mk(0.037, 0.043, mSkin), lFo = mk(0.031, 0.037, mSkin);
+  const rUp = mk(0.037, 0.043, mSkin), lUp = mk(0.037, 0.043, mSkin);
   const rSl = mk(0.052, 0.056, mShirt), lSl = mk(0.052, 0.056, mShirt);
   const rSh = ball(0.062, mShirt, 14, 10), lSh = ball(0.062, mShirt, 14, 10);
   const rElb = ball(0.038, mSkin, 12, 10), lElb = ball(0.038, mSkin, 12, 10);
-  const rHand = makeHand(mSkin, 1, 0.75, 1), lHand = makeHand(mSkin, 1, 0.55, -1);
-  torso.add(rUp, rFo, lUp, lFo, rSl, lSl, rSh, lSh, rElb, lElb, rHand, lHand);
+  const rHand = freeHand(mSkin, { side: 1 }), lHand = freeHand(mSkin, { side: -1 }); // each hand brings its own forearm, in one skin
+  torso.add(rUp, lUp, rSl, lSl, rSh, lSh, rElb, lElb, rHand, lHand);
 
   const racket = makeRacket(o.racket || '#1d5fa8');
   racket.visible = !o.noRacket;
   torso.add(racket);
   // the hands on the racket are rebuilt round the handle for every pose (hold.js); the open hands show when they hold nothing
-  const hold = new Hold(mSkin, { r: 0.0178 }), hold2 = new Hold(mSkin, { side: -1, r: 0.0178, y: 0.095 });
+  const hold = new Hold(mSkin, { r: 0.0178, roll: 50 }), hold2 = new Hold(mSkin, { side: -1, roll: 50, r: 0.0178, y: 0.08 });
   racket.add(hold.g, hold2.g); racket.userData.hold = hold; racket.userData.hold2 = hold2; hold2.g.visible = false;
   rHand.visible = !!o.noRacket;
 
@@ -254,19 +235,14 @@ export function createActor(o = {}) {
   const rLeg = mk(0.043, 0.056, mSkin), lLeg = mk(0.043, 0.056, mSkin);
   const rSock = mk(0.047, 0.052, mSock), lSock = mk(0.047, 0.052, mSock);
   const rKn = ball(0.058, mSkin, 12, 10), lKn = ball(0.058, mSkin, 12, 10);
-  const shoeOf = () => {
-    const g = new T.Group();
-    const up = ellipsoid(0.056, 0.042, 0.125, mShoe, 16, 12); up.position.set(0, 0.012, 0); g.add(up);
-    const sole = ellipsoid(0.058, 0.016, 0.13, mat('#2c3a40', 0.8), 14, 8); sole.position.set(0, -0.026, 0); g.add(sole);
-    const swoosh = ellipsoid(0.058, 0.012, 0.06, mat(shirt, 0.5), 10, 8); swoosh.position.set(0, 0.012, -0.02); g.add(swoosh);
-    return g;
-  };
-  const rFoot = shoeOf(), lFoot = shoeOf();
+  const shoeOf = (sd) => makeShoe(sd, { color: shoe, accent: shirt, teach: !!o.rl }); // o.rl: blue right and orange left, for lessons about the feet
+  const rFoot = shoeOf('R'), lFoot = shoeOf('L');
+  if (o.rl) { footBand('R', rSock, 0.0505); footBand('L', lSock, 0.0505); }
   scaler.add(rTh, rLeg, lTh, lLeg, rSock, lSock, rKn, lKn, rFoot, lFoot);
 
   return {
     root, scaler, torso, head, racket, o,
-    parts: { rUp, rFo, lUp, lFo, rSl, lSl, rSh, lSh, rElb, lElb, rHand, lHand, rTh, rLeg, lTh, lLeg, rKn, lKn, rSock, lSock, rFoot, lFoot },
+    parts: { rUp, lUp, rSl, lSl, rSh, lSh, rElb, lElb, rHand, lHand, rTh, rLeg, lTh, lLeg, rKn, lKn, rSock, lSock, rFoot, lFoot },
     hip: { y: 0 }, rootY: 0,
   };
 }
@@ -347,7 +323,7 @@ export function applyState(actor, st) {
   const shR = V.a.set(LEN.shW, shY, 0).clone(), shL = V.b.set(-LEN.shW, shY, 0).clone();
   const elR = shR.clone().addScaledVector(dirOf(p.ru, V.c), LEN.upper);
   const wrR = elR.clone().addScaledVector(dirOf(p.rf, V.c), LEN.fore);
-  setLimb(parts.rUp, shR, elR); setLimb(parts.rFo, elR, wrR);
+  setLimb(parts.rUp, shR, elR);
   setLimb(parts.rSl, shR, new T.Vector3().lerpVectors(shR, elR, 0.5));
   parts.rSh.position.copy(shR); parts.lSh.position.copy(shL);
   parts.rElb.position.copy(elR);
@@ -368,20 +344,20 @@ export function applyState(actor, st) {
   // ---- left arm: free (direction vectors) or on the racket (two-handed grip / hand on the throat) by two-bone IK
   const elL0 = shL.clone().addScaledVector(dirOf(p.lu, V.c), LEN.upper);
   const wrL0 = elL0.clone().addScaledVector(dirOf(p.lf, V.c), LEN.fore);
-  let elL = elL0, handL = wrL0.clone().addScaledVector(dirOf(p.lf, V.c), 0.02);
+  let elL = elL0, handL = wrL0.clone().addScaledVector(dirOf(p.lf, V.c), 0.03);
   const wk = Math.min(1, Math.max(0, (p.lh || 0) / 0.08)), wgt = wk * wk * (3 - 2 * wk); // smooth hand-over from the free arm to the racket
   if (wgt > 0) {
-    hold2.y = Math.max(0.095, p.lh);
+    hold2.y = Math.max(0.08, p.lh - 0.015);
     const pole = new T.Vector3(-0.45, -1, 0.15), r = hold2.reach(actor.racket, shL, LEN.upper, LEN.fore, pole, { palm: Math.PI / 2 });
     const wr = wrL0.clone().lerp(r.wrist, wgt), to = wr.clone().sub(shL), dist = Math.min(to.length(), LEN.upper + LEN.fore - 0.002), dn = to.normalize();
     const aa = (LEN.upper * LEN.upper - LEN.fore * LEN.fore + dist * dist) / (2 * dist), hh = Math.sqrt(Math.max(0, LEN.upper * LEN.upper - aa * aa));
     pole.addScaledVector(dn, -pole.dot(dn)).normalize();
     elL = shL.clone().addScaledVector(dn, aa).addScaledVector(pole, hh); wr.copy(shL).addScaledVector(dn, dist);
     const fd = wr.clone().sub(elL).normalize(); handL = wr.clone().addScaledVector(fd, 0.03);
-    setLimb(parts.lUp, shL, elL); setLimb(parts.lFo, elL, wr);
+    setLimb(parts.lUp, shL, elL);
     if (wgt > 0.9) hold2.place(actor.racket, wr, fd, { palm: Math.PI / 2, move: false, loose: p.lh > 0.13 ? 0.6 : p.gl });
   } else {
-    setLimb(parts.lUp, shL, elL0); setLimb(parts.lFo, elL0, wrL0);
+    setLimb(parts.lUp, shL, elL0);
   }
   hold2.g.visible = wgt > 0.9; parts.lHand.visible = wgt <= 0.9;
   setLimb(parts.lSl, shL, new T.Vector3().lerpVectors(shL, elL, 0.5));

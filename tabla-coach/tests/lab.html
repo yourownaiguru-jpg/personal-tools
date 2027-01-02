@@ -8,7 +8,8 @@
 <script type="module">
 // ?lesson=<id>&cols=3&w=480&h=340[&at=contact]   every step of a lesson in one image
 // ?poses=sit,slouch&cam=side                      named body poses on the tabla
-// ?strokes=Na,Tin,Tun,Te,Ge,Ke&phase=contact&cam=hands   the six strokes at the contact instant
+// ?strokes=Na,Tin,Tun,Te,Re,Ge,Ke&phase=contact&cam=hands   the strokes at the contact instant
+// &cams=205/38/0.5,0/60/0.4   every stroke from these views (turn / height / distance), aimed at its own drum
 import { Viewer, CAMS } from '../js/viewer.js';
 import { POSES } from '../js/poses.js';
 const q = new URLSearchParams(location.search);
@@ -25,8 +26,9 @@ if (q.get('poses')) {
   const ph = q.get('phase') || 'contact';
   lesson = { cam: 'hands', actors, init: { A: { pose: 'sit' } }, steps: names.map((n) => {
     const hand = ['Ge', 'Ke'].includes(n) ? 'L' : 'R';
-    return { cap: n + ' ' + ph, dur: .1, hold: .1, A: { pose: 'sit', [hand]: n + ':' + ph, fingers: [] }, cam: q.get('cam') || 'hands' };
-  }) };
+    const step = (cam) => ({ cap: n + ' ' + ph, dur: 1.2, hold: .1, A: { pose: 'sit', [hand]: n + ':' + ph, fingers: [] }, cam });
+    return q.get('cams') ? q.get('cams').split(',').map((c) => { const [az, el, d] = c.split('/').map(Number); return step({ at: hand === 'L' ? [-0.19, 0.29, -0.33] : [0.15, 0.29, -0.33], az, el, d }); }) : step(q.get('cam') || 'hands');
+  }).flat() };
 } else {
   const mod = await import('../js/lessons.js');
   lesson = mod.LESSONS.find((l) => l.id === q.get('lesson'));

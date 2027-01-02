@@ -5,6 +5,7 @@ import { NCH, buildTrack, unpackPose } from './timeline.js';
 import { buildVenue, buildLights, buildProp, buildMark, makeLabel, AREA } from './world.js';
 import { POSES } from './poses.js';
 import { Look, PRESETS } from './fx.js';
+import { trail } from './footlook.js';
 
 const T = THREE;
 const D2R = Math.PI / 180;
@@ -86,7 +87,7 @@ export class Viewer {
     if (this.look) this.look.clearBlobs();
     this.actors = {};
     for (const [id, cfg] of Object.entries(lesson.actors || {})) {
-      const a = createActor(cfg);
+      const a = createActor({ ...cfg, fine: !Object.keys(this.actors).length });
       a.id = id;
       if (cfg.label) {
         const lab = makeLabel(cfg.label, { size: 0.26, bg: cfg.labelBg || 'rgba(22,48,42,.82)' });
@@ -137,7 +138,7 @@ export class Viewer {
     this.markGroups = lesson.steps.map((st, k) => {
       const g = new T.Group();
       (st.marks || []).forEach((m) => g.add(buildMark(m)));
-      if (st.footprints === true) this._footprints(g, k, ids);
+      if (st.footprints && !st.foot) this._footprints(g, k, ids);
       if (st.feet) this._feetMarks(g, k, st.feet);
       g.visible = false;
       this.marksRoot.add(g);
@@ -208,25 +209,8 @@ export class Viewer {
 
   // numbered footprints along each actor's path in this step: 1, 2, 3 ... alternating right (blue) and left (orange)
   _footprints(g, k, ids) {
-    for (const id of ids) {
-      const a = k === 0 ? this.startStates[id] : this.stepStates[k - 1][id], b = this.stepStates[k][id];
-      const dist = Math.hypot(b.x - a.x, b.z - a.z);
-      if (dist < 0.45) continue;
-      const n = Math.max(2, Math.min(8, Math.round(dist / 0.55)));
-      const ang = Math.atan2(b.x - a.x, b.z - a.z);
-      for (let q = 1; q <= n; q++) {
-        const f = q / n, right = q % 2 === 1;
-        const side = (right ? 1 : -1) * 0.1;
-        const x = a.x + (b.x - a.x) * f + Math.cos(ang) * side, z = a.z + (b.z - a.z) * f - Math.sin(ang) * side;
-        const foot = new T.Mesh(new T.CircleGeometry(1, 20), new T.MeshBasicMaterial({ color: right ? '#2f7de1' : '#f08a24', transparent: true, opacity: 0.85, depthWrite: false }));
-        foot.scale.set(0.085, 0.17, 1); foot.rotation.x = -Math.PI / 2; foot.rotation.z = ang + Math.PI;
-        foot.position.set(x, 0.02, z);
-        g.add(foot);
-        const lab = makeLabel(String(q), { size: 0.3, bg: right ? 'rgba(30,90,170,.92)' : 'rgba(190,100,20,.92)' });
-        lab.position.set(x, 0.42, z);
-        g.add(lab);
-      }
-    }
+    const o = typeof this.lesson.steps[k].footprints === 'object' && !Array.isArray(this.lesson.steps[k].footprints) ? this.lesson.steps[k].footprints : {};
+    for (const id of ids) trail(g, k === 0 ? this.startStates[id] : this.stepStates[k - 1][id], this.stepStates[k][id], { scale: this.actors[id].o.scale || 1, ...o });
   }
 
   // draws one player; reps.js may first adjust what the timeline says (jumps, swings, stepping feet)
@@ -347,7 +331,7 @@ export class Viewer {
       c.az = g.az; c.el = g.el; c.d = g.d; c.at = [...g.at]; this._cv = null; this.needsRender = true;
     }
     this._cutaway();
-    { const hide = this.cam.el > 55; for (const a of Object.values(this.actors)) if (a.label) a.label.visible = !hide; }
+    { const hide = this.cam.el > 55; for (const a of Object.values(this.actors)) if (a.label) a.label.visible = !hide && !a.noName; }
     if (this.look) {
       this.look.update(dt);
       if (this.look.idleFps && now - (this._idleAt || 0) > 1000 / this.look.idleFps) { this._idleAt = now; this.needsRender = true; }
@@ -453,7 +437,7 @@ export class Viewer {
       const camc = camCfg(st.cam || lesson.cam || 'behind', this);
       this.cam = { ...camc, at: [...camc.at] }; this._cv = null;
       this._placeCamera(); this._cutaway(true);
-      { const hide = this.cam.el > 55; for (const a of Object.values(this.actors)) if (a.label) a.label.visible = !hide; }
+      { const hide = this.cam.el > 55; for (const a of Object.values(this.actors)) if (a.label) a.label.visible = !hide && !a.noName; }
       const cx = (i % cols) * tileW, cy = H - (Math.floor(i / cols) + 1) * tileH;
       this.renderer.setViewport(cx, cy, tileW, tileH);
       this.renderer.setScissor(cx, cy, tileW, tileH);

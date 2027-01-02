@@ -5,6 +5,8 @@
 // actor wears gloves). A partner with `mitts` holds a pad on each palm: the pad face points the way the palm faces.
 // Feet: rfy / lfy turn the foot (+ = toes to the left); rheel / lheel (0..1) lift the heel with the ball of the foot on the floor.
 /* global THREE */
+import { freeHand } from './hand.js';
+import { makeShoe, band as footBand } from './footlook.js';
 const T = THREE;
 const D2R = Math.PI / 180;
 const UP = new T.Vector3(0, 1, 0);
@@ -88,66 +90,6 @@ function ellipsoid(rx, ry, rz, m, w = 20, h = 14) {
   return mesh;
 }
 
-const mix2 = (a, b, u) => a + (b - a) * u;
-// A hand: palm, four two-part fingers and a thumb. Local axes: fingers +y, palm faces -z. The right thumb is on -x, the left on +x.
-// setCurl(c): 0 flat and open, 1 tight fist with the thumb folded over.
-function makeHand(m, size = 1, side = 1) {
-  const g = new T.Group();
-  g.add(ellipsoid(0.034, 0.03, 0.016, m, 14, 10));
-  const lens = [0.036, 0.042, 0.04, 0.032], xs = [-0.026, -0.009, 0.009, 0.026];
-  const fing = [];
-  for (let i = 0; i < 4; i++) {
-    const f = new T.Group(); f.position.set(xs[i], 0.026, 0);
-    const a = ellipsoid(0.0075, lens[i] * 0.5, 0.0075, m, 8, 8); a.position.y = lens[i] * 0.5; f.add(a);
-    const j = new T.Group(); j.position.y = lens[i];
-    const b = ellipsoid(0.0068, lens[i] * 0.42, 0.0068, m, 8, 8); b.position.y = lens[i] * 0.42; j.add(b);
-    f.add(j); g.add(f); fing.push({ f, j, i });
-  }
-  const th = new T.Group(); th.position.set(-side * 0.034, 0.004, -0.004);
-  const t1 = ellipsoid(0.0095, 0.021, 0.0095, m, 8, 8); t1.position.y = 0.02; th.add(t1);
-  const tj = new T.Group(); tj.position.y = 0.04;
-  const t2 = ellipsoid(0.0085, 0.017, 0.0085, m, 8, 8); t2.position.y = 0.016; tj.add(t2); th.add(tj);
-  g.add(th);
-  g.scale.setScalar(size * 1.15);
-  let last = -1;
-  g.userData.setCurl = (curl) => {
-    curl = Math.max(0, Math.min(1, curl)); const tuck = g.userData.tuck ? 10 : 0;
-    if (Math.abs(curl + tuck - last) < 0.004) return;
-    last = curl + tuck;
-    const w = Math.max(0, (curl - 0.6) / 0.4);   // past curl 0.6 the far joint keeps folding, so a full fist puts the fingertips on the palm instead of leaving a claw
-    for (const { f, j, i } of fing) {
-      j.rotation.x = -(0.25 + curl * 1.3 + w * 0.75);
-      f.rotation.x = -(0.05 + curl * 1.45 + w * 0.05);
-      f.rotation.z = (i - 1.5) * 0.06 * (1 - curl);
-    }
-    th.rotation.z = side * (0.75 - curl * 1.05);
-    th.rotation.x = -0.25 - curl * 0.95;
-    tj.rotation.x = -0.3 - curl * 0.5;
-    const o = tuck ? 0 : w; // closing, the thumb comes round the outside and lies across the first two fingers
-    th.position.set(-side * (0.034 - 0.001 * o), 0.004 - 0.022 * o, -0.004 - 0.018 * o); tj.rotation.z = -side * 0.95 * o;
-    if (o) { th.rotation.z = side * mix2(0.12, -0.45, o); th.rotation.x = mix2(-0.82, -0.72, o); tj.rotation.x = mix2(-0.6, 0.55, o); }
-    if (tuck) { th.rotation.z = -side * 1.2; th.rotation.x = -0.05; tj.rotation.x = 0; } // the mistake: the thumb lies under the fingers
-  };
-  g.userData.setCurl(0.45);
-  return g;
-}
-
-// A bare fist: a compact block of knuckles (the hitting face is the +y end), four curled finger blocks on the palm side
-// and the thumb folded OUTSIDE the fingers (never tucked inside).
-function makeFist(m, mDark, size = 1, side = 1) {
-  const g = new T.Group();
-  const core = ellipsoid(0.035, 0.036, 0.03, m, 14, 10); core.position.set(0, 0.032, 0); g.add(core);
-  const xs = [-0.0255, -0.0085, 0.0085, 0.0255];
-  for (let i = 0; i < 4; i++) {
-    const k = ellipsoid(0.0105, 0.0105, 0.0105, m, 8, 8); k.position.set(xs[i], 0.064, 0.004); g.add(k); // knuckles (hit with the first two)
-    const f = ellipsoid(0.0092, 0.0165, 0.0092, m, 8, 8); f.position.set(xs[i], 0.044, -0.026); f.rotation.x = -0.15; g.add(f); // curled fingers
-  }
-  const th = ellipsoid(0.03, 0.0105, 0.0105, m, 8, 8); th.position.set(0, 0.034, -0.038); g.add(th); // thumb across the fingers
-  const tip = ellipsoid(0.0085, 0.0085, 0.0085, mDark, 8, 8); tip.position.set(side * 0.026, 0.034, -0.038); g.add(tip);
-  g.scale.setScalar(size * 1.15);
-  return g;
-}
-
 // A boxing glove (knuckle face is +y, palm side is -z, thumb on the side), with a pale cuff.
 function makeGlove(color, side = 1) {
   const g = new T.Group();
@@ -185,7 +127,8 @@ export function createActor(o = {}) {
   scaler.scale.setScalar(scale);
   root.add(scaler);
 
-  const mSkin = mat(skin, 0.55), mShirt = mat(shirt, 0.6), mShorts = mat(shorts, 0.5), mHair = mat(hair, 0.7), mShoe = mat(shoe, 0.45);
+  const mSkin = mat(skin, 0.55), mShirt = mat(shirt, 0.6), mShorts = mat(shorts, 0.5), mHair = mat(hair, 0.7);
+  mSkin.userData.fine = o.fine !== false; // the player in front gets the finer hands, the others lighter ones
   const mSock = mat('#f6f6f6', 0.8);
   const skinDark = new T.Color(skin).multiplyScalar(0.86);
   const mNose = mat('#' + skinDark.getHexString(), 0.6);
@@ -267,23 +210,23 @@ export function createActor(o = {}) {
 
   // arms in torso space: (short sleeve or none) over a skin arm, round shoulder, elbow and hand
   const mk = (rd, rp, m) => limbMesh(rd, m, rp);
-  const rUp = mk(0.037, 0.043, mSkin), rFo = mk(0.031, 0.037, mSkin), lUp = mk(0.037, 0.043, mSkin), lFo = mk(0.031, 0.037, mSkin);
+  const rUp = mk(0.037, 0.043, mSkin), lUp = mk(0.037, 0.043, mSkin);
   const rSl = mk(0.052, 0.056, mShirt), lSl = mk(0.052, 0.056, mShirt);
   const rSh = ball(0.062, sleeveless ? mSkin : mShirt, 14, 10), lSh = ball(0.062, sleeveless ? mSkin : mShirt, 14, 10);
   if (sleeveless) { rSl.visible = false; lSl.visible = false; rSh.scale.setScalar(0.88); lSh.scale.setScalar(0.88); }
   const rElb = ball(0.038, mSkin, 12, 10), lElb = ball(0.038, mSkin, 12, 10);
-  // each hand: an open hand, a bare fist, a glove and a mitt; the pose decides which one shows
+  // each hand: a hand that opens and closes, and maybe a glove or a mitt over it
   const hands = {};
   for (const [id, sd] of [['r', 1], ['l', -1]]) {
     const grp = new T.Group();
-    const open = makeHand(mSkin, 1, sd), fist = makeFist(mSkin, mNose, 1, sd);
+    const open = freeHand(mSkin, { side: sd }); // each hand brings its own forearm, in one skin
     const glove = o.gloves ? makeGlove(o.gloves, sd) : null, mitt = o.mitts ? makeMitt(o.mitts) : null;
-    grp.add(open, fist);
+    grp.add(open);
     if (glove) grp.add(glove);
     if (mitt) grp.add(mitt);
-    hands[id] = { grp, open, fist, glove, mitt };
+    hands[id] = { grp, open, glove, mitt };
   }
-  torso.add(rUp, rFo, lUp, lFo, rSl, lSl, rSh, lSh, rElb, lElb, hands.r.grp, hands.l.grp);
+  torso.add(rUp, lUp, rSl, lSl, rSh, lSh, rElb, lElb, hands.r.grp, hands.l.grp);
 
   // a skipping rope (only when o.rope is set): the pose key `rope` is the angle of the loop
   let ropeSegs = null;
@@ -300,22 +243,21 @@ export function createActor(o = {}) {
   const rLeg = mk(0.043, 0.056, mSkin), lLeg = mk(0.043, 0.056, mSkin);
   const rSock = mk(0.047, 0.052, mSock), lSock = mk(0.047, 0.052, mSock);
   const rKn = ball(0.058, mSkin, 12, 10), lKn = ball(0.058, mSkin, 12, 10);
-  const shoeOf = () => {
+  const shoeOf = (sd) => {
     const pivot = new T.Group();               // sits under the ball of the foot, on the floor, and yaws with the foot
     const tilt = new T.Group(); pivot.add(tilt);   // heel lift pitches about the ball of the foot
     const g = new T.Group(); g.position.set(0, 0.04, 0.07); tilt.add(g);
-    const up = ellipsoid(0.056, 0.042, 0.125, mShoe, 16, 12); up.position.set(0, 0.012, 0); g.add(up);
-    const sole = ellipsoid(0.058, 0.016, 0.13, mat('#2c3a40', 0.8), 14, 8); sole.position.set(0, -0.026, 0); g.add(sole);
-    const swoosh = ellipsoid(0.058, 0.012, 0.06, mat(o.shoeAccent || shirt, 0.5), 10, 8); swoosh.position.set(0, 0.012, -0.02); g.add(swoosh);
+    g.add(makeShoe(sd, { color: shoe, accent: o.shoeAccent || shirt, teach: !!o.rl })); // o.rl: blue right and orange left, for lessons about the feet
     pivot.userData.tilt = tilt;
     return pivot;
   };
-  const rFoot = shoeOf(), lFoot = shoeOf();
+  const rFoot = shoeOf('R'), lFoot = shoeOf('L');
+  if (o.rl) { footBand('R', rSock, 0.0525); footBand('L', lSock, 0.0525); }
   scaler.add(rTh, rLeg, lTh, lLeg, rThS, lThS, rSock, lSock, rKn, lKn, rFoot, lFoot);
 
   return {
     root, scaler, torso, head, o, ropeSegs, hands,
-    parts: { rUp, rFo, lUp, lFo, rSl, lSl, rSh, lSh, rElb, lElb, rHand: hands.r.grp, lHand: hands.l.grp, rTh, rThS, rLeg, lTh, lThS, lLeg, rKn, lKn, rSock, lSock, rFoot, lFoot },
+    parts: { rUp, lUp, rSl, lSl, rSh, lSh, rElb, lElb, rHand: hands.r.grp, lHand: hands.l.grp, rTh, rThS, rLeg, lTh, lThS, lLeg, rKn, lKn, rSock, lSock, rFoot, lFoot },
     hip: { y: 0 }, rootY: 0,
   };
 }
@@ -386,8 +328,8 @@ export function applyState(actor, st) {
   const wrR = elR.clone().addScaledVector(dirOf(p.rf, V.c), LEN.fore);
   const elL = shL.clone().addScaledVector(dirOf(p.lu, V.c), LEN.upper);
   const wrL = elL.clone().addScaledVector(dirOf(p.lf, V.c), LEN.fore);
-  setLimb(parts.rUp, shR, elR); setLimb(parts.rFo, elR, wrR);
-  setLimb(parts.lUp, shL, elL); setLimb(parts.lFo, elL, wrL);
+  setLimb(parts.rUp, shR, elR);
+  setLimb(parts.lUp, shL, elL);
   setLimb(parts.rSl, shR, new T.Vector3().lerpVectors(shR, elR, 0.5)); setLimb(parts.lSl, shL, new T.Vector3().lerpVectors(shL, elL, 0.5));
   parts.rSh.position.copy(shR); parts.lSh.position.copy(shL);
   parts.rElb.position.copy(elR); parts.lElb.position.copy(elL);
@@ -403,8 +345,7 @@ export function applyState(actor, st) {
     V.m.makeBasis(xx, d, zz);
     grp.quaternion.setFromRotationMatrix(V.m);
     grp.position.copy(wr).addScaledVector(d, H.glove ? 0.02 : 0.03);
-    if (H.glove) { H.glove.visible = true; H.open.visible = false; H.fist.visible = false; }
-    else { H.fist.visible = false; H.open.visible = true; H.open.userData.tuck = grp.userData.tuck; H.open.userData.setCurl(H.mitt ? 0.3 : fist < 0.02 ? 0 : 0.15 + 0.85 * fist); } // the fingers roll in, the thumb closes last
+    H.open.position.y = H.glove ? 0.01 : 0; H.open.userData.tuck = grp.userData.tuck || !!H.glove; H.open.userData.curl(H.glove ? 1 : H.mitt ? 0.3 : fist < 0.02 ? 0 : 0.15 + 0.85 * fist); // the fingers roll in, the thumb closes last
   }
   if (actor.ropeSegs) drawRope(actor, p, wrR, wrL);
   actor.root.updateMatrixWorld(true);

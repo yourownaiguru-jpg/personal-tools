@@ -5,16 +5,16 @@ export const HEDGE = 'Schools (gharanas) differ a little in finger choices and i
 
 // the bols: what the hand does, how it sounds, and which sounds the buttons play (strokes are voices in synth.js)
 export const BOLS_REF = [
-  { bol: 'Na', alt: 'Ta', deva: 'ना', hand: 'Right', drum: 'Dayan', fingers: 'Ring finger (4) on the kinar', sound: 'Clear, singing and long', strokes: ['Na'], scene: 'na', open: true },
-  { bol: 'Tin', alt: '', deva: 'तिन', hand: 'Right', drum: 'Dayan', fingers: 'Index finger (2) on the maidan; ring finger (4) rests on the syahi', sound: 'Short and bright', strokes: ['Tin'], scene: 'tin', open: true },
-  { bol: 'Tun', alt: 'Tu', deva: 'तून', hand: 'Right', drum: 'Dayan', fingers: 'Index finger (2) on the middle of the syahi, then lift', sound: 'Deep, round and ringing', strokes: ['Tun'], scene: 'tun', open: true },
+  { bol: 'Na', alt: 'Ta', deva: 'ना', hand: 'Right', drum: 'Dayan', fingers: 'Index finger (2) on the kinar; ring (4) and little (5) fingers rest on the edge of the syahi', sound: 'Clear, singing and long', strokes: ['Na'], scene: 'na', open: true },
+  { bol: 'Tin', alt: '', deva: 'तिन', hand: 'Right', drum: 'Dayan', fingers: 'Index finger (2) where the syahi meets the maidan; ring (4) and little (5) fingers rest on the edge of the syahi', sound: 'Ringing, softer and rounder than Na', strokes: ['Tin'], scene: 'tin', open: true },
+  { bol: 'Tun', alt: 'Tu', deva: 'तून', hand: 'Right', drum: 'Dayan', fingers: 'Index finger (2) on the middle of the syahi, then lift; no other finger touches', sound: 'Deep, round and ringing', strokes: ['Tun'], scene: 'tun', open: true },
   { bol: 'Te', alt: 'Ti', deva: 'ते', hand: 'Right', drum: 'Dayan', fingers: 'Middle (3) and ring (4) fingers flat on the syahi, and stay', sound: 'Dry, closed, short', strokes: ['Te'], scene: 'te', open: false },
-  { bol: 'Ge', alt: 'Ghe', deva: 'गे', hand: 'Left', drum: 'Bayan', fingers: 'Index (2) and middle (3) fingers on the maidan, heel of the palm resting; lift the fingers', sound: 'Deep, round bass that can bend up', strokes: ['Ge'], scene: 'ge', open: true },
+  { bol: 'Ge', alt: 'Ghe', deva: 'गे', hand: 'Left', drum: 'Bayan', fingers: 'Middle (3) and ring (4) fingers on the maidan beyond the syahi, heel of the palm resting; lift the fingers. Some schools use index and middle', sound: 'Deep, round bass that can bend up', strokes: ['Ge'], scene: 'ge', open: true },
   { bol: 'Ke', alt: 'Ka, Kat', deva: 'के', hand: 'Left', drum: 'Bayan', fingers: 'The whole flat hand slaps the head and stays', sound: 'Dry, flat, no ring', strokes: ['Ke'], scene: 'ke', open: false },
   { bol: 'Dha', alt: '', deva: 'धा', hand: 'Both', drum: 'Both', fingers: 'Na on the dayan + Ge on the bayan, at the same moment', sound: 'Big, full and warm', strokes: ['Na', 'Ge'], scene: 'dha', open: true },
-  { bol: 'Dhin', alt: 'Dhi', deva: 'धिन', hand: 'Both', drum: 'Both', fingers: 'Tin on the dayan + Ge on the bayan, at the same moment', sound: 'Full, a little brighter than Dha', strokes: ['Tin', 'Ge'], scene: 'dha', open: false },
+  { bol: 'Dhin', alt: 'Dhi', deva: 'धिन', hand: 'Both', drum: 'Both', fingers: 'Tin on the dayan + Ge on the bayan, at the same moment', sound: 'Full, a little softer on top than Dha', strokes: ['Tin', 'Ge'], scene: 'dha', open: false },
   { bol: 'Ta', alt: '', deva: 'ता', hand: 'Right', drum: 'Dayan', fingers: 'Same as Na in this tool (right hand only, no bayan)', sound: 'Clear ring', strokes: ['Na'], scene: 'na', open: false },
-  { bol: 'Ti Ra Ki Ta', alt: 'Tirakita', deva: 'तिरकिट', hand: 'Both', drum: 'Both', fingers: 'Four quick sounds in one beat: Ti (right), Ra (left), Ki (right), Ta (right). Versions vary; ask your guru.', sound: 'A quick, even run like four raindrops', strokes: ['Te', 'Ke', 'Te', 'Na'], scene: 'tirakita', open: false, seq: true },
+  { bol: 'Ti Ra Ki Ta', alt: 'Tirakita', deva: 'तिरकिट', hand: 'Both', drum: 'Both', fingers: 'Four quick closed sounds in one beat: Ti (right, middle and ring), Ra (right, index), Ki (flat left hand), Ta (right, middle and ring). Versions vary; ask your guru.', sound: 'A quick, even run like four raindrops', strokes: ['Te', 'Re', 'Ke', 'Te'], scene: 'tirakita', open: false, seq: true },
 ];
 
 export const SA_HELP = 'Sa is the note the dayan is tuned to. Pick the pitch that matches your dayan or the singer; the bayan sits an octave below.';
@@ -29,8 +29,8 @@ export const PARENT = [
     'End on a success. Choose something your child can play well and finish with it.',
   ] },
   { title: 'What to listen for (even if you are not a musician)', items: [
-    'Na and Tun should RING: a clear, singing sound that fades slowly. A dull "thud" means the finger stayed down.',
-    'Tin should be SHORT and bright. Te should be DRY and closed.',
+    'Na, Tin and Tun should RING: a clear, singing sound that fades slowly. A dull "thud" means the finger stayed down.',
+    'Tin should be softer and rounder than Na. Te should be DRY and closed.',
     'Ge should be a DEEP, round sound. Ke should be flat and dry.',
     'In Dha, the two hands should start at the SAME moment. If you hear two separate sounds, slow down.',
     'The beat should be STEADY like a clock. Tap your foot: if the child speeds up or slows down, mention it kindly.',

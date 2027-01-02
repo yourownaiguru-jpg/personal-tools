@@ -173,6 +173,16 @@ table.cmp thead th { background: #eaf3ef; }
 .reps[data-mode="show"] .reps-mode { font-size: 1.15rem; }
 .reps-cue { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 2; box-sizing: border-box; max-width: calc(100% - 20px); width: max-content; padding: 7px 14px; border-radius: 12px; background: rgba(22,48,42,.9); color: #fff; font-weight: 800; font-size: 1.1rem; text-align: center; pointer-events: none; }
 .reps[data-mode="wrong"], .reps-cue[data-mode="wrong"] { background: rgba(178,34,34,.95); }
+/* which foot moves: blue = right, orange = left, the same as the shoes and the prints */
+.reps-cue[data-foot="R"] { background: #1c5cbe; color: #fff; font-size: 1.25rem; font-weight: 800; border: 2px solid #fff; }
+.reps-cue[data-foot="L"] { background: #b85406; color: #fff; font-size: 1.25rem; font-weight: 800; border: 2px solid #fff; }
+.reps-cue[data-foot="B"] { background: linear-gradient(90deg, #b85406 50%, #1c5cbe 50%); color: #fff; font-size: 1.25rem; font-weight: 800; border: 2px solid #fff; }
+.reps-feet { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 2; display: flex; gap: 6px; align-items: center; pointer-events: none; font-weight: 800; color: #fff; white-space: nowrap; }
+.reps-feet div { padding: 6px 11px; border-radius: 10px; border: 2px solid transparent; opacity: .55; }
+.reps-feet div[data-foot="R"] { background: #1c5cbe; } .reps-feet div[data-foot="L"] { background: #b85406; }
+.reps-feet div.on { opacity: 1; border-color: #ffe24a; transform: scale(1.12); } .reps-feet div.past { opacity: .8; }
+.reps-feet .reps-tag { opacity: 1; background: rgba(22,48,42,.9); }
+.reps-feet[hidden] { display: none; }
 .reps-loop { position: absolute; right: 10px; top: 10px; z-index: 2; min-height: 44px; padding: 6px 12px; border: 0; border-radius: 12px; background: rgba(255,255,255,.94); color: #16302a; font: inherit; font-size: .84rem; font-weight: 800; cursor: pointer; }
 .reps-loop[aria-pressed="true"] { background: #ffd23f; }
 .reps[hidden], .reps-cue[hidden], .reps-loop[hidden], .reps-count[hidden] { display: none; }
@@ -182,12 +192,15 @@ table.cmp thead th { background: #eaf3ef; }
 .hand-view.bad { border-color: #ff5a4d; }
 .hand-view-title { position: absolute; left: 0; right: 0; top: 0; padding: 5px 9px; font-size: .84rem; line-height: 1.15; background: rgba(8,20,17,.72); }
 .hand-view-note { position: absolute; left: 0; right: 0; bottom: 0; padding: 5px 9px; font-size: .8rem; line-height: 1.15; background: rgba(8,20,17,.72); }
+.hand-view.feet { aspect-ratio: 1.15; width: min(40%, 270px); border-color: #ffe24a; }
+.hand-view.left { right: auto; left: 10px; top: 86px; }
 .hand-view[hidden], .hand-view-note[hidden] { display: none; }
 @media (max-width: 640px) { /* phones: one short line, so a raised hand stays in view */
   .reps { display: flex; align-items: center; gap: 7px; left: 6px; top: 6px; padding: 3px 9px; border-radius: 9px; }
   .reps-mode { font-size: .78rem; } .reps-count { font-size: 1.15rem; } .reps-pips { display: none; }
   .reps[data-mode="show"] .reps-mode { font-size: .9rem; }
   .reps-loop { right: 6px; top: 6px; font-size: .76rem; padding: 4px 9px; } .reps-cue { bottom: 6px; padding: 5px 11px; font-size: .98rem; }
-  .hand-view { right: 6px; top: 56px; }
+  .hand-view { right: 6px; top: 56px; } .hand-view.left { right: auto; left: 6px; top: 56px; }
+  .reps-cue[data-foot] { font-size: 1.02rem; } .reps-feet { bottom: 6px; gap: 4px; font-size: .86rem; } .reps-feet div { padding: 4px 8px; }
 }
 @media (max-width:640px){ .hand-view-note{display:none} } /* on a phone the picture needs the room; the words are in the text below */

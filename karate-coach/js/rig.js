@@ -4,6 +4,8 @@
 // (or towards a chosen knee direction), so a foot placed on a footprint stays exactly there and knees line up with toes.
 // The pelvis can be yawed (hy) separately from the chest (twist), which is what real stances and hip turns need.
 /* global THREE */
+import { freeHand } from './hand.js';
+import { markBare, band as footBand } from './footlook.js';
 const T = THREE;
 const D2R = Math.PI / 180;
 const UP = new T.Vector3(0, 1, 0);
@@ -77,50 +79,6 @@ function ellipsoid(rx, ry, rz, m, w = 20, h = 14) {
   return mesh;
 }
 
-const mix2 = (a, b, u) => a + (b - a) * u;
-// A hand: palm, four two-part fingers and a thumb. Local axes: fingers +y, palm faces -z. The right thumb is on -x, the left on +x.
-// setCurl(c): 0 flat and open, 1 tight fist with the thumb folded over.
-function makeHand(m, size = 1, side = 1) {
-  const g = new T.Group();
-  g.add(ellipsoid(0.034, 0.03, 0.016, m, 14, 10));
-  const lens = [0.036, 0.042, 0.04, 0.032], xs = [-0.026, -0.009, 0.009, 0.026];
-  const fing = [];
-  for (let i = 0; i < 4; i++) {
-    const f = new T.Group(); f.position.set(xs[i], 0.026, 0);
-    const a = ellipsoid(0.0075, lens[i] * 0.5, 0.0075, m, 8, 8); a.position.y = lens[i] * 0.5; f.add(a);
-    const j = new T.Group(); j.position.y = lens[i];
-    const b = ellipsoid(0.0068, lens[i] * 0.42, 0.0068, m, 8, 8); b.position.y = lens[i] * 0.42; j.add(b);
-    f.add(j); g.add(f); fing.push({ f, j, i });
-  }
-  const th = new T.Group(); th.position.set(-side * 0.034, 0.004, -0.004);
-  const t1 = ellipsoid(0.0095, 0.021, 0.0095, m, 8, 8); t1.position.y = 0.02; th.add(t1);
-  const tj = new T.Group(); tj.position.y = 0.04;
-  const t2 = ellipsoid(0.0085, 0.017, 0.0085, m, 8, 8); t2.position.y = 0.016; tj.add(t2); th.add(tj);
-  g.add(th);
-  g.scale.setScalar(size * 1.15);
-  let last = -1;
-  g.userData.setCurl = (curl) => {
-    curl = Math.max(0, Math.min(1, curl)); const tuck = g.userData.tuck ? 10 : 0;
-    if (Math.abs(curl + tuck - last) < 0.004) return;
-    last = curl + tuck;
-    const w = Math.max(0, (curl - 0.6) / 0.4);   // past curl 0.6 the far joint keeps folding, so a full fist puts the fingertips on the palm instead of leaving a claw
-    for (const { f, j, i } of fing) {
-      j.rotation.x = -(0.25 + curl * 1.3 + w * 0.75);
-      f.rotation.x = -(0.05 + curl * 1.45 + w * 0.05);
-      f.rotation.z = (i - 1.5) * 0.06 * (1 - curl);
-    }
-    th.rotation.z = side * (0.75 - curl * 1.05);
-    th.rotation.x = -0.25 - curl * 0.95;
-    tj.rotation.x = -0.3 - curl * 0.5;
-    const o = tuck ? 0 : w; // closing, the thumb comes round the outside and lies across the first two fingers
-    th.position.set(-side * (0.034 - 0.001 * o), 0.004 - 0.022 * o, -0.004 - 0.018 * o); tj.rotation.z = -side * 0.95 * o;
-    if (o) { th.rotation.z = side * mix2(0.12, -0.45, o); th.rotation.x = mix2(-0.82, -0.72, o); tj.rotation.x = mix2(-0.6, 0.55, o); }
-    if (tuck) { th.rotation.z = -side * 1.2; th.rotation.x = -0.05; tj.rotation.x = 0; } // the mistake: the thumb lies under the fingers
-  };
-  g.userData.setCurl(0.45);
-  return g;
-}
-
 function makeShield(color = '#d63a2f') {
   const g = new T.Group();
   const body = new T.Mesh(new T.BoxGeometry(0.4, 0.72, 0.12), mat(color, 0.55));
@@ -153,8 +111,8 @@ export function createActor(o = {}) {
   root.add(scaler);
 
   const mSkin = mat(skin, 0.55), mShirt = mat(shirt, 0.85), mShorts = mat(shorts, 0.85), mHair = mat(hair, 0.7);
+  mSkin.userData.fine = o.fine !== false; // the player in front gets the finer hands, the others lighter ones
   const mNose = mat('#' + new T.Color(skin).multiplyScalar(0.86).getHexString(), 0.6);
-  const mHandM = o.mitt ? mat(o.mitt, 0.55) : mSkin;
 
   const hipG = new T.Group(); scaler.add(hipG);
   hipG.add(ellipsoid(0.13, 0.095, 0.1, mShorts));
@@ -230,14 +188,14 @@ export function createActor(o = {}) {
   mouth.rotation.z = Math.PI; mouth.position.set(0, -0.062, -0.141); head.add(mouth);
 
   const mk = (rd, rp, m) => limbMesh(rd, m, rp);
-  const rUp = mk(0.037, 0.043, mSkin), rFo = mk(0.031, 0.037, mSkin), lUp = mk(0.037, 0.043, mSkin), lFo = mk(0.031, 0.037, mSkin);
+  const rUp = mk(0.037, 0.043, mSkin), lUp = mk(0.037, 0.043, mSkin);
   const sl = gi ? [0.062, 0.058] : [0.052, 0.056];
   const rSl = mk(sl[0], sl[1], mShirt), lSl = mk(sl[0], sl[1], mShirt);
   const rSl2 = gi ? mk(0.05, 0.058, mShirt) : null, lSl2 = gi ? mk(0.05, 0.058, mShirt) : null;
   const rSh = ball(0.062, mShirt, 14, 10), lSh = ball(0.062, mShirt, 14, 10);
   const rElb = ball(0.038, mSkin, 12, 10), lElb = ball(0.038, mSkin, 12, 10);
-  const rHand = makeHand(mHandM, o.mitt ? 1.25 : 1, 1), lHand = makeHand(mHandM, o.mitt ? 1.25 : 1, -1);
-  torso.add(rUp, rFo, lUp, lFo, rSl, lSl, rSh, lSh, rElb, lElb, rHand, lHand);
+  const rHand = freeHand(mSkin, { side: 1, size: o.mitt ? 1.2 : 1, glove: o.mitt }), lHand = freeHand(mSkin, { side: -1, size: o.mitt ? 1.2 : 1, glove: o.mitt }); // each hand brings its own forearm, in one skin
+  torso.add(rUp, lUp, rSl, lSl, rSh, lSh, rElb, lElb, rHand, lHand);
   if (gi) torso.add(rSl2, lSl2);
 
   const rTh = mk(gi ? 0.072 : 0.066, gi ? 0.088 : 0.084, mShorts), lTh = mk(gi ? 0.072 : 0.066, gi ? 0.088 : 0.084, mShorts);
@@ -252,6 +210,7 @@ export function createActor(o = {}) {
     return g;
   };
   const rFoot = footOf(), lFoot = footOf();
+  if (o.rl) { markBare('R', rFoot, { z: 0 }); markBare('L', lFoot, { z: 0 }); footBand('R', rLeg, 0.074, -0.42, 0.12); footBand('L', lLeg, 0.074, -0.42, 0.12); } // o.rl: blue right and orange left, for lessons about the feet
   hipG.add(rTh, rLeg, lTh, lLeg, rKn, lKn, rFoot, lFoot);
 
   const prop = o.prop || null;
@@ -261,7 +220,7 @@ export function createActor(o = {}) {
 
   return {
     root, scaler, hipG, torso, head, o, shield, mittR, mittL,
-    parts: { rUp, rFo, lUp, lFo, rSl, lSl, rSl2, lSl2, rSh, lSh, rElb, lElb, rHand, lHand, rTh, rLeg, lTh, lLeg, rKn, lKn, rFoot, lFoot },
+    parts: { rUp, lUp, rSl, lSl, rSl2, lSl2, rSh, lSh, rElb, lElb, rHand, lHand, rTh, rLeg, lTh, lLeg, rKn, lKn, rFoot, lFoot },
   };
 }
 
@@ -385,8 +344,8 @@ export function applyState(actor, st) {
   const wrR = elR.clone().addScaledVector(dirOf(p.rf, V.c), LEN.fore);
   const elL = shL.clone().addScaledVector(dirOf(p.lu, V.c), LEN.upper);
   const wrL = elL.clone().addScaledVector(dirOf(p.lf, V.c), LEN.fore);
-  setLimb(parts.rUp, shR, elR); setLimb(parts.rFo, elR, wrR);
-  setLimb(parts.lUp, shL, elL); setLimb(parts.lFo, elL, wrL);
+  setLimb(parts.rUp, shR, elR);
+  setLimb(parts.lUp, shL, elL);
   const mid = (a, b, f) => new T.Vector3().lerpVectors(a, b, f);
   setLimb(parts.rSl, shR, mid(shR, elR, 0.55)); setLimb(parts.lSl, shL, mid(shL, elL, 0.55));
   if (parts.rSl2) { setLimb(parts.rSl2, mid(shR, elR, 0.55), mid(elR, wrR, 0.5)); setLimb(parts.lSl2, mid(shL, elL, 0.55), mid(elL, wrL, 0.5)); }
@@ -398,7 +357,7 @@ export function applyState(actor, st) {
     hand.position.copy(wr).addScaledVector(d, 0.03);
     handQuat(d, side, roll, hq);
     hand.quaternion.copy(hq);
-    hand.userData.setCurl(curl);
+    hand.userData.curl(curl);
     normals[key] = new T.Vector3(0, 0, -1).applyQuaternion(hq);
   }
   if (actor.shield) {

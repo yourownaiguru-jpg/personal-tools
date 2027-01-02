@@ -110,7 +110,7 @@ export class Viewer {
     if (this.look) this.look.clearBlobs();
     this.actors = {};
     for (const [id, cfg] of Object.entries(lesson.actors || {})) {
-      const a = createActor({ ...cfg, belt: cfg.belt || (id === 'A' ? this.defaultBelt : undefined) });
+      const a = createActor({ ...cfg, belt: cfg.belt || (id === 'A' ? this.defaultBelt : undefined), fine: !Object.keys(this.actors).length });
       a.id = id;
       if (cfg.label) {
         const lab = makeLabel(cfg.label, { size: 0.26, bg: cfg.labelBg || 'rgba(22,48,42,.82)' });

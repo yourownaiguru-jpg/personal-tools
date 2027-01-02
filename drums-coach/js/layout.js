@@ -10,8 +10,8 @@ export const KID_Z = 0.12;
 export const PARTS = {
   kd: { name: 'Bass drum (kick)', short: 'Kick', c: [0.10, 0.15, -0.545], r: 0.2, limb: 'RF', color: '#d9574a', note: 'Played with the right foot on the pedal.' },
   sn: { name: 'Snare drum', short: 'Snare', c: [0.0, 0.60, -0.43], r: 0.15, limb: 'L', color: '#3b6fd6', note: 'The crisp, loud drum between your knees. Left hand does most of the work.' },
-  hc: { name: 'Hi-hat (closed)', short: 'Hi-hat', c: [-0.34, 0.735, -0.30], r: 0.14, limb: 'R', color: '#e0b43c', note: 'Two small cymbals on a stand. The right hand rides on top; the left foot opens and shuts them.' },
-  ho: { name: 'Hi-hat (open)', short: 'Open hat', c: [-0.34, 0.735, -0.30], r: 0.14, limb: 'R', color: '#e0b43c', note: 'Foot up: the cymbals sizzle.' },
+  hc: { name: 'Hi-hat (closed)', short: 'Hi-hat', c: [-0.39, 0.745, -0.36], r: 0.14, limb: 'R', color: '#e0b43c', note: 'Two small cymbals on a stand. The right hand rides on top; the left foot opens and shuts them.' },
+  ho: { name: 'Hi-hat (open)', short: 'Open hat', c: [-0.39, 0.745, -0.36], r: 0.14, limb: 'R', color: '#e0b43c', note: 'Foot up: the cymbals sizzle.' },
   hp: { name: 'Hi-hat pedal', short: 'Hat pedal', c: [-0.13, 0.09, -0.36], r: 0.05, limb: 'LF', color: '#e0b43c', note: 'The left foot presses it: "chick".' },
   t1: { name: 'High tom', short: 'Tom 1', c: [-0.14, 0.645, -0.62], r: 0.115, limb: 'R', color: '#2f9e8f', note: 'The small tom on the bass drum: the highest drum.' },
   t2: { name: 'Mid tom', short: 'Tom 2', c: [0.16, 0.645, -0.62], r: 0.13, limb: 'R', color: '#2f9e8f', note: 'The next tom, a little lower in pitch.' },

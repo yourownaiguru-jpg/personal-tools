@@ -3,6 +3,9 @@
 //   torso frame / pelvis frame:  x = player's right, y = up, z = BACK (the player faces -z).
 // That makes poses easy to write ("upper arm points right-and-up") and safe to blend (lerp + normalise).
 /* global THREE */
+import { makePlayHand, shapeHand, tipOf, padR, FINGER_COLORS } from './hands.js';
+export { FINGER_COLORS };
+
 const T = THREE;
 const D2R = Math.PI / 180;
 const UP = new T.Vector3(0, 1, 0);
@@ -12,10 +15,12 @@ export const LEN = { thigh: 0.33, shin: 0.31, sole: 0.06, torso: 0.42, upper: 0.
 // Direction-vector keys (blended with lerp + normalise) and scalar keys (plain lerp).
 export const VEC_KEYS = ['ru', 'rf', 'lu', 'lf', 'rth', 'rsh', 'lth', 'lsh'];
 // ikr / ikl: 1 = that arm and hand follow the keyboard performance (perform.js), 0 = they follow the authored directions. rfp / lfp: foot pitch (toes up).
-export const NUM_KEYS = ['lean', 'twist', 'tilt', 'hp', 'lift', 'rfy', 'lfy', 'hy', 'ikr', 'ikl', 'rfp', 'lfp'];
+// A hand that does not play: rc / lc how closed it is (0 flat, 0.4 easy, 1 a fist), rup right thumb up, rpt right first finger pointing,
+// shk shaking loosely from the wrist, spr opening wide and relaxing again (both keep moving while the pose is held).
+export const NUM_KEYS = ['lean', 'twist', 'tilt', 'hp', 'lift', 'rfy', 'lfy', 'hy', 'ikr', 'ikl', 'rfp', 'lfp', 'rc', 'lc', 'rup', 'rpt', 'shk', 'spr'];
 
 export const BASE_POSE = {
-  lean: 0, twist: 0, tilt: 0, hp: 0, lift: 0, rfy: 0, lfy: 0, hy: 0, ikr: 0, ikl: 0, rfp: 0, lfp: 0,
+  lean: 0, twist: 0, tilt: 0, hp: 0, lift: 0, rfy: 0, lfy: 0, hy: 0, ikr: 0, ikl: 0, rfp: 0, lfp: 0, rc: 0.4, lc: 0.4, rup: 0, rpt: 0, shk: 0, spr: 0,
   ru: [0.2, -1, 0.05], rf: [0.05, -0.4, -1],
   lu: [-0.2, -1, 0.05], lf: [-0.05, -0.4, -1],
   rth: [0.05, -1, 0], rsh: [0, -1, 0.02], lth: [-0.05, -1, 0], lsh: [0, -1, 0.02],
@@ -85,103 +90,6 @@ function ellipsoid(rx, ry, rz, m, w = 20, h = 14) {
   return mesh;
 }
 
-// ---------------------------------------------------------------- hands
-// A hand has a palm and five digits numbered like piano fingers: 1 thumb, 2 index, 3 middle, 4 ring, 5 little. The hand frame: origin at the
-// wrist, +y towards the fingertips, +z the back of the hand (palm down = +z is up), +x to the right of the hand. Each digit is three
-// segments. Its pose is a sideways swing (yaw) and three bend angles (flexion). solveDigit works the bends out so a fingertip lands on a point.
-export const FINGER_COLORS = ['#e5484d', '#f08a24', '#e8b800', '#2faa5b', '#3b7de0'];
-const DIGITS = [
-  { x: -0.036, y: 0.034, z: -0.004, len: [0.036, 0.031, 0.025], r: 0.0098, c3: 0.5, lo: -0.5, hi: 1.1 },   // 1 thumb
-  { x: -0.0248, y: 0.078, z: 0, len: [0.037, 0.023, 0.019], r: 0.0088, c3: 0.62, lo: -0.45, hi: 1.55 },        // 2 index
-  { x: -0.0083, y: 0.081, z: 0, len: [0.041, 0.026, 0.020], r: 0.0088, c3: 0.62, lo: -0.45, hi: 1.55 },        // 3 middle
-  { x: 0.0083, y: 0.078, z: 0, len: [0.038, 0.024, 0.019], r: 0.0086, c3: 0.62, lo: -0.45, hi: 1.55 },         // 4 ring
-  { x: 0.0248, y: 0.070, z: 0, len: [0.030, 0.019, 0.016], r: 0.0082, c3: 0.62, lo: -0.45, hi: 1.55 },         // 5 little
-];
-export const DIGIT_SPEC = DIGITS;
-
-// Planar chain: flexion angles a (knuckle), b, c = c3 * b. Tip position in the digit plane (r along the swing direction, v up).
-function chain(d, a, b) {
-  const [l1, l2, l3] = d.len, p1 = a, p2 = a + b, p3 = a + b + d.c3 * b;
-  return [l1 * Math.cos(p1) + l2 * Math.cos(p2) + l3 * Math.cos(p3), -(l1 * Math.sin(p1) + l2 * Math.sin(p2) + l3 * Math.sin(p3))];
-}
-// target: tip point relative to the digit root, in the hand frame. Returns { yaw, a, b, c, err }.
-export function solveDigit(d, tx, ty, tz) {
-  const r = Math.hypot(tx, ty), yaw = Math.atan2(tx, ty);
-  let best = null;
-  const cost = (a, b) => { const [rr, vv] = chain(d, a, b); return Math.hypot(rr - r, vv - tz) + 0.002 * (Math.abs(a) + b); };
-  for (let i = 0; i <= 12; i++) for (let j = 0; j <= 16; j++) {
-    const a = d.lo + (d.hi - d.lo) * i / 12, b = (1.9 * j) / 16, c = cost(a, b);
-    if (!best || c < best.c) best = { a, b, c };
-  }
-  let sa = (d.hi - d.lo) / 12, sb = 1.9 / 16;
-  for (let it = 0; it < 14; it++) {
-    let moved = false;
-    for (const [da, db] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) {
-      const a = Math.max(d.lo, Math.min(d.hi, best.a + da * sa)), b = Math.max(0, Math.min(1.9, best.b + db * sb)), c = cost(a, b);
-      if (c < best.c - 1e-9) { best = { a, b, c }; moved = true; }
-    }
-    if (!moved) { sa *= 0.55; sb *= 0.55; }
-  }
-  const [rr, vv] = chain(d, best.a, best.b);
-  return { yaw, a: best.a, b: best.b, c: d.c3 * best.b, err: Math.hypot(rr - r, vv - tz) };
-}
-
-const _badgeTex = {};
-function badge(n) {
-  if (!_badgeTex[n]) {
-    const c = document.createElement('canvas'); c.width = c.height = 64;
-    const x = c.getContext('2d');
-    x.fillStyle = FINGER_COLORS[n - 1]; x.beginPath(); x.arc(32, 32, 29, 0, 6.2832); x.fill();
-    x.lineWidth = 4; x.strokeStyle = '#ffffff'; x.stroke();
-    x.fillStyle = n === 3 ? '#2b2200' : '#ffffff'; x.font = '800 40px "Trebuchet MS", system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(n), 32, 35);
-    const t = new T.CanvasTexture(c); t.minFilter = T.LinearFilter; _badgeTex[n] = t;
-  }
-  const sp = new T.Sprite(new T.SpriteMaterial({ map: _badgeTex[n], transparent: true, depthTest: false, depthWrite: false }));
-  sp.scale.set(0.034, 0.034, 1); sp.renderOrder = 22;
-  return sp;
-}
-
-// side: +1 = right hand (thumb on the -x side), -1 = left hand (mirrored). curl 0..1 is the relaxed curve used when the hand is not playing.
-function makeHand(m, side = 1, curl = 0.35) {
-  const g = new T.Group();
-  const palm = ellipsoid(0.035, 0.046, 0.0145, m, 16, 12); palm.position.set(0, 0.04, 0); g.add(palm);
-  const back = ellipsoid(0.031, 0.03, 0.012, m, 12, 8); back.position.set(0, 0.012, 0.003); g.add(back);
-  g.userData.digits = DIGITS.map((d, i) => {
-    const root = new T.Group(); root.position.set(side * d.x, d.y, d.z);
-    const yaw = new T.Group(), f1 = new T.Group(), f2 = new T.Group(), f3 = new T.Group();
-    const seg = (len, r0, r1) => { const e = ellipsoid(r0, len / 2 + r1 * 0.5, r1, m, 10, 8); e.position.y = len / 2; return e; };
-    f1.add(seg(d.len[0], d.r, d.r * 0.92)); f2.position.y = d.len[0]; f2.add(seg(d.len[1], d.r * 0.92, d.r * 0.85)); f3.position.y = d.len[1]; f3.add(seg(d.len[2], d.r * 0.85, d.r * 0.8));
-    const tip = new T.Object3D(); tip.position.y = d.len[2] + d.r * 0.55; f3.add(tip);
-    f2.add(f3); f1.add(f2); yaw.add(f1); root.add(yaw); g.add(root);
-    const lab = badge(i + 1); lab.position.set(0, 0, d.r + 0.02); lab.visible = false; tip.add(lab);
-    return { d, root, yaw, f1, f2, f3, tip, lab, side };
-  });
-  setRelaxed(g, curl);
-  return g;
-}
-// pose one digit: yaw = swing to the right of the hand (+), flexion a (knuckle), b, c
-function setDigit(dg, yaw, a, b, c) {
-  dg.yaw.rotation.set(0, 0, -yaw);
-  dg.f1.rotation.set(-a, 0, 0); dg.f2.rotation.set(-b, 0, 0); dg.f3.rotation.set(-c, 0, 0);
-}
-// relaxed, gently curved fingers; the thumb rests beside the index finger
-export function setRelaxed(hand, curl = 0.35) {
-  hand.userData.digits.forEach((dg, i) => {
-    if (i === 0) setDigit(dg, -0.4 * dg.side, 0.3 + 0.2 * curl, 0.35 + 0.2 * curl, 0.25);
-    else setDigit(dg, (i - 2.5) * 0.05, 0.3 + 0.7 * curl, 0.45 + 0.8 * curl, 0.3 + 0.5 * curl);
-  });
-}
-// pose all digits: arr[i] = { yaw, a, b, c } (the digit solutions), blended with the relaxed pose by w
-export function poseDigits(hand, arr, w = 1, curl = 0.35) {
-  hand.userData.digits.forEach((dg, i) => {
-    const s = arr && arr[i];
-    if (!s || w <= 0) { if (i === 0) setDigit(dg, -0.4 * dg.side, 0.3 + 0.2 * curl, 0.35 + 0.2 * curl, 0.25); else setDigit(dg, (i - 2.5) * 0.05, 0.3 + 0.7 * curl, 0.45 + 0.8 * curl, 0.3 + 0.5 * curl); return; }
-    const rl = i === 0 ? [-0.4 * dg.side, 0.3 + 0.2 * curl, 0.35 + 0.2 * curl, 0.25] : [(i - 2.5) * 0.05, 0.3 + 0.7 * curl, 0.45 + 0.8 * curl, 0.3 + 0.5 * curl];
-    setDigit(dg, rl[0] + (s.yaw - rl[0]) * w, rl[1] + (s.a - rl[1]) * w, rl[2] + (s.b - rl[2]) * w, rl[3] + (s.c - rl[3]) * w);
-  });
-}
-export function showNumbers(actor, on) { for (const h of [actor.parts.rHand, actor.parts.lHand]) for (const dg of h.userData.digits) dg.lab.visible = !!on; }
-
 export function createActor(o = {}) {
   const scale = o.scale || 1;
   const skin = o.skin || '#e0a778';
@@ -197,6 +105,7 @@ export function createActor(o = {}) {
   root.add(scaler);
 
   const mSkin = mat(skin, 0.55), mShirt = mat(shirt, 0.6), mShorts = mat(shorts, 0.7), mHair = mat(hair, 0.7), mShoe = mat(shoe, 0.45);
+  mSkin.userData.fine = o.fine !== false; // the player gets the finer hands
   const mSock = mat('#f6f6f6', 0.8);
   const skinDark = new T.Color(skin).multiplyScalar(0.86);
   const mNose = mat('#' + skinDark.getHexString(), 0.6);
@@ -264,13 +173,12 @@ export function createActor(o = {}) {
 
   // arms in torso space: short sleeve over a skin arm, round shoulder, elbow and hand
   const mk = (rd, rp, m) => limbMesh(rd, m, rp);
-  const rUp = mk(0.037, 0.043, mSkin), rFo = mk(0.031, 0.037, mSkin), lUp = mk(0.037, 0.043, mSkin), lFo = mk(0.031, 0.037, mSkin);
+  const rUp = mk(0.037, 0.043, mSkin), lUp = mk(0.037, 0.043, mSkin);
   const rSl = mk(0.052, 0.056, mShirt), lSl = mk(0.052, 0.056, mShirt);
   const rSh = ball(0.062, mShirt, 14, 10), lSh = ball(0.062, mShirt, 14, 10);
   const rElb = ball(0.038, mSkin, 12, 10), lElb = ball(0.038, mSkin, 12, 10);
-  const rHand = makeHand(mSkin, 1, 0.35), lHand = makeHand(mSkin, -1, 0.35);
-  const rWr = ball(0.034, mSkin, 12, 10), lWr = ball(0.034, mSkin, 12, 10);
-  torso.add(rUp, rFo, lUp, lFo, rSl, lSl, rSh, lSh, rElb, lElb, rHand, lHand, rWr, lWr);
+  const rHand = makePlayHand(mSkin, 1), lHand = makePlayHand(mSkin, -1); // each hand brings its own forearm, in one skin
+  torso.add(rUp, lUp, rSl, lSl, rSh, lSh, rElb, lElb, rHand, lHand);
 
   // legs in pelvis space: shorts over a skin leg, white sock, rounded shoe
   const rTh = mk(0.066, 0.084, mShorts), lTh = mk(0.066, 0.084, mShorts);
@@ -303,7 +211,7 @@ export function createActor(o = {}) {
   }
   return {
     root, scaler, torso, head, o, seat,
-    parts: { rWr, lWr, rUp, rFo, lUp, lFo, rSl, lSl, rSh, lSh, rElb, lElb, rHand, lHand, rTh, rLeg, lTh, lLeg, rKn, lKn, rSock, lSock, rFoot, lFoot },
+    parts: { rUp, lUp, rSl, lSl, rSh, lSh, rElb, lElb, rHand, lHand, rTh, rLeg, lTh, lLeg, rKn, lKn, rSock, lSock, rFoot, lFoot },
     hip: { y: 0 }, rootY: 0,
   };
 }
@@ -458,8 +366,8 @@ export function applyState(actor, st) {
   const shY = LEN.torso - 0.06;
   const shR = new T.Vector3(LEN.shW, shY, 0), shL = new T.Vector3(-LEN.shW, shY, 0);
   const sides = [
-    { key: 'R', sh: shR, up: p.ru, fo: p.rf, w: p.ikr, hand: parts.rHand, wr: parts.rWr, sd: 1 },
-    { key: 'L', sh: shL, up: p.lu, fo: p.lf, w: p.ikl, hand: parts.lHand, wr: parts.lWr, sd: -1 },
+    { key: 'R', sh: shR, up: p.ru, fo: p.rf, w: p.ikr, hand: parts.rHand, sd: 1 },
+    { key: 'L', sh: shL, up: p.lu, fo: p.lf, w: p.ikl, hand: parts.lHand, sd: -1 },
   ];
   for (const a of sides) {
     // authored arm (directions)
@@ -484,40 +392,30 @@ export function applyState(actor, st) {
       const qW = new T.Quaternion().setFromRotationMatrix(_M);
       actor.torso.getWorldQuaternion(_Q);
       const qI = _Q.clone().invert().multiply(qW);
-      el = elA.clone().lerp(elI, w); wr = wrA.clone().lerp(wl, w); q = qA.clone().slerp(qI, w);
+      a.goal = { p: wl.clone(), q: qI.clone() }; el = elA.clone().lerp(elI, w); wr = wrA.clone().lerp(wl, w); q = qA.clone().slerp(qI, w);
     }
     a.el = el; a.wrp = wr; a.q = q; a.w2 = w;
   }
   for (const a of sides) {
-    const upM = a.key === 'R' ? parts.rUp : parts.lUp, foM = a.key === 'R' ? parts.rFo : parts.lFo, slM = a.key === 'R' ? parts.rSl : parts.lSl;
+    const upM = a.key === 'R' ? parts.rUp : parts.lUp, slM = a.key === 'R' ? parts.rSl : parts.lSl;
     const shM = a.key === 'R' ? parts.rSh : parts.lSh, elM = a.key === 'R' ? parts.rElb : parts.lElb;
-    // the forearm ends at the wrist joint; the hand origin is the wrist
     const wrist = a.wrp;
-    setLimb(upM, a.sh, a.el); setLimb(foM, a.el, wrist);
+    setLimb(upM, a.sh, a.el);
     setLimb(slM, a.sh, new T.Vector3().lerpVectors(a.sh, a.el, 0.5));
     shM.position.copy(a.sh); elM.position.copy(a.el);
-    a.wr.position.copy(wrist);
     a.hand.position.copy(wrist); a.hand.quaternion.copy(a.q);
+    if (p.shk > 0.001 && a.w2 < 0.5) a.hand.quaternion.multiply(_Q.setFromAxisAngle(_p3.set(1, 0, 0), p.shk * 0.75 * Math.sin((st.t || 0) * 15 + (a.sd > 0 ? 0 : 1.2)) - 0.35 * p.shk));
   }
   actor.torso.updateMatrixWorld(true);
   // fingers: solved so every fingertip lands on its key
+  const toT = new T.Matrix4().copy(actor.torso.matrixWorld).invert(), down = new T.Vector3(0, -0.88, -0.47).transformDirection(toT);
+  const spread = p.spr * (0.5 - 0.5 * Math.cos((st.t || 0) * Math.PI / 2));
   for (const a of sides) {
-    const hs = st.hands && st.hands[a.key];
-    a.hand.userData.digits.forEach((dg) => { dg.lab.visible = !!st.nums; });
-    if (a.w2 > 0.001 && hs) {
-      a.hand.updateMatrixWorld(true);
-      _inv.copy(a.hand.matrixWorld).invert();
-      const sol = hs.digits.map((d, i) => {
-        if (!d) return null;
-        const wp = _p3.set(d.x, d.y + 0.0062 - d.press * hs.travel + d.lift * 0.017, d.z);
-        const lp = actor.torso.worldToLocal(wp.clone()); // world -> torso frame
-        // torso frame -> hand frame (the hand is a child of the torso)
-        const hl = lp.applyMatrix4(_M.copy(a.hand.matrix).invert());
-        const dg = a.hand.userData.digits[i], root = dg.root.position;
-        return solveDigit(dg.d, hl.x - root.x, hl.y - root.y, hl.z - root.z);
-      });
-      poseDigits(a.hand, sol, a.w2);
-    } else poseDigits(a.hand, null, 0);
+    const hs = st.hands && st.hands[a.key], play = a.w2 > 0.001 && hs;
+    const tips = play ? hs.digits.map((d) => new T.Vector3(d.x, d.y + padR(d.f) * s - d.press * hs.travel + d.lift * 0.011 + d.hover, d.z).applyMatrix4(toT)) : null;
+    shapeHand(a.hand, { low: st.nums === 2, on: play ? hs.digits.map((d) => (d ? d.press : 0)) : null, goal: a.goal, elbow: a.el, tips, w: play ? a.w2 : 0, down, free: a.key === 'R' ? { curl: p.rc, up: p.rup, point: p.rpt, spread } : { curl: p.lc, spread } });
+    a.hand.userData.labs.forEach((lab, i) => { const d = play && hs.digits[i]; lab.visible = !!st.nums && a.w2 > 0.5 && (st.nums < 2 || (!!d && d.press > 0.5)); }); // from the side only the finger that plays has its number
+    // numbers belong to a hand that plays
   }
   actor.root.updateMatrixWorld(true);
   // diagnostics: ankle / knee / hip in pelvis space and the ankles in the world
@@ -539,8 +437,9 @@ function handBasis(d, sd, out) {
   return out.setFromRotationMatrix(_M);
 }
 
-// world position of a fingertip (diagnostics and tests): digit 1..5 of the right ('R') or left ('L') hand
+// Where a fingertip really touches (diagnostics and tests): the lowest point of the drawn tip of digit 1..5 of the right ('R') or left ('L') hand, in the world
 export function fingertipWorld(actor, hand, f, out = new T.Vector3()) {
-  actor.root.updateMatrixWorld(true);
-  return (hand === 'R' ? actor.parts.rHand : actor.parts.lHand).userData.digits[f - 1].tip.getWorldPosition(out);
+  const g = hand === 'R' ? actor.parts.rHand : actor.parts.lHand;
+  actor.root.updateMatrixWorld(true); tipOf(g, f, out).applyMatrix4(g.matrixWorld); out.y -= padR(f) * (actor.o.scale || 1);
+  return out;
 }

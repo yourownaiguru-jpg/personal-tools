@@ -19,18 +19,18 @@ for (const l of LESSONS) {
   v.load(l, 0);
   for (const [id, a] of Object.entries(v.actors)) {
     const tool = a.racket || a.bat; if (!tool) continue;
-    const r = { lesson: l.id, who: id, head: 0, body: 0, grip: 0, at: {} }, [lo, hi] = a.bat ? [0.0, a.bat.userData.length || 0.6] : [0.05, a.racket.userData.head.position.y + 0.1];
+    const r = { lesson: l.id, who: id, head: 0, body: 0, grip: 0, bend: 0, at: {} }, [lo, hi] = a.bat ? [0.0, a.bat.userData.length || 0.6] : [0.05, a.racket.userData.head.position.y + 0.1];
     for (let t = 0; t < v.total; t += dt) {
       v._evalActors(t); a.root.updateMatrixWorld(true); if (!tool.visible) continue;
       for (const [n, o, c, R] of SOLIDS(a)) { inv.copy(o.matrixWorld).invert();
         for (let k = 0; k <= 14; k++) { tool.localToWorld(p.set(0, lo + (hi - lo) * k / 14, 0)).applyMatrix4(inv); const d = Math.hypot((p.x - c[0]) / R[0], (p.y - c[1]) / R[1], (p.z - c[2]) / R[2]), deep = (1 - d) * Math.min(...R) * 100; if (deep > r[n]) { r[n] = deep; r.at[n] = `${v.stepAt(t) + 1}@${(t - v.starts[v.stepAt(t)]).toFixed(2)}`; } } }
-      const h = tool.userData.hold, i = h && h.info; if (i && i.off > 0.3) { const g = Math.abs(Math.atan2(Math.sin(i.a0 - i.aG), Math.cos(i.a0 - i.aG))) * 57.3 * Math.min(1, i.off * 1.4); if (g > r.grip) { r.grip = g; r.at.grip = `${v.stepAt(t) + 1}@${(t - v.starts[v.stepAt(t)]).toFixed(2)}`; } }
+      const h = tool.userData.hold, i = h && h.info; for (const x of [h, tool.userData.hold2]) if (x && x.g.visible && x.info.bend > r.bend) { r.bend = x.info.bend; r.at.bend = `${v.stepAt(t) + 1}@${(t - v.starts[v.stepAt(t)]).toFixed(2)}`; } if (i && i.off > 0.3) { const g = Math.abs(Math.atan2(Math.sin(i.a0 - i.aG), Math.cos(i.a0 - i.aG))) * 57.3 * Math.min(1, i.off * 1.4); if (g > r.grip) { r.grip = g; r.at.grip = `${v.stepAt(t) + 1}@${(t - v.starts[v.stepAt(t)]).toFixed(2)}`; } }
     }
     // the grip at the moments of the hits
-    r.hits = (v.flights || []).filter((f) => !f.hide && (f.own || (String((v.lesson.steps[f.step].ball || {}).from).split('.')[0])) === id).map((f) => { v._evalActors(f.t0); const i = tool.userData.hold.info; return `${f.step + 1}:${Math.round(Math.atan2(Math.sin(i.a0 - i.aG), Math.cos(i.a0 - i.aG)) * 57.3)}/${Math.round(Math.asin(Math.min(1, i.off)) * 57.3)}${i.lean < 0 ? '!' : ''}`; }).join(' ');
+    r.hits = (v.flights || []).filter((f) => !f.hide && (f.own || (String((v.lesson.steps[f.step].ball || {}).from).split('.')[0])) === id).map((f) => { v._evalActors(f.t0); const i = tool.userData.hold.info, j = tool.userData.hold2; return `${f.step + 1}:${Math.round(Math.atan2(Math.sin(i.a0 - i.aG), Math.cos(i.a0 - i.aG)) * 57.3)}/${Math.round(Math.asin(Math.min(1, i.off)) * 57.3)}${i.lean < 0 ? '!' : ''} bend ${Math.round(i.bend)}${j && j.g.visible ? '+' + Math.round(j.info.bend) : ''};`; }).join(' ');
     out.push(r);
   }
 }
-document.getElementById('out').textContent = out.map((r) => `${(r.lesson + '.' + r.who).padEnd(16)} head ${r.head.toFixed(1)}cm ${(r.at.head || '').padEnd(8)} body ${r.body.toFixed(1)}cm ${(r.at.body || '').padEnd(8)} grip ${r.grip.toFixed(0)} ${(r.at.grip || '').padEnd(8)} hits ${r.hits}`).join('\n');
+document.getElementById('out').textContent = out.map((r) => `${(r.lesson + '.' + r.who).padEnd(16)} head ${r.head.toFixed(1)}cm ${(r.at.head || '').padEnd(8)} body ${r.body.toFixed(1)}cm ${(r.at.body || '').padEnd(8)} grip ${r.grip.toFixed(0)} ${(r.at.grip || '').padEnd(8)} bend ${r.bend.toFixed(0)} ${(r.at.bend || '').padEnd(8)} hits ${r.hits}`).join('\n');
 window.__hold = out; document.title = 'ready';
 </script>

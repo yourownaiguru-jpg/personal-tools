@@ -20,11 +20,26 @@ const f = (x, z, pose, face = 180) => ({ x, z, pose, face });        // far-side
 const over = (h, hit = 'overheadHit', more = {}) => ({ jump: { h, off: 'R', land: 'L', load: ['trophy', { lean: -2 }], air: 'racketDrop', hit, hitAt: 0.5, loadTime: 0.26, ...more } });
 const hop = (h = 0.05) => ({ jump: { h, air: 'split', loadTime: 0.16, rise: 0.2 } });   // the split step: a tiny hop, land on both feet
 // the racket held up in front to look at the hand: handshake grip, thumb grip, and the loose moment between them
-const SHOW = { rr: [-0.1, 1, -0.16], rn: 'grip', ru: [0.42, -0.84, -0.3], rf: [-0.18, 0.5, -0.85], lean: 4 };
+const SHOW = { rr: [-0.1, 1, -0.16], rn: 'show', ru: [0.42, -0.84, -0.3], rf: [-0.18, 0.5, -0.85], lean: 4 };
 const FH_SHOW = ['ready', SHOW], BH_SHOW = ['ready', { ...SHOW, gr: 1 }], ROLL = ['ready', { ...SHOW, gr: 0.5, gl: 1 }];
 const BH_HAND = { title: 'Thumb grip', lit: 'flat', note: 'Thumb pushes', az: 24, el: 8 }, FH_HAND = { title: 'Handshake grip', lit: 'edge', note: 'Loose fingers, V on top', az: 74, el: 18 };
 const BASE_Z = 3.4;
 const C = { out: '#ff5a36', good: '#1fa64a', blue: '#2b6cb0', gold: '#ffd23f', purple: '#8e5bd6' };
+
+// ---- footwork: the corners (where the racket reaches, so a little beyond the feet), and the parts every trip shares
+const CORNERS = { fr: ['Front right', 1.75, 1.45], fl: ['Front left', -1.75, 1.45], rs: ['Right side', 1.95, 3.2], ls: ['Left side', -1.85, 3.0], br: ['Back right', 1.35, 5.3], bl: ['Back left', -1.2, 5.15] };
+const corner = (k, name = false) => ({ t: 'disc', x: CORNERS[k][1], z: CORNERS[k][2], r: 0.24, c: C.out, ...(name ? { label: CORNERS[k][0], ly: 0.45, ls: 0.24 } : {}) });
+const BASE = () => ({ t: 'disc', x: 0, z: BASE_Z, r: 0.45, c: C.gold });
+const SPLIT = () => ({ tag: 'Hop', ...hop(0.04), to: {}, rest: 0.05, say: { load: 'Ready at base', air: 'Tiny hop as they hit', land: 'BOTH feet land: ready to push' } });
+const HOME = (a, b, c, u = 0.5) => ({ tag: 'Home', to: s(0, BASE_Z, 'ready'), rest: 0.4, feet: [{ f: 'R', say: a, u }, { f: 'L', say: b }, { f: 'R', say: c }] });
+const SCISSOR = (to) => ({ tag: 'Jump', ...over(0.1), to, rest: 0.1, say: { load: 'Push off the RIGHT foot', air: 'Hit at the top, legs swap', first: 'behind you', second: 'in front' } });
+const SIDE = ['sideReach', { rth: [0.72, -0.62, -0.3], rsh: [0.5, -0.83, 0.22], lth: [-0.5, -0.8, -0.3], lsh: [-0.34, -0.8, 0.45], lean: 14, rfy: -28, lfy: 6 }]; // a wide side lunge on the right foot
+const LOAD = ['trophy', { rth: [0.6, -0.76, -0.12], rsh: [0.3, -0.93, 0.22], lth: [-0.6, -0.76, -0.18], lsh: [-0.35, -0.92, 0.2] }]; // side-on, feet wide, ready to jump off the right foot
+
+// the same words for the same feet in every stroke
+const FEET_R = { on: 'feet', title: 'Feet from behind', note: 'Blue = RIGHT, orange = LEFT' }, FEET_L = { ...FEET_R, side: 'left' };
+const LEGS_SWAP = [{ f: 'L', say: 'lands first, behind you' }, { f: 'R', say: 'lands in front' }];
+const HOME3 = [{ f: 'R', n: 1, say: 'forward', u: 0.4 }, { f: 'L', n: 2, say: 'steps past it' }, { f: 'R', n: 3, say: 'comes level' }];
 
 export const LESSONS = [
   // ------------------------------------------------------------------ COURT
@@ -104,7 +119,7 @@ export const LESSONS = [
     again: { cap: 'Hop and go, again', txt: 'Hop as they hit, land, push off, hit, go home. Once slowly, then at real speed. The hop is tiny.', cam: { at: [0.6, 0.8, 3.3], d: 4.6, az: 25, el: 8 }, steps: [
       { A: s(0, BASE_Z, 'ready'), B: f(0, -4.4, 'trophy'), dur: 0.5, hold: 0.3, say: 'Ready' },
       { A: { ...s(0, BASE_Z, 'ready'), ...hop() }, B: { pose: 'overheadHit' }, hold: 0.02, say: 'They hit: hop, land, bend', shuttle: { from: 'B.racket', to: 'A.racket', el: 26 } },
-      { A: s(1.45, 3.2, 'sideReach'), B: { pose: 'ready' }, dur: 0.6, hold: 0.15, say: 'Push off and reach', shuttle: { from: 'A.racket', to: [-0.4, 0.03, -4.6], el: 24, len: 1.3 } },
+      { A: { ...s(0.98, 3.3, SIDE, -12), lead: 'R', n: 3 }, B: { pose: 'ready' }, dur: 0.6, hold: 0.15, say: 'Push off and reach', shuttle: { from: 'A.racket', to: [-0.4, 0.03, -4.6], el: 24, len: 1.3 } },
       { A: s(0, BASE_Z, 'ready'), dur: 0.85, hold: 0.35, say: 'Back to base' },
     ] },
     steps: [
@@ -113,56 +128,47 @@ export const LESSONS = [
       { cap: 'Racket up, head up', txt: 'Racket in front of your chest. Other arm out for balance. Eyes on the shuttle, not on the floor.', dur: 0.6, hold: 2.8, cam: { at: 'A', d: 3.1, az: 155, el: 6 } },
       { cap: 'Wait at your base', txt: 'After every shot, come back to the middle of your court. This spot is called your base.', dur: 0.6, hold: 2.8, cam: { at: [0, 0, 2.2], d: 13, az: 0, el: 60 },
         marks: [{ t: 'disc', x: 0, z: BASE_Z, r: 0.45, c: C.gold, label: 'Base', ly: 0.8 }] },
-      { cap: 'Split step: hop as they hit', txt: 'Just as the opponent hits, give a tiny hop. Land when they have hit, so both feet are ready to push.', dur: 0.9, hold: 0.5, cam: { at: 'A', d: 5.5, az: 30, el: 8 },
+      { cap: 'Split step: hop as they hit', txt: 'Just as the opponent hits, give a tiny hop. Land on BOTH feet together when they have hit, so you can push either way.', foot: { f: 'B', say: 'tiny hop, land together' }, dur: 0.9, hold: 0.5, cam: { at: 'A', d: 5.5, az: 30, el: 8 },
         B: { pose: 'overheadHit' }, A: { pose: 'ready', ...hop() },
         shuttle: { from: 'B.racket', to: 'A.racket@5', el: 28 } },
-      { cap: 'Push off to the shuttle', txt: 'Land, then push off the foot nearest the shuttle. The hop makes your first step fast.', dur: 0.8, hold: 1.4,
-        A: { x: 1.45, z: 3.2, pose: 'sideReach' }, B: { pose: 'ready' },
+      { cap: 'Push off to the shuttle', txt: 'For a shuttle on your right: 1 RIGHT foot out to the side, 2 LEFT foot closes up to it, 3 RIGHT foot out wide and reach. The feet never cross.', dur: 3, hold: 1.4, cam: { at: [0.5, 0.6, 3.3], d: 5.6, az: 0, el: 30 },
+        foot: [{ f: 'R', n: 1, say: 'out to the side', u: 0.44 }, { f: 'L', n: 2, say: 'closes up' }, { f: 'R', n: 3, say: 'out wide, reach', heel: true }], hand: FEET_L,
+        A: s(0.98, 3.3, SIDE, -12), B: { pose: 'ready' },
         shuttle: { from: 'A.racket', to: [-0.4, 0.03, -4.6], el: 24, len: 1.5 } },
-      { cap: 'Hit, then go back to base', txt: 'Hit, then run back to your base straight away and get ready again.', dur: 1.1, hold: 2.0, cam: { at: [0, 0, 2.2], d: 13, az: 0, el: 60 },
+      { cap: 'Hit, then go back to base', txt: 'Hit, then go back to your base straight away: 1 RIGHT foot pushes back in, 2 LEFT foot steps out to the left, 3 RIGHT foot closes, and you are ready again.', dur: 3, hold: 2.0, cam: { at: [0.3, 0.6, 3.3], d: 6, az: 0, el: 30 },
+        foot: [{ f: 'R', n: 1, say: 'pushes back in', u: 0.48 }, { f: 'L', n: 2, say: 'steps out to the left' }, { f: 'R', n: 3, say: 'closes, ready' }], hand: { ...FEET_L, far: true },
         A: { x: 0, z: BASE_Z, pose: 'ready' },
-        marks: [{ t: 'disc', x: 0, z: BASE_Z, r: 0.45, c: C.gold, label: 'Base', ly: 0.8 }, { t: 'arrow', pts: [[1.45, 3.2], [0.1, BASE_Z]], c: C.out, w: 0.1 }] },
+        marks: [{ t: 'disc', x: 0, z: BASE_Z, r: 0.45, c: C.gold }] },
     ],
   },
 
   // ------------------------------------------------------------------ FOOTWORK
+  // For a RIGHT-handed player (a left-hander mirrors everything). Every trip: split step, three steps out, the shot, three steps home.
+  // R and L below are the player's own feet. The order, the prints, the captions and the text are checked against each other in tests/feet.mjs.
   {
-    id: 'footwork', title: 'Footwork: six corners', cam: { at: [0, 0, 3.2], d: 11.5, az: 0, el: 52 },
-    blurb: 'Move from base to each corner and back. Short steps, light feet.',
+    id: 'footwork', title: 'Footwork: six corners', cam: { at: [0, 0.55, 3.2], d: 5.6, az: 0, el: 32 },
+    blurb: 'From base to each corner and home again, one foot at a time. Blue shoe = RIGHT foot, orange shoe = LEFT foot. Shown for a right-handed player.',
     actors: pick('A'),
     init: { A: s(0, BASE_Z, 'ready') },
     steps: [
-      { cap: 'Six corners from base', txt: 'Imagine six spots around you. Every shot starts at the base and ends back at the base.', dur: 0.8, hold: 3.0,
-        marks: [
-          { t: 'disc', x: 0, z: BASE_Z, r: 0.4, c: C.gold, label: 'Base', ly: 0.8 },
-          { t: 'disc', x: 1.9, z: 1.2, r: 0.28, c: C.blue, label: '1', ly: 0.6 }, { t: 'disc', x: -1.9, z: 1.2, r: 0.28, c: C.blue, label: '2', ly: 0.6 },
-          { t: 'disc', x: 2.3, z: 3.5, r: 0.28, c: C.blue, label: '3', ly: 0.6 }, { t: 'disc', x: -2.3, z: 3.5, r: 0.28, c: C.blue, label: '4', ly: 0.6 },
-          { t: 'disc', x: 2.0, z: 5.9, r: 0.28, c: C.blue, label: '5', ly: 0.6 }, { t: 'disc', x: -2.0, z: 5.9, r: 0.28, c: C.blue, label: '6', ly: 0.6 },
-        ] },
-      { cap: '1: front right, lunge', txt: 'Step 1 to step 4: quick small steps. Step 5: big step with your RIGHT foot. Land on the toe-ball, then bend the front knee to about 90\u00b0, over the ankle, and reach with the racket. Push back with the right foot. Follow the numbered footprints: blue is right, orange is left.', dur: 1.0, hold: 2.4,
-        A: { ...s(1.8, 1.45, 'lungeFwd', 4), lead: 'R' },
-        marks: [{ t: 'disc', x: 1.9, z: 1.2, r: 0.28, c: C.blue, label: '1', ly: 0.6 }, { t: 'arrow', pts: [[0, BASE_Z], [1.7, 1.5]], c: C.out, w: 0.1 }] },
-      { cap: 'Back to base', txt: 'Push off the right foot. Step 1, step 2, step 3, step 4, step 5, and you are home. Keep the knees bent all the way.', dur: 1.0, hold: 1.1, A: { ...s(0, BASE_Z, 'ready'), lead: 'L' },
-        marks: [{ t: 'arrow', pts: [[1.7, 1.5], [0.1, BASE_Z]], c: C.good, w: 0.1 }] },
-      { cap: '2: front left, lunge', txt: 'Step 1 to step 4: small quick steps. Step 5: big step with the right foot, then bend the front knee. The right foot always lands last. Keep your balance and your back straight.', dur: 1.0, hold: 2.4,
-        A: { ...s(-1.8, 1.45, 'lungeFwd', -8), lead: 'R' },
-        marks: [{ t: 'disc', x: -1.9, z: 1.2, r: 0.28, c: C.blue, label: '2', ly: 0.6 }, { t: 'arrow', pts: [[0, BASE_Z], [-1.7, 1.5]], c: C.out, w: 0.1 }] },
-      { cap: '3: side step to the right', txt: 'Step 1: right foot out to the side. Step 2: left foot closes up. Steps 3 to 6: side, close, side, close. Step 7: right foot out again, then bend and hit. Do not cross your feet.', dur: 1.6, hold: 1.4,
-        A: { ...s(2.2, 3.5, 'sideReach', 0), lead: 'R' }, cam: { at: [0, 0, 3.2], d: 11.5, az: 0, el: 52 },
-        marks: [{ t: 'disc', x: 2.3, z: 3.5, r: 0.28, c: C.blue, label: '3', ly: 0.6 }, { t: 'arrow', pts: [[0, BASE_Z], [2.1, 3.5]], c: C.out, w: 0.1 }] },
-      { cap: '4: side step to the left', txt: 'Step 1: turn the shoulders and push off the right foot. Step 2: left foot out. Steps 3 to 6: keep stepping left, the right foot crossing behind. Step 7: right foot crosses behind, then bend and hit. Your back faces the net.', dur: 1.6, hold: 1.4,
-        A: { ...s(-2.1, 3.6, 'backhandReady', 80), lead: 'R' },
-        marks: [{ t: 'disc', x: -2.3, z: 3.5, r: 0.28, c: C.blue, label: '4', ly: 0.6 }, { t: 'arrow', pts: [[0, BASE_Z], [-2.0, 3.6]], c: C.out, w: 0.1 }] },
-      { cap: '5: back right, step and turn', txt: 'Step 1: turn sideways. Steps 2 to 7: small side steps back. Step 8: jump and land on the toe-ball, then heel, and bend. Get behind the shuttle.', dur: 1.9, hold: 1.5,
-        A: { ...s(2.0, 5.7, 'trophy', -50), lead: 'L' },
-        marks: [{ t: 'disc', x: 2.0, z: 5.9, r: 0.28, c: C.blue, label: '5', ly: 0.6 }, { t: 'arrow', pts: [[0, BASE_Z], [1.9, 5.6]], c: C.out, w: 0.1 }] },
-      { cap: 'Scissor jump: hit and swap your feet', txt: 'Push off the back (right) foot, hit at the top, and swap your legs in the air like scissors. The left foot lands behind you first, then the right foot lands in front. Bend both knees and run home.', hold: 1.6, cam: { at: 'A', d: 4.6, az: 90, el: 8 },
-        A: { ...s(2.0, 5.5, 'overheadFollow', 10), ...over(0.12) } },
-      { cap: '6: back left', txt: 'Same steps on the other side. Step 1: turn. Steps 2 to 5: small side steps back. Step 6: land, bend and hit.', dur: 1.5, hold: 1.9,
-        A: { ...s(-1.8, 5.7, 'trophy', 20), lead: 'L' },
-        marks: [{ t: 'disc', x: -2.0, z: 5.9, r: 0.28, c: C.blue, label: '6', ly: 0.6 }, { t: 'arrow', pts: [[0, BASE_Z], [-1.8, 5.6]], c: C.out, w: 0.1 }] },
-      { cap: 'Always go home', txt: 'After every corner, come back to base. Do it slowly first, then faster, with good balance.', dur: 1.1, hold: 2.4,
-        A: s(0, BASE_Z, 'ready'), marks: [{ t: 'disc', x: 0, z: BASE_Z, r: 0.4, c: C.gold, label: 'Base', ly: 0.8 }] },
+      { cap: 'Blue is RIGHT, orange is LEFT', txt: 'The RIGHT shoe is blue and its prints say R. The LEFT shoe is orange and its prints say L. You see the player from behind, so their right is your right. This is for a right-handed player: if you hold the racket in your LEFT hand, swap every left and right.', dur: 1.6, hold: 3.4,
+        A: { pose: 'ready' }, foot: [{ f: 'L', say: 'orange shoe, print L', still: true, t: 0.5 }, { f: 'R', say: 'blue shoe, print R', still: true, t: 1 }] },
+      { cap: 'Six corners around your base', txt: 'The gold spot is your base. Every trip starts there and ends there. The corners are called front right, front left, right side, left side, back right and back left.', dur: 0.8, hold: 3.4, cam: { at: [0, 0, 3.3], d: 8.4, az: 0, el: 50 },
+        marks: [BASE(), ...Object.keys(CORNERS).map((k) => corner(k, true))] },
+      { cap: 'Front right: RIGHT, LEFT, RIGHT lunge', txt: 'Hop first. 1: RIGHT foot, a small step. 2: LEFT foot steps past it. 3: RIGHT foot, a long lunge. The heel lands first, the toes point at the corner, and the knee bends over the foot. Hit. Then home: 1 RIGHT foot pushes back, 2 LEFT foot steps back, 3 RIGHT foot comes level.',
+        marks: [BASE(), corner('fr')], walk: { legs: [SPLIT(), { tag: 'Go', hit: 'Reach and hit', to: s(1.28, 2.1, 'lungeFwd', -35), rest: 0.4, turned: 1.6, feet: [{ f: 'R', say: 'small step', u: 0.3 }, { f: 'L', say: 'steps past it' }, { f: 'R', say: 'long lunge, heel first', heel: true, big: true }] }, HOME('pushes back', 'steps back', 'comes level', 0.64)] } },
+      { cap: 'Front left: RIGHT, LEFT, RIGHT lunge', txt: 'Hop first. 1: RIGHT foot, a small step across to the left. 2: LEFT foot steps past it. 3: RIGHT foot, a long lunge. Your racket foot is always the last one to land at the net. Then home: 1 RIGHT foot pushes back, 2 LEFT foot steps back, 3 RIGHT foot comes level.',
+        marks: [BASE(), corner('fl')], walk: { legs: [SPLIT(), { tag: 'Go', hit: 'Reach and hit', to: s(-1.28, 2.1, 'lungeFwd', 38), rest: 0.4, turned: 1.6, feet: [{ f: 'R', say: 'small step across', u: 0.34 }, { f: 'L', say: 'steps past it' }, { f: 'R', say: 'long lunge, heel first', heel: true, big: true }] }, HOME('pushes back', 'steps back', 'comes level', 0.7)] } },
+      { cap: 'Right side: side, close, side', txt: 'Hop first. 1: RIGHT foot out to the side. 2: LEFT foot closes up to it. The feet never cross. 3: RIGHT foot out wide, and bend that knee. Hit. Then home: 1 RIGHT foot pushes back in, 2 LEFT foot steps out to the left, 3 RIGHT foot closes to your ready stance.',
+        marks: [BASE(), corner('rs')], walk: { legs: [SPLIT(), { tag: 'Go', hit: 'Reach and hit', to: s(0.98, 3.35, SIDE, -12), rest: 0.4, feet: [{ f: 'R', say: 'out to the side', u: 0.44 }, { f: 'L', say: 'closes up, no crossing', shut: true }, { f: 'R', say: 'out wide, bend', heel: true, big: true }] }, HOME('pushes back in', 'steps out to the left', 'closes, ready', 0.48)] } },
+      { cap: 'Left side: LEFT, then RIGHT across', txt: 'Hop first. 1: LEFT foot, a small step to the left. 2: RIGHT foot crosses in front, a long step, and you turn your back to the net a little. Hit a backhand. Then home: 1 RIGHT foot comes back, 2 LEFT foot steps next to it, 3 RIGHT foot sets your ready stance.',
+        marks: [BASE(), corner('ls')], walk: { legs: [SPLIT(), { tag: 'Go', hit: 'Backhand: reach and hit', to: s(-0.95, 3.25, 'backhandReady', 62), rest: 0.4, turned: 2, feet: [{ f: 'L', say: 'small step to the left' }, { f: 'R', say: 'crosses in front', heel: true, big: true }] }, HOME('comes back', 'steps next to it', 'sets your ready stance', 0.88)] } },
+      { cap: 'Back right: back, close, back, close, back, jump', txt: 'Hop first. 1 RIGHT foot back, and turn side-on. 2 LEFT foot closes up to it. 3 RIGHT foot back again. 4 LEFT foot closes again. 5 RIGHT foot back, and load it. Now jump off the RIGHT foot, hit at the top, and the legs swap: the LEFT foot lands first, behind you, then the RIGHT foot lands in front. Home: 1 RIGHT foot forward, 2 LEFT foot steps past it, 3 RIGHT foot comes level.',
+        marks: [BASE(), corner('br')], walk: { legs: [SPLIT(), { tag: 'Go', hit: 'Elbow up, look at the shuttle', to: s(0.95, 4.72, LOAD, -50), rest: 0.12, turned: 1.4, feet: [{ f: 'R', say: 'back, turn side-on', u: 0.3, turn: 1 }, { f: 'L', say: 'closes up to it', u: 0.48, turn: 1, shut: true }, { f: 'R', say: 'back again', u: 0.72, turn: 1 }, { f: 'L', say: 'closes up again', shut: true }, { f: 'R', say: 'back, load it' }] }, SCISSOR(s(0.9, 4.45, 'overheadFollow', 10)), HOME('forward', 'steps past it', 'comes level', 0.45)] } },
+      { cap: 'Back left: turn, close, back, jump', txt: 'Hop first. 1 RIGHT foot swings back behind you, so you turn side-on. 2 LEFT foot closes up to it. 3 RIGHT foot back again. Jump off the RIGHT foot and hit above your head, a little to the left. The LEFT foot lands first, behind you, then the RIGHT foot lands in front. Home: 1 RIGHT foot forward, 2 LEFT foot steps past it, 3 RIGHT foot comes level.',
+        marks: [BASE(), corner('bl')], walk: { legs: [SPLIT(), { tag: 'Go', hit: 'Elbow up, look at the shuttle', to: s(-0.6, 4.5, LOAD, -72), rest: 0.12, turned: 1, feet: [{ f: 'R', say: 'swings behind you, turn', at: [-0.38, 4.2], turn: 1 }, { f: 'L', say: 'closes up to it', shut: true }, { f: 'R', say: 'back again, load it' }] }, SCISSOR(s(-0.7, 4.3, 'overheadFollow', 10)), HOME('forward', 'steps past it', 'comes level', 0.5)] } },
+      { cap: 'Always go home', txt: 'Out to a corner, hit, home: RIGHT, LEFT, RIGHT. Say the feet aloud while you move. Do it slowly first. Go faster only when you never have to think about which foot is next.', dur: 0.8, hold: 3.0, cam: { at: [0, 0, 3.3], d: 8.4, az: 0, el: 50 },
+        A: s(0, BASE_Z, 'ready'), marks: [BASE(), ...Object.keys(CORNERS).map((k) => corner(k, true))] },
     ],
   },
 
@@ -171,7 +177,7 @@ export const LESSONS = [
     id: 'clear', title: 'The overhead clear', cam: { at: 'A', d: 3.6, az: 90, el: 8 },   // closer: the opener should show the player, not the whole court
     blurb: 'The most important shot: a high, deep shot from your back court that lands near the opponent\'s back line.',
     actors: pick('A', 'B'),
-    init: { A: s(0.4, 5.3, 'ready'), B: f(-0.2, -4.4, 'overheadHit'), shuttle: [0.1, 2.6, -4.2] },
+    init: { A: s(0.2, 4.4, 'ready'), B: f(-0.2, -4.4, 'overheadHit'), shuttle: [0.1, 2.6, -4.2] },
     again: { txt: 'Now the whole shot without stopping: once slowly with the words, then at real speed. Say the words aloud, then copy it.', cam: { at: [0.5, 1.2, 4.9], d: 4.5, az: 90, el: 5 }, trace: 'racket', pathFrom: 2, pathTo: 2, steps: [
       { A: s(0.6, 5.2, 'ready', -4), B: f(0, -4.4, 'trophy'), dur: 0.5, hold: 0.1 },
       { A: s(0.6, 5.3, 'trophy', -50), B: { pose: 'overheadHit' }, dur: 0.5, hold: 0.75, say: 'Turn, elbow high', shuttle: { from: 'B.racket', to: 'A.racket', el: 35, t: 0.2 } },
@@ -179,16 +185,16 @@ export const LESSONS = [
       { A: s(0.6, 5.2, 'ready', 0), dur: 0.5, hold: 0.5, say: 'Ready again' },
     ] },
     steps: [
-      { cap: 'Get behind the shuttle', txt: 'Run back with small side steps until you are under the shuttle, with it in front of your shoulder.', dur: 1.0, hold: 1.5,
-        B: { pose: 'overheadHit' }, A: s(0.5, 5.4, 'ready'),
-        shuttle: { from: 'B.racket', to: 'A.racket', el: 35 }, cam: { at: [0, 1.0, 3.2], d: 11, az: 10, el: 22 } },
+      { cap: 'Get behind the shuttle', txt: 'Go back with side steps until the shuttle is in front of your shoulder: 1 RIGHT foot back, 2 LEFT foot closes up, 3 RIGHT foot back again. Right-handed player shown.', dur: 3, hold: 1.2, foot: [{ f: 'R', n: 1, say: 'back', u: 0.5, turn: 1 }, { f: 'L', n: 2, say: 'closes up' }, { f: 'R', n: 3, say: 'back again' }], hand: FEET_L,
+        B: { pose: 'overheadHit' }, A: s(0.6, 5.3, ['ready', { rth: LOAD[1].rth, rsh: LOAD[1].rsh, lth: LOAD[1].lth, lsh: LOAD[1].lsh }], -50),
+        shuttle: { from: 'B.racket', to: 'A.racket', el: 35 }, cam: { at: [0.3, 0.7, 4.6], d: 5.8, az: 0, el: 28 } },
       { cap: 'Turn sideways, trophy pose', txt: 'Turn side-on. Racket arm up and back, elbow high. Point your other hand at the shuttle.', dur: 1.0, hold: 2.6,
         A: s(0.6, 5.3, 'trophy', -50), cam: { at: 'A', d: 4.4, az: 90, el: 8 }, hand: FH_HAND },
-      { cap: 'Hit up and in front', txt: 'Push off your back foot and turn your chest. The elbow goes up first and the racket drops behind your back, then reach up and hit at the highest point, a little in front of you. Your legs swap in the air.', hold: 2.0,
+      { cap: 'Hit up and in front', txt: 'Push off your back foot and turn your chest. The elbow goes up first and the racket drops behind your back, then reach up and hit at the highest point, a little in front of you. The legs swap in the air: the LEFT foot lands first, behind you, then the RIGHT foot lands in front.', hold: 2.0, foot: LEGS_SWAP, hand: FEET_R,
         A: { ...s(0.6, 5.1, 'overheadFollow', 10), ...over(0.05) }, B: f(0, -4.4, 'ready'),
         shuttle: { from: 'A.racket', to: [-0.3, 0.03, -6.0], el: 38, len: 2.1, t: 'hit' }, cam: { at: 'A', d: 4.4, az: 90, el: 8 } },
-      { cap: 'Follow through, then recover', txt: 'The racket has swung down across your body and your racket foot is now in front. Push off it, step back to base and get ready.', dur: 1.0, hold: 1.6,
-        A: s(0.5, 4.2, 'ready', 0), cam: { at: 'A', d: 4.4, az: 90, el: 8 } },
+      { cap: 'Follow through, then recover', txt: 'The racket has swung down across your body and your RIGHT foot is in front. Now go home: 1 RIGHT foot forward, 2 LEFT foot steps past it, 3 RIGHT foot comes level. Ready again.', dur: 3, hold: 1.6, foot: HOME3, hand: FEET_L,
+        A: s(0.3, 4.0, 'ready', 0), cam: { at: [0.5, 0.6, 4.4], d: 5.6, az: 0, el: 28 } },
       { cap: 'Aim deep', txt: 'A good clear is high enough that the opponent cannot reach it, and lands near the back line.', dur: 1.0, hold: 3.0,
         A: s(0, BASE_Z, 'ready'), cam: { at: [0, 0, 0], d: 21, az: 0, el: 52 },
         marks: [{ t: 'zone', x0: -2.59, z0: -6.7, x1: 2.59, z1: -5.0, c: C.good, o: 0.4, label: 'Land here', ls: 0.4 }] },
@@ -209,11 +215,11 @@ export const LESSONS = [
     ] },
     steps: [
       { cap: 'Prepare like a clear', txt: 'The opponent should not know whether you will clear or drop. Use the same trophy pose.', dur: 0.6, hold: 2.4 },
-      { cap: 'Slow the racket down', txt: 'Hit with a slower swing and a soft wrist. Think about "placing" the shuttle, not smashing it.', dur: 1.6, hold: 1.8,
+      { cap: 'Slow the racket down', cam: { at: [0.5, 0.95, 4.9], d: 5.4, az: 100, el: 10 }, txt: 'Hit with a slower swing and a soft wrist. Think about "placing" the shuttle, not smashing it. The legs swap as in a clear: LEFT foot down first, behind you, then the RIGHT foot in front.', dur: 1.6, hold: 1.8, foot: LEGS_SWAP, hand: FEET_R,
         A: { ...s(0.5, 5.1, 'overheadFollow', 10), ...over(0.05) },
         shuttle: { from: 'A.racket', to: [-0.5, 0.03, -1.7], over: 1.9, len: 1.7, t: 'hit' } },
-      { cap: 'Land it close to the net', txt: 'The best drops fall just over the net, in the front court, so the opponent must run forward.', dur: 0.8, hold: 3.0,
-        A: s(0.5, 4.4, 'ready', 0), cam: { at: [0, 0, 0], d: 21, az: 0, el: 52 },
+      { cap: 'Land it close to the net', txt: 'The best drops fall just over the net, in the front court, so the opponent must run forward. Then go home: 1 RIGHT foot forward, 2 LEFT foot past it, 3 RIGHT foot level.', dur: 3, foot: HOME3, hand: FEET_L, hold: 3.0,
+        A: s(0.5, 4.4, 'ready', 0), cam: { at: [0.3, 0.2, 3.1], d: 8.4, az: 0, el: 34 },
         marks: [{ t: 'zone', x0: -2.59, z0: -1.98, x1: 2.59, z1: 0, c: C.good, o: 0.4, label: 'Land here', ls: 0.4 }] },
       { cap: 'Clear vs drop', txt: 'Mix them up. A deep clear pushes the opponent back, then a drop pulls them forward.', dur: 0.8, hold: 3.2, cam: { at: [0, 0, 0], d: 21, az: 0, el: 52 },
         A: s(0, BASE_Z, 'ready'),
@@ -242,8 +248,8 @@ export const LESSONS = [
         A: s(0.4, 4.7, ['trophy', { lean: 6, rth: [0.42, -0.62, -0.5], rsh: [0.05, -0.85, 0.5], lth: [-0.46, -0.62, -0.5], lsh: [-0.08, -0.85, 0.5] }], -50) },
       { cap: 'Jump, and hit it at the top', txt: 'Push off your toes. In the air the chest opens and the racket drops behind your back, then the elbow leads and the arm snaps down. Hit at the highest point, in front of you.', hold: 1.6,
         A: { ...s(0.5, 4.5, 'smashLand', 15), jump: { h: 0.2, load: ['trophy', { lean: 4 }], air: 'smashJump', hit: 'smashHit', hitAt: 0.52, pose: 'smashLand' } }, shuttle: { from: 'A.racket', to: [0.2, 0.03, -3.8], over: 1.85, len: 0.75, t: 'hit' } },
-      { cap: 'Land like a cat', txt: 'Toes first, then heels. Both knees bend to soak up the landing and stay in line with your toes. No sound! Then come back to base.', dur: 0.8, hold: 2.2,
-        A: s(0.5, 4.5, 'smashLand', 15), cam: { at: 'A', d: 3.6, az: 130, el: 6 } },
+      { cap: 'Land like a cat', txt: 'Land on BOTH feet, toes first, then heels. Both knees bend to soak up the landing and stay in line with your toes. No sound! Then come back to base.', foot: { f: 'B', say: 'toes first, knees bend' }, hand: FEET_L, dur: 0.8, hold: 2.2,
+        A: s(0.5, 4.5, 'smashLand', 15), bend: false, cam: { at: [0.5, 0.6, 4.5], d: 4.6, az: 130, el: 10 } },
       { cap: '✗ Not like this: stiff legs', txt: 'Landing flat-footed with straight knees jars the knees and the back. If you hear a thump, jump lower and bend more.', hold: 1.8, cam: { at: 'A', d: 3.6, az: 130, el: 6 },
         A: { ...s(0.5, 4.5, 'stand', 15), jump: { h: 0.16, air: 'armsUp', hitAt: 0.5, stiff: true } }, bad: true },
       { cap: 'Smash safely', txt: 'Under-10s: practise the full swing without power first. Warm up the shoulder, and stop if it hurts.', dur: 0.7, hold: 3.0, A: s(0, BASE_Z, 'ready'),
@@ -256,7 +262,7 @@ export const LESSONS = [
     id: 'net', title: 'Net play', cam: { at: [0.5, 0.9, 1.6], d: 8.2, az: 60, el: 14 },
     blurb: 'Soft shots at the net: push, lift and kill.',
     actors: pick('A', 'B'),
-    init: { A: s(0.6, 2.8, 'netReady', 0), B: f(0.3, -4.4, 'overheadHit'), shuttle: [0.5, 2.0, -4.3] },
+    init: { A: s(0.5, 3.4, 'netReady', 0), B: f(0.3, -4.4, 'overheadHit'), shuttle: [0.5, 2.0, -4.3] },
     again: { txt: 'The lift without stopping: big step, racket low, lift with the legs. Once slowly, then at real speed.', cam: { at: [0.9, 0.8, 2.2], d: 4.2, az: 75, el: 8 }, trace: 'racket', pathFrom: 2, pathTo: 2, steps: [
       { A: s(0.9, 2.7, 'netReady', 0), B: f(0.3, -4.4, 'trophy'), dur: 0.7, hold: 0.1 },
       { A: s(1.0, 2.3, 'lungeLow', 4), B: { pose: 'overheadHit' }, dur: 0.6, hold: 0.25, say: 'Big step, racket low', shuttle: { from: 'B.racket', to: 'A.racket', over: 1.95, t: 0.1 } },
@@ -265,7 +271,7 @@ export const LESSONS = [
     ] },
     steps: [
       { cap: 'Ready at the net', txt: 'Stand near the middle of the front court with the racket up in front. Watch the shuttle.', dur: 0.6, hold: 1.6 },
-      { cap: 'The opponent drops it', txt: 'A drop shot comes over the net. Move in with a big step.', dur: 0.8, hold: 1.8,
+      { cap: 'The opponent drops it', txt: 'A drop shot comes over the net. 1 RIGHT foot, a small step. 2 LEFT foot steps past it. 3 RIGHT foot, a big lunge: the heel lands first, toes to the shuttle.', dur: 3, hold: 1.8, cam: { at: [0.7, 0.5, 2.5], d: 6, az: 0, el: 28 }, bend: false, foot: [{ f: 'R', n: 1, say: 'small step', u: 0.24 }, { f: 'L', n: 2, say: 'steps past it' }, { f: 'R', n: 3, say: 'big lunge, heel first', heel: true }], hand: FEET_L,
         B: { pose: 'overheadHit' }, A: s(0.9, 2.0, 'lungeFwd', 4),
         shuttle: { from: 'B.racket', to: 'A.racket', over: 1.95 } },
       { cap: 'Lift when it is low', txt: 'If the shuttle is below the net tape, lift it up and deep with an underarm swing.', dur: 0.8, hold: 2.2,
@@ -321,8 +327,8 @@ export const LESSONS = [
     steps: [
       { cap: 'Shuttle on your left', txt: 'If it comes to your left side, do not stretch your forehand. Change to the backhand.', dur: 0.8, hold: 2.0,
         B: { pose: 'overheadHit' }, A: s(-1.1, 3.3, 'ready', 0), shuttle: { from: 'B.racket', to: 'A.racket', el: 28 } },
-      { cap: 'Turn your back to the net', txt: 'Step across with your racket foot and turn your back to the net. Lift your elbow and point it at the shuttle. Racket head low, thumb flat on the wide side of the handle.', dur: 0.9, hold: 2.2,
-        A: { ...s(-1.9, 4.0, 'backhandReady', 112), n: 3, lead: 'L' }, cam: { at: 'A', d: 3.8, az: 250, el: 6 }, hand: BH_HAND },
+      { cap: 'Turn your back to the net', txt: '1 LEFT foot, a small step to the back left. 2 RIGHT foot, your racket foot, crosses over, and your back turns to the net. Lift your elbow and point it at the shuttle. Racket head low, thumb flat on the wide side of the handle.', dur: 2.2, hold: 2.2, foot: [{ f: 'L', n: 1, say: 'small step, back left' }, { f: 'R', n: 2, say: 'crosses over', heel: true }],
+        A: s(-1.9, 4.0, 'backhandReady', 112), bend: false, cam: { at: [-1.6, 0.62, 3.8], d: 5, az: 250, el: 12 } },
       { cap: 'Elbow first, then snap', txt: 'The elbow goes up first. Then the forearm turns and the racket snaps past it, with a push from the thumb. Hit high, and stop the racket: no big swing after it.', dur: 0.9, hold: 2.0,
         A: { ...s(-1.9, 4.0, 'backhandHit', 112), via: [{ at: 0.6, pose: 'backhandLead' }] }, cam: { at: 'A', d: 3.8, az: 250, el: 6 }, hand: BH_HAND, B: { pose: 'ready' },
         shuttle: { from: 'A.racket', to: [0.2, 0.03, -5.7], el: 40, len: 2.0 } },
@@ -345,7 +351,7 @@ export const LESSONS = [
       { cap: 'Start in the right box', txt: 'Stand just behind the short service line. With a score of 0 or any even number, serve from the right box.', dur: 0.9, hold: 3.0,
         cam: { at: [0, 0, 1], d: 16, az: 0, el: 56 },
         marks: [{ t: 'zone', x0: 0, z0: 1.98, x1: 3.05, z1: 5.94, c: C.good, o: 0.35, label: 'Your box', ls: 0.4 }, { t: 'zone', x0: -3.05, z0: -5.94, x1: 0, z1: -1.98, c: C.out, o: 0.35, label: 'Their box', ls: 0.4 }] },
-      { cap: 'Set up', txt: 'Left foot in front. Hold the shuttle by its feathers in your left hand, out in front. Racket back, low.', dur: 1.0, hold: 3.0,
+      { cap: 'Set up', txt: 'LEFT foot in front, RIGHT foot behind. Hold the shuttle by its feathers in your left hand, out in front. Racket back, low.', dur: 1.0, hold: 3.0,
         A: s(1.1, 2.4, 'serveSet', -6), cam: { at: 'A', d: 4.0, az: 120, el: 10 }, hand: FH_HAND },
       { cap: 'Hit below your waist', txt: 'The shuttle must be hit below your waist (the red ring). Swing the racket forward and up, smoothly.', dur: 0.6, hold: 1.6,
         A: s(1.1, 2.4, 'serveHit', -4),
@@ -484,7 +490,7 @@ export const LESSONS = [
 
   // ------------------------------------------------------------------ WARM-UP
   {
-    id: 'warmup', title: 'Warm-up moves', cam: { at: [0, 0.82, 5.2], d: 3.5, az: 180, el: 4 },   // straight from the front, the whole body in the picture
+    id: 'warmup', feetColours: true, title: 'Warm-up moves', cam: { at: [0, 0.82, 5.2], d: 3.5, az: 180, el: 4 },   // straight from the front, the whole body in the picture
     blurb: 'Each move at real speed, then slowly, then ten or so times together. A ten-minute warm-up keeps young muscles safe.',
     actors: pick('A'),
     init: { A: s(0, 5.2, 'relaxed') },
@@ -494,7 +500,7 @@ export const LESSONS = [
       { cap: 'High knees', txt: '20 seconds. Each knee comes up to hip height while the other arm swings forward. Stay tall and land on your toes.', move: 'highKnees' },
       { cap: 'Heel flicks', txt: '20 seconds. Kick each heel up to your bottom. Knees point at the floor.', move: 'heelFlicks' },
       { cap: 'Jumping jacks', txt: '20 times. Jump your feet wide as your arms go up, then jump back in. Bend your knees a little every time you land.', move: 'jacks' },
-      { cap: 'Side shuffles', txt: 'Three steps to one side, three steps back. Step out, close, step out, close. Stay low and do not cross your feet.', move: 'sideShuffle' },
+      { cap: 'Side shuffles', txt: 'Three steps to the right, three steps back. Going right: RIGHT foot steps out, LEFT foot closes up. Going left: LEFT foot steps out, RIGHT foot closes up. Stay low and do not cross your feet. Blue shoe = right foot, orange shoe = left foot.', move: 'sideShuffle' },
       { cap: 'Fast feet', txt: 'Tiny running steps, as quick as you can, for 10 seconds. Rest, then do it again. Quiet feet are quick feet.', move: 'fastFeet' },
       { cap: 'Arm circles', txt: 'Big slow circles: 10 forwards, then 10 backwards. Arms long, neck relaxed.', move: 'armCircles' },
       { cap: 'Arm swings across', txt: '10 times. Open your arms wide, then hug yourself. Change which arm is on top each time.', move: 'crossSwings' },

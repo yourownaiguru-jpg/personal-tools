@@ -23,10 +23,17 @@ export const CAMS = {
   kit: { at: [0.05, 0.5, -0.35], d: 2.5, az: 150, el: 22 },
   top: { at: [0, 0, -0.32], d: 3.4, az: 0, el: 88 },
   hands: { at: [-0.05, 0.62, -0.35], d: 1.5, az: 160, el: 38 },
-  handsR: { at: [0.1, 0.62, -0.22], d: 0.55, az: 62, el: 30 },
-  handsL: { at: [-0.1, 0.62, -0.22], d: 0.55, az: -62, el: 30 },
-  handsTop: { at: [0, 0.6, -0.3], d: 0.95, az: 0, el: 80 },
-  feet: { at: [0.0, 0.14, -0.32], d: 1.3, az: -62, el: 26 },
+  handsR: { at: [0.255, 0.665, -0.3], d: 0.36, az: 204, el: 18 },   // the right hand from the front: thumb, fingers and stick
+  handsL: { at: [-0.255, 0.665, -0.3], d: 0.36, az: 156, el: 18 },
+  handsIn: { at: [0.26, 0.665, -0.29], d: 0.36, az: 158, el: 4 },   // the same hand, more from the side of the little finger
+  strokeR: { at: [0.17, 0.69, -0.34], d: 0.72, az: 208, el: 12 },    // the right hand, the whole stick and the drum
+  both2: { at: [0, 0.64, -0.33], d: 1.1, az: 180, el: 34 },          // both hands on the snare, close
+  hat: { at: [-0.17, 0.77, -0.4], d: 1.2, az: 160, el: 8 },          // under the crash: both hands and the gap between the two hi-hat cymbals
+  sideNear: { at: [0.0, 0.74, -0.34], d: 1.45, az: -90, el: 6 },     // stick heights
+  handsTop: { at: [0, 0.6, -0.36], d: 1.25, az: 0, el: 82 },
+  feet: { at: [0.0, 0.08, -0.4], d: 0.86, az: 0, el: 14 },           // from behind: the child's right foot is on the right of the picture
+  feetR: { at: [0.1, 0.13, -0.4], d: 0.85, az: 42, el: 14 },
+  feetL: { at: [-0.12, 0.1, -0.38], d: 0.8, az: -38, el: 18 },
   feetTop: { at: [0.0, 0.1, -0.35], d: 1.3, az: 0, el: 80 },
   stool: { at: [0.0, 0.5, -0.1], d: 2.4, az: -90, el: 4 },
   small: { at: [0, 0.65, 0.1], d: 2.3, az: 30, el: 20 },   // the small room is only 3.4 m wide: keep the camera well inside its walls
@@ -134,8 +141,8 @@ export class Viewer {
       for (const side of ['R', 'L']) {
         const hand = side === 'R' ? a.parts.rHand : a.parts.lHand;
         hand.userData.tips.forEach((tp, i) => {
-          const lab = makeLabel(String(i + 1), { size: 0.026, bg: 'rgba(214,60,40,.95)' });
-          lab.position.set(0, 0.01, 0); lab.visible = false; tp.add(lab); a.fingerLabels[side].push(lab);
+          const lab = makeLabel(String(i + 1), { size: 0.0125, minPx: 15, bg: 'rgba(214,60,40,.95)' });
+          lab.position.set(0, 0, 0); lab.visible = false; tp.add(lab); a.fingerLabels[side].push(lab);
         });
       }
       this.scene.add(a.root);
@@ -278,12 +285,13 @@ export class Viewer {
         st.feet = { R: { x: FEET.R.x, z: FEET.R.z, y: fr.y, yaw: 0, pitch: fr.pitch }, L: { x: FEET.L.x, z: FEET.L.z, y: fl.y, yaw: 0, pitch: fl.pitch }, dip: 0, poleK: 0.05 };
         if (cfg.bare) { st.hands.R.bare = st.hands.L.bare = true; }
       }
+      if (this.kit.mode === 'kit') { const c = PARTS.hc.c; st.avoid = { x: c[0], z: c[2], r: 0.14, top: c[1] + 0.03, bottom: c[1] - 0.06 }; } // the hands keep clear of the hi-hat
       applyState(a, st);
     }
     // the throne goes with the child: the seat is always just under the pelvis
     const kid = this.actors.A;
     if (kid && this.kit.throne) {
-      this.kit.throne.visible = !(this.lesson.actors.A && this.lesson.actors.A.seated === false);
+      this.kit.throne.visible = !this.kit.ghost && !(this.lesson.actors.A && this.lesson.actors.A.seated === false);
       this.kit.throne.position.set(kid.root.position.x, 0, kid.root.position.z);
       this.kit.throne.scale.y = Math.max(0.25, (kid.scaler.position.y - 0.09) / 0.32);
     }

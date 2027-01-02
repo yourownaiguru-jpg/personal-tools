@@ -97,8 +97,8 @@ export const LESSONS = [
     id: 'pick', title: 'The picking hand', cam: 'strum', blurb: 'How to hold a pick and make a clean down-stroke.',
     actors: ONE, init: { A: { pose: 'sit' } },
     steps: [
-      { cap: 'Hold the pick like a pinch', txt: 'Rest the pick on the side of your bent index finger. Put your thumb on top. Only the tip of the pick sticks out, about the width of a fingernail.', cam: 'strum', hold: 3.8, fn: false, L: 'hover' },
-      { cap: 'Forearm rests on the guitar', txt: 'Let your forearm rest on the top edge of the guitar. The hand floats over the sound hole. Wrist loose, like a small wave goodbye.', cam: 'top', hold: 3.6, fn: false },
+      { cap: 'Hold the pick like a pinch', txt: 'Rest the pick on the side of your bent index finger. Put your thumb on top. Only the tip of the pick sticks out, about the width of a fingernail.', cam: 'pinch', hold: 3.8, fn: false, L: 'hover' },
+      { cap: 'Forearm rests on the guitar', txt: 'Let your forearm rest on the top edge of the guitar. The hand floats over the sound hole. Wrist loose, like a small wave goodbye.', cam: 'strum', hold: 3.6, fn: false },
       { cap: 'Down-stroke on one string', txt: 'Swing from the wrist, not the elbow. The pick goes down through the string and stops in the air. Try the 3rd string. Say "down" each time.', cam: 'strum', hold: 1.0, fn: false,
         m: { bpm: 60, notes: [[3, 0, 1], [3, 0, 1], [3, 0, 1], [3, 0, 1]] } },
       { cap: 'Strum all the strings', txt: 'Now brush all six strings in one smooth down-stroke. Loose wrist, steady pace. Open strings are fine for now.', cam: 'strum', hold: 1.0, fn: false, L: 'hover',

@@ -1,6 +1,6 @@
 // Named body poses and hand states. Pure data and maths (no three.js), so tests and the validator can use it.
 // A pose is a partial pose (see rig.js: lean/twist/tilt/hp/hy angles in degrees, leg vectors); hand states set one hand (wrist target, fingers, curls).
-import { v3 } from './hand.js';
+import { v3, fingersFrom } from './hand.js';
 import { solveStroke, STROKE, readyHand, kneeHand } from './strokes.js';
 
 const SIT = {}; // cross-legged is the default of rig.js
@@ -65,8 +65,17 @@ function freeHand(hand, kind, scale) {
   return o;
 }
 
+// A hand state may be written with five curls (r1 thumb ... r5 little, 0 straight, 1 a fist) and a spread (rsp): turn them into joint angles.
+function withAngles(o, k) {
+  if (o[k + '1'] === undefined) return o;
+  const r = { ...o }; fingersFrom([1, 2, 3, 4, 5].map((i) => o[k + i] ?? 0.25), o[k + 'sp'] ?? 0.1).flat().forEach((x, i) => { r[k + 'q' + i] = x; });
+  for (const i of [1, 2, 3, 4, 5, 'sp']) delete r[k + i];
+  return r;
+}
+
 // hand state by name: 'knee', 'ready', 'namaste', 'clapOpen' ... or 'Na' / 'Na:hover' / 'Na:contact' / 'Ge:after'
-export function handState(name, hand, scale = 0.9) {
+export function handState(name, hand, scale = 0.9) { return withAngles(stateOf(name, hand, scale), hand.toLowerCase()); }
+function stateOf(name, hand, scale) {
   if (typeof name === 'object') return name;
   const k = hand.toLowerCase();
   const pick = (o) => { const r = {}; for (const key of Object.keys(o)) if (key[0] === k) r[key] = o[key]; return r; };

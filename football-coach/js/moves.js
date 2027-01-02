@@ -187,9 +187,9 @@ export const MOVES = {
     }],
   },
   sideShuffle: {
-    view: { at: [0.55, 0.75, 0], d: 4.3, az: 180, el: 6 },
+    view: { at: [0.55, 0.7, 0], d: 4.3, az: 0, el: 14 },
     T: 2.9, show: 1, reps: 4, trace: 'rFoot',
-    stops: [[0.083, 'Step out to the side'], [0.165, 'Close your feet, never cross them'], [0.58, 'Now back the other way']],
+    stops: [[0.083, 'RIGHT foot steps out to the side'], [0.165, 'LEFT foot closes up, then RIGHT again'], [0.58, 'Back again: now the LEFT foot goes first']],
     at(u) {
       const N = 3, st = 0.38, go = u < 0.5, q = (go ? u * 2 : (u - 0.5) * 2) * N, i = Math.min(N - 1, Math.floor(q)), v = q - i;
       const a = st * (i + ss(0.02, 0.5, v)), b = st * (i + ss(0.5, 0.98, v)), ua = bump(0.02, 0.5, v), ub = bump(0.5, 0.98, v);

@@ -71,12 +71,12 @@ export class Synth {
     // the compressor holds the sound back by about 6 ms (its look-ahead), so start that much early to land on the beat
     const sa = this.sa, ba = sa * 0.5, t = Math.max(when - COMP_LAG, this.ctx.currentTime), v = 0.55 * vel;
     switch (name) {
-      case 'na': // ring finger on the kinar: a clear, long ring with a few overtones (1 : 2 : 3)
+      case 'na': // index finger on the kinar: a clear, long ring with a few overtones (1 : 2 : 3)
         this._tone(t, sa, [[1, 1, 0.5], [2, 0.5, 0.3], [3, 0.24, 0.18]], { gain: v, tau: 0.25 });
         this._noise(t, 3200, 1.2, 0.35 * vel, 0.01); break;
-      case 'tin': // index finger on the maidan with the ring finger damping: short and bright
-        this._tone(t, sa, [[1, 0.65, 0.1], [2, 1, 0.07], [3, 0.5, 0.05], [4, 0.22, 0.04]], { gain: v * 0.9, tau: 0.08 });
-        this._noise(t, 4200, 1.4, 0.3 * vel, 0.008); break;
+      case 'tin': // index finger where the syahi meets the maidan, ring finger resting: it rings like Na, softer and rounder
+        this._tone(t, sa, [[1, 0.5, 0.3], [2, 0.9, 0.34], [3, 0.16, 0.14]], { gain: v * 0.72, tau: 0.2 });
+        this._noise(t, 2600, 1.2, 0.2 * vel, 0.009); break;
       case 'tun': // index finger on the syahi, left to ring: a deeper, rounder ring
         this._tone(t, sa, [[1, 1, 0.55], [2, 0.3, 0.3], [3, 0.1, 0.15]], { gain: v, tau: 0.3 });
         this._noise(t, 2000, 1.0, 0.25 * vel, 0.01); break;
@@ -108,7 +108,7 @@ export class Synth {
 }
 
 // the stroke played for each hand voice of a bol event from the viewer: { kind:'drum', stroke:'Na' } -> 'na'
-export const VOICE = { Na: 'na', Tin: 'tin', Tun: 'tun', Te: 'te', Ge: 'ge', Ke: 'ke' };
+export const VOICE = { Na: 'na', Tin: 'tin', Tun: 'tun', Te: 'te', Re: 'te', Ge: 'ge', Ke: 'ke' };
 
 // live audio controller: starts only after a click or tap, with volume, mute, tuning, metronome
 export class AudioCtl {

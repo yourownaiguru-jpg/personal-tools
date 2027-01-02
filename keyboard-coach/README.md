@@ -23,12 +23,14 @@ A teacher can correct what a screen cannot. This is general guidance for home pr
 | `js/curriculum.js`, `js/drills.js`, `js/lessons*.js`, `js/basics.js` | Content |
 | `js/perform.js` | Score DSL (`C4.1*2`, chords with `+`, rests `_`) and the shared performance clock |
 | `js/synth.js` | Offline-capable Web Audio synthesiser |
+| `js/hand.js`, `js/handdata.js`, `js/hands.js` | one-skin hands (shared with the guitar coach) and the solver that puts every fingertip on its key |
 | `js/viewer.js`, `js/rig.js`, `js/world.js`, `js/poses.js`, `js/kbd.js`, `js/strip.js` | 3D stage, seated figure with hand IK, procedural keyboard and room, notation strip |
 | `js/fx.js`, `js/scenery.js`, `js/timeline.js`, `vendor/three.min.js` | Look, procedural textures, tracks, three.js r128 |
 
 ## Tests
 
 - `node tests/validate.mjs`: plan, drills, lessons, scores and key ranges.
+- `node tests/hands.mjs`: reads the skin of the hands as drawn: each fingertip on its own key, nothing inside a key, fingertips apart, level wrist, no jumps.
 - `tests/smoke.html`: UI smoke test (open through a local server; every line should say PASS).
 - `tests/audio.html`: OfflineAudioContext checks (A4 = 440 Hz within 1%, not silent, peak below 1.0) and sync between note-on and the animated key contact.
 - `tests/mobile.html`: no sideways scroll at 390 px. `tests/lab.html`: lesson contact sheets for visual review.
